@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import logging
 import math
 from collections import Counter
 from dataclasses import dataclass
@@ -19,11 +20,12 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import numpy as np
+import structlog
 
 from evals.spoken.call import FRAME, RATE, PiperCaller
 from evals.spoken.caller import Plan, make_plan, phone_words
 from evals.spoken.run import SPEAKERS, VOICE
-from models.asr_zipformer import ZipformerUtterance, load_zipformer_recognizer
+from models.asr_zipformer import ZipformerRecognizer, ZipformerUtterance, load_zipformer_recognizer
 from nlp.grounding import ground
 from nlp.hotwords import hotwords_for, load_heard_as, load_roster
 from nlp.intent_rules import rule_intent
@@ -96,12 +98,8 @@ def with_room(pcm: bytes, snr_db: float | None, seed: int) -> bytes:
     return np.clip(noisy, -32768, 32767).astype("<i2").tobytes()
 
 
-def measure(
-    speakers: int, snr_db: float | None, settings: Settings, voice: Path, *, first: int = 0
-) -> dict[str, object]:
-    zone = ZoneInfo(settings.clinic_timezone)
-    roster = load_roster(Path(settings.doctor_roster_path))
-    recognizer = load_zipformer_recognizer(
+def recognizer_from(settings: Settings) -> ZipformerRecognizer:
+    return load_zipformer_recognizer(
         encoder=Path(settings.asr_zipformer_encoder_path),
         decoder=Path(settings.asr_zipformer_decoder_path),
         joiner=Path(settings.asr_zipformer_joiner_path),
@@ -109,6 +107,24 @@ def measure(
         sample_rate=RATE,
         hotword_score=settings.hotword_score,
     )
+
+
+def transcribe(recognizer: ZipformerRecognizer, pcm: bytes, hotwords: tuple[str, ...]) -> str:
+    stream = ZipformerUtterance(
+        recognizer=recognizer, generation=0, sample_rate=RATE, hotwords=hotwords
+    )
+    size = FRAME * 2
+    for at in range(0, len(pcm), size):
+        stream.push(pcm[at : at + size].ljust(size, b"\x00"))
+    return stream.finish().text
+
+
+def measure(
+    speakers: int, snr_db: float | None, settings: Settings, voice: Path, *, first: int = 0
+) -> dict[str, object]:
+    zone = ZoneInfo(settings.clinic_timezone)
+    roster = load_roster(Path(settings.doctor_roster_path))
+    recognizer = recognizer_from(settings)
     mouth = PiperCaller(voice)
     right: Counter[str] = Counter()
     total: Counter[str] = Counter()
@@ -123,14 +139,8 @@ def measure(
                 doctors=roster,
                 always=keyword_list(settings),
             )
-            stream = ZipformerUtterance(
-                recognizer=recognizer, generation=0, sample_rate=RATE, hotwords=tuple(hot)
-            )
             pcm = with_room(mouth.speak(phrase.text, speaker), snr_db, index)
-            size = FRAME * 2
-            for at in range(0, len(pcm), size):
-                stream.push(pcm[at : at + size].ljust(size, b"\x00"))
-            heard = stream.finish().text
+            heard = transcribe(recognizer, pcm, tuple(hot))
             got = understood(phrase, heard, settings, roster)
             total[phrase.kind] += 1
             if got == phrase.want:
@@ -155,7 +165,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--voice", type=Path, default=VOICE)
     parser.add_argument("--out", type=Path, default=None)
     args = parser.parse_args(argv)
-    settings = Settings(log_level="WARNING")
+    # One debug line per phrase would bury the result.
+    structlog.configure(wrapper_class=structlog.make_filtering_bound_logger(logging.WARNING))
+    settings = Settings()
     levels: list[float | None] = [None, *(args.snr_db or [])]
     reports = [
         measure(args.speakers, level, settings, args.voice, first=args.first) for level in levels

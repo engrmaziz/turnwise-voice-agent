@@ -12,6 +12,69 @@ from server.config import Settings
 # "It's not an emergency" is the one negation callers use to correct us.
 _NOT_ONE = re.compile(r"\b(?:not (?:an |a )?|no |isn't an |non[- ])(?:medical )?emergency\b")
 
+# What the recognizer writes for an urgent phrase when it loses the first sound.
+# Each pair came from synthetic callers saying the phrase aloud; see
+# evals/spoken/urgent.py. A wrong hit costs one question, a miss costs far more.
+_HEARD_AS = tuple(
+    (re.compile(rf"\b(?:{heard})\b"), meant)
+    for heard, meant in (
+        (
+            r"(?:chess|chests|test|tests|cast|just|jest|first) (?:is |as )?pain(?:s|ed|ted)?",
+            "chest pain",
+        ),
+        (r"chest paint\w*", "chest pain"),
+        (r"(?:chess|test|just|jest|this|his) (?:tightness|pressure)", "chest tightness"),
+        (r"(?:my|which|chess|test) (?:just|test|jest) hurt\w*", "chest hurts"),
+        (r"^(?:just|test) hurt\w*", "chest hurts"),
+        (r"(?:chess|test|just|cast) (?:is|as) (?:hurting|tight)", "chest is tight"),
+        (r"(?:oppression|depression|for sure) in my chest", "pressure in my chest"),
+        (r"(?:she|he|they|we|it)(?:'ll| will) wake up|^(?:won't|will) wake up", "won't wake up"),
+        (r"(?:leading|reading|bleed|pleading) (?:heavily|badly)", "bleeding heavily"),
+        (
+            r"(?:won't|what|wolf|one|not) stop (?:leading|reading|bleeding|pleading)",
+            "won't stop bleeding",
+        ),
+        (r"(?:had|have|can) stop(?:ped)? the bleeding", "can't stop the bleeding"),
+        (
+            r"(?:cough|copp|hopp|vomit|bomb|throw|hurry)ing (?:up |of |at |off )?blood",
+            "coughing up blood",
+        ),
+        (
+            r"severe (?:a |an |or |the )?"
+            r"(?:[ao]?\s?le\w*gic|elegic|logic|olegic|allerg\w*)(?: reaction)?",
+            "severe allergic reaction",
+        ),
+        (
+            r"severe \w+ (?:reaction|degree action)|severe or degree action",
+            "severe allergic reaction",
+        ),
+        (
+            r"(?:throat|fruit|wrote|root|vrote|protus|brother|for it) (?:is |was |his |a |the )?"
+            r"(?:closing|swelling)",
+            "throat is closing",
+        ),
+        (
+            r"(?:anna?|and a|and|in a|an)? ?\w*(?:phylaxis|phalaxis|philaxis|fellaxus)",
+            "anaphylaxis",
+        ),
+        (r"(?:this|these|faces|face) (?:is )?drooping", "face is drooping"),
+        (
+            r"(?:slurring|throwing|serving|slurried) (?:his|her|my|their) words",
+            "slurring his words",
+        ),
+        (r"too many pills", "took too many pills"),
+        (r"(?:been|was|is|i'm|got) poison(?:ed)?|^poison", "poisoned"),
+        (
+            r"(?:to|wanna|want|gonna|going) (?:in|and|and in) my life|^(?:in|and) my life$",
+            "end my life",
+        ),
+        (r"(?:to|wanna) (?:till|kiel|kills?) myself|^till myself", "kill myself"),
+        (r"(?:to|a|he) recital", "suicidal"),
+        (r"(?:can|camp|kept|hint) (?:breathe\w*|brief)", "can't breathe"),
+        (r"(?:shore|short|sure|eager|furn)\w* of breath", "shortness of breath"),
+    )
+)
+
 Urgency = Literal["medical", "crisis", ""]
 
 DEFAULT_KEYWORDS = tuple(
@@ -49,7 +112,10 @@ def spoken_has_urgent(text: str, keywords: tuple[str, ...] | None = None) -> boo
     and past tense are not stripped: asking once too often is the cheap mistake.
     ``chest`` alone does not match, and single-word phrases must match exactly.
     """
-    words = _NOT_ONE.sub(" ", fold_spoken(text)).split()
+    said = _NOT_ONE.sub(" ", fold_spoken(text)).strip()
+    for heard, meant in _HEARD_AS:
+        said = heard.sub(meant, said)
+    words = said.split()
     for keyword in keywords if keywords is not None else keyword_list(None):
         needle = fold_spoken(keyword).split()
         if needle and _contains(words, needle):

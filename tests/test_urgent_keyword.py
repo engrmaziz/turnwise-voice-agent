@@ -1,6 +1,8 @@
 """Keyword hits escalate. NLU intent book cannot veto. Chest alone does not."""
 
-from nlp.urgent import spoken_has_urgent
+import pytest
+
+from nlp.urgent import spoken_has_urgent, urgency
 from tests.fsm_helpers import DOCTOR, identity_slots, make_machine
 
 
@@ -39,3 +41,38 @@ def test_nlu_book_cannot_veto_keyword() -> None:
     )
     assert machine.state.state_id == "URGENT"
     assert machine.history[-1] == "URGENT"
+
+
+@pytest.mark.parametrize(
+    ("heard", "script"),
+    [
+        ("I HAVE JUST PAIN", "medical"),
+        ("I HAVE CHEST PAINTED MY CAMP BREATHE", "medical"),
+        ("JUST AS HURTING", "medical"),
+        ("SHE WILL WAKE UP", "medical"),
+        ("LEADING HEAVILY", "medical"),
+        ("I'M HAVING A SEVERE LEGIC REACTION", "medical"),
+        ("FRUIT IS CLOSING", "medical"),
+        ("I'M COUGHING OF BLOOD", "medical"),
+        ("I WANT TO IN MY LIFE", "crisis"),
+        ("TILL MYSELF", "crisis"),
+    ],
+)
+def test_urgent_phrases_the_recognizer_misspells(heard: str, script: str) -> None:
+    assert urgency(heard) == script
+
+
+@pytest.mark.parametrize(
+    "heard",
+    [
+        "I'D LIKE TO BOOK AN APPOINTMENT",
+        "JUST A CHECKUP PLEASE",
+        "I CAN COME ON TUESDAY",
+        "I'D RATHER GO MYSELF",
+        "BEST TIME IN MY LIFE WAS THURSDAY",
+        "MY KNEE HAS PAIN",
+        "I'M NOT IN A HURRY",
+    ],
+)
+def test_ordinary_answers_are_not_urgent(heard: str) -> None:
+    assert urgency(heard) == ""
