@@ -21,6 +21,9 @@ SCHEMA_PATH = Path(__file__).resolve().parent / "schema.sql"
 _ID_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
 # Two transcriptions of one name ("Lovelace", "Love Lace") score well above this.
 _SAME_NAME = 0.82
+# With the whole number right, a noisy "Fatima Hassan" ("Daddena Hasan", 0.78) is
+# still her. Two unrelated names score under 0.70.
+_LIKELY_NAME = 0.72
 
 
 class CalendarError(Exception):
@@ -198,7 +201,8 @@ def find_visits(path: Path, *, patient_name: str, phone: str, not_before: str) -
     """Upcoming visits for a caller who gave the right name and number together.
 
     The number must match exactly. The name may differ in spelling, because the
-    recognizer does not write the same name the same way twice.
+    recognizer does not write the same name the same way twice. When a household
+    shares a number, only the closest name counts.
     """
     with _connection(path, "read failed") as conn:
         rows = conn.execute(
@@ -207,10 +211,14 @@ def find_visits(path: Path, *, patient_name: str, phone: str, not_before: str) -
             "WHERE p.phone = ? AND a.status = 'booked' AND a.start_iso >= ? ORDER BY a.start_iso",
             (phone, not_before),
         ).fetchall()
+    likeness = {name: _likeness(patient_name, name) for name in {str(row[3]) for row in rows}}
+    closest = max(likeness, key=lambda name: likeness[name], default="")
+    if likeness.get(closest, 0.0) < _LIKELY_NAME:
+        return CalendarResult(ok=True)
     visits = tuple(
         Visit(id=str(row[0]), doctor_id=str(row[1]), start_iso=str(row[2]))
         for row in rows
-        if same_name(patient_name, str(row[3]))
+        if same_name(closest, str(row[3]))
     )
     return CalendarResult(ok=True, visits=visits)
 
@@ -346,8 +354,12 @@ def purge_before(path: Path, cutoff_iso: str) -> int:
 
 
 def same_name(left: str, right: str) -> bool:
+    return _likeness(left, right) >= _SAME_NAME
+
+
+def _likeness(left: str, right: str) -> float:
     a, b = "".join(left.lower().split()), "".join(right.lower().split())
-    return a == b or phonetic_score(a, b) >= _SAME_NAME
+    return 1.0 if a == b else phonetic_score(a, b)
 
 
 @contextmanager

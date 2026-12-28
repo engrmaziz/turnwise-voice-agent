@@ -10,6 +10,7 @@ import re
 
 from nlp.fold import fold_spoken
 from nlp.grounding import split_phone
+from nlp.phone_number import read_number
 from nlp.yes_no import read_answer
 
 # Ends like this and the sentence is not over, however long the pause.
@@ -40,7 +41,8 @@ def answer_complete(text: str, expected_slot: str, *, digits: int = 10) -> float
         return NOT_YET
     if expected_slot == "phone":
         heard, _ = split_phone(folded, asked=True)
-        return SURE if len(heard) in {digits, 10} else NOT_YET
+        whole = len(heard) in {digits, 10} or read_number(folded, digits)
+        return SURE if whole else NOT_YET
     if expected_slot == "confirm":
         # A bare "yes" or "no" is an answer. "No" with more words may go on.
         words = len(folded.split())

@@ -39,6 +39,7 @@ from dialogue.slots import BOOKING_INTENTS, DialogueState, SlotValue
 from dialogue.table import classify_event
 from models.llm_client import LlmClient
 from nlp.hotwords import load_roster
+from nlp.phone_number import read_number
 from nlp.urgent import urgency
 from nlp.yes_no import is_repeat
 from pipeline.event import Event, EventKind, JsonValue
@@ -272,12 +273,8 @@ class DialogueHandler:
         """
         if "phone" in ctx.nlu_slots:
             self._phone_digits = ""
-        elif partial:
-            wanted = self._session.expected_digits
-            if len(partial) == wanted - 1 < _PHONE_DIGITS - 1 and len(set(partial)) == 1:
-                # "Five five five" often comes back one short: a streaming
-                # recognizer merges repeats. The readback catches a wrong guess.
-                partial += partial[0]
+        elif partial or self._session.expected_digits < _PHONE_DIGITS:
+            partial = _part_of_number(ctx.spoken, partial, self._session.expected_digits)
             joined = self._phone_digits + partial
             if len(joined) == _PHONE_DIGITS:
                 ctx.nlu_slots["phone"] = joined
@@ -566,6 +563,25 @@ def _digits_wanted(state: DialogueState) -> int:
     if kind != "phone_digits":
         return 3 if state.attempts.get("phone", 0) >= 2 else _PHONE_DIGITS
     return 4 if kept == "6" else 3
+
+
+def _part_of_number(spoken: str, heard: str, wanted: int) -> str:
+    """The digits of one part, allowing for what the recognizer does to them."""
+    if wanted == _PHONE_DIGITS:
+        # Asked for all of it. Keep a beginning only when every word is accounted
+        # for, because nobody can tell which digits are missing from "550175".
+        return heard if read_number(spoken, len(heard)) == heard else ""
+    if len(heard) in {wanted, _PHONE_DIGITS}:
+        return heard
+    whole = read_number(spoken, wanted)
+    if whole:
+        return whole
+    short = read_number(spoken, wanted - 1)
+    if short and len(set(short)) == 1:
+        # "Five five five" often comes back one short: a streaming recognizer
+        # merges repeats. The readback catches a wrong guess.
+        return short + short[0]
+    return heard
 
 
 def _on_transition(metrics: StageMetrics, src: str, dst: str) -> None:

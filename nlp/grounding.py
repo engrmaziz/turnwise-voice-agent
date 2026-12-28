@@ -13,6 +13,7 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 
 from nlp.fold import fold_spoken
+from nlp.phone_number import read_number
 from nlp.phonetic import jaro_winkler, resolve_entity
 from nlp.temporal import resolve
 from server.config import Settings
@@ -182,6 +183,9 @@ def ground(
     digits, rest = split_phone(text, asked=asked)
     if len(digits) == 11 and digits.startswith("1"):
         digits = digits[1:]
+    if len(digits) != 10 and expected_slot == "phone":
+        guessed = read_number(text, 10)
+        digits, rest = (guessed, "") if guessed else (digits, rest)
     if len(digits) == 10:
         values["phone"] = digits
 

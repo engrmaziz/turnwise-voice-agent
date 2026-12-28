@@ -162,6 +162,13 @@ def test_a_visit_needs_the_name_and_the_number(db: Path) -> None:
     assert count("Ada Lovelace", "5550100124") == 0
 
 
+def test_a_shared_number_finds_only_the_closest_name(db: Path) -> None:
+    _book(db, "k1", name="Fatima Hassan")
+    _book(db, "k2", start=ELEVEN, name="Ada Lovelace")
+    heard = find_visits(db, patient_name="Daddena Hasan", phone="5550100123", not_before="")
+    assert [item.start_iso for item in heard.visits] == [TEN]
+
+
 @pytest.mark.parametrize(
     ("left", "right", "same"),
     [
