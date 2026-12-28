@@ -93,7 +93,7 @@ async def test_a_number_missing_a_digit_is_taken_in_parts(db: Path) -> None:
     assert said == "Let's take the number in parts. What is the area code?"
     await call.say("five five five")
     # A part that did not come through is asked for again, not the whole number.
-    assert await call.say("zero one") == "Got it. What are the next three digits?"
+    assert await call.say("what") == "Got it. What are the next three digits?"
     await call.say("zero one zero")
     await call.say("zero one two three")
     assert call.dialogue.machine.state.slots["phone"].value == "5550100123"
@@ -106,6 +106,18 @@ async def test_a_part_that_keeps_failing_reaches_a_person(db: Path) -> None:
     for _ in range(4):
         await call.say("zero one")
     assert call.state == "HANDOFF"
+
+
+async def test_a_double_heard_once_becomes_a_yes_or_no_question(db: Path) -> None:
+    call = TextCall(db)
+    await call.run("book an appointment", "ada lovelace", "five five zero one")
+    assert await call.say("six three") == "Was that 6 6 3?"
+    assert await call.say("no") == "Was that 6 3 3?"
+    assert await call.say("yes") == "Got it. What are the next three digits?"
+    await call.say("five five five")
+    assert await call.say("zero one two") == "Was that 0 0 1 2?"
+    assert await call.say("zero one two two") == "Which doctor would you like to see?"
+    assert call.dialogue.machine.state.slots["phone"].value == "6335550122"
 
 
 async def test_the_whole_number_still_works_after_a_part(db: Path) -> None:

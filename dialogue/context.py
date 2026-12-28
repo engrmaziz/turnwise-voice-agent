@@ -35,6 +35,8 @@ class StepContext:
     phone_digits: int = 0
     phone_heard: int = 0
     phone_progress: bool = False
+    # One digit short. The likeliest number, to put to the caller as a question.
+    phone_guess: str = ""
     change_slot: str = ""
     urgency: str = ""
     offer_latched: bool = False

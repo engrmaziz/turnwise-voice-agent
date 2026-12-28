@@ -112,6 +112,7 @@ class Caller:
     today: date
     corrections: int = 0
     _last: str = ""
+    _part: str = ""
     _asked: dict[str, int] = field(default_factory=dict)
 
     def reply(self, agent: str) -> str | None:
@@ -151,12 +152,14 @@ class Caller:
             return f"{plan.day.strftime('%B')} {_ORDINALS[plan.day.day - 1]}."
         if "what time" in text or "say a time" in text:
             return f"{plan.time_words.capitalize()}."
+        if text.startswith("was that"):
+            return "Yes." if re.sub(r"\D", "", text) == self._part else "No."
         if "area code" in text:
-            return f"{phone_words(plan.phone[:3])}."
+            return self._say_part(plan.phone[:3])
         if "next three" in text:
-            return f"{phone_words(plan.phone[3:6])}."
+            return self._say_part(plan.phone[3:6])
         if "last four" in text:
-            return f"{phone_words(plan.phone[6:])}."
+            return self._say_part(plan.phone[6:])
         if "first and last name" in text:
             return f"My name is {plan.name}."
         if "number" in text or "digits" in text:
@@ -170,6 +173,10 @@ class Caller:
                 doctor=_doctor_words(plan.doctor), day=plan.day_words, time=plan.time_words
             )
         return self._last or "Hello?"
+
+    def _say_part(self, digits: str) -> str:
+        self._part = digits
+        return f"{phone_words(digits)}."
 
     def _judge(self, agent: str) -> str:
         """Yes only if every value read back is right."""

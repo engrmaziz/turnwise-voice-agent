@@ -159,6 +159,8 @@ def notice_text(state: DialogueState, catalog: TemplateCatalog, today: date) -> 
     kind, _, detail = state.notice.partition(":")
     if kind == "phone_digits":
         return catalog.phrase[f"phone_part_{detail}"]
+    if kind == "phone_guess":
+        return fill_template(catalog.phrase["phone_guess"], {"digits": " ".join(detail)})
     if kind in {"doctor_candidates", "date_choices"}:
         first, _, second = detail.partition("|")
         if kind == "doctor_candidates":

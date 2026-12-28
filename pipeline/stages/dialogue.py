@@ -41,7 +41,7 @@ from models.llm_client import LlmClient
 from nlp.hotwords import load_roster
 from nlp.phone_number import read_number
 from nlp.urgent import urgency
-from nlp.yes_no import is_repeat
+from nlp.yes_no import is_repeat, read_answer
 from pipeline.event import Event, EventKind, JsonValue
 from pipeline.metrics import StageMetrics
 from pipeline.session import Session
@@ -89,7 +89,9 @@ class DialogueHandler:
         "_metrics",
         "_migrated",
         "_notify",
+        "_phone_asked",
         "_phone_digits",
+        "_phone_guesses",
         "_question",
         "_said",
         "_session",
@@ -135,6 +137,8 @@ class DialogueHandler:
         self._started = False
         self._migrated = False
         self._phone_digits = ""
+        self._phone_guesses: tuple[str, ...] = ()
+        self._phone_asked: set[str] = set()
         self._question = ""
         self._said: dict[str, JsonValue] = {}
         self._handoff_reason = ""
@@ -269,12 +273,32 @@ class DialogueHandler:
 
         A recognizer that drops a repeated digit gives nine, and nobody can tell
         which one is missing. Three digits are heard whole far more often, so a
-        number that did not work in one piece is asked for in parts.
+        number that did not work in one piece is asked for in parts. A part that
+        comes back one short gets a yes-or-no question: "Was that 6 6 3?"
         """
+        guesses, self._phone_guesses = self._phone_guesses, ()
+        wanted = self._session.expected_digits
         if "phone" in ctx.nlu_slots:
             self._phone_digits = ""
-        elif partial or self._session.expected_digits < _PHONE_DIGITS:
-            partial = _part_of_number(ctx.spoken, partial, self._session.expected_digits)
+        elif partial or guesses or wanted < _PHONE_DIGITS:
+            answer = read_answer(ctx.spoken) if guesses and not partial else ""
+            if answer == "yes":
+                partial = guesses[0]
+            elif answer == "no":
+                self._phone_guesses = guesses[1:]
+            else:
+                partial = _part_of_number(ctx.spoken, partial, wanted)
+                if len(partial) < wanted < _PHONE_DIGITS:
+                    options = _one_digit_short(ctx.spoken, wanted)
+                    # Asked once each, so a caller who keeps repeating gets a person.
+                    self._phone_guesses = tuple(
+                        item for item in options if item not in self._phone_asked
+                    )
+            if self._phone_guesses:
+                ctx.phone_guess = self._phone_guesses[0]
+                self._phone_asked.add(ctx.phone_guess)
+                ctx.phone_progress = True
+                partial = ""
             joined = self._phone_digits + partial
             if len(joined) == _PHONE_DIGITS:
                 ctx.nlu_slots["phone"] = joined
@@ -560,6 +584,8 @@ class DialogueHandler:
 def _digits_wanted(state: DialogueState) -> int:
     """A number is asked for whole first, then as area code, three, and four."""
     kind, _, kept = state.notice.partition(":")
+    if kind == "phone_guess":
+        return len(kept)
     if kind != "phone_digits":
         return 3 if state.attempts.get("phone", 0) >= 2 else _PHONE_DIGITS
     return 4 if kept == "6" else 3
@@ -576,12 +602,18 @@ def _part_of_number(spoken: str, heard: str, wanted: int) -> str:
     whole = read_number(spoken, wanted)
     if whole:
         return whole
+    short = _one_digit_short(spoken, wanted)
+    # All the same digit: there is only one number it can be.
+    return short[0] if len(short) == 1 else heard
+
+
+def _one_digit_short(spoken: str, wanted: int) -> tuple[str, ...]:
+    """What "six three" can be when three digits were said.
+
+    A streaming recognizer merges repeats, so the missing digit is a double.
+    """
     short = read_number(spoken, wanted - 1)
-    if short and len(set(short)) == 1:
-        # "Five five five" often comes back one short: a streaming recognizer
-        # merges repeats. The readback catches a wrong guess.
-        return short + short[0]
-    return heard
+    return tuple(dict.fromkeys(short[: at + 1] + short[at:] for at in range(len(short))))
 
 
 def _on_transition(metrics: StageMetrics, src: str, dst: str) -> None:

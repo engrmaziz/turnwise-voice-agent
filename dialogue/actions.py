@@ -269,6 +269,8 @@ def _finish_request(state: DialogueState, action: str, visits: tuple[Visit, ...]
 
 def _heard_partly(slot: str, ctx: StepContext) -> str:
     """Tell the caller what was heard, so they know which part to repeat."""
+    if slot == "phone" and ctx.phone_guess:
+        return f"phone_guess:{ctx.phone_guess}"
     if slot == "phone" and (ctx.phone_digits or ctx.phone_heard):
         return f"phone_digits:{ctx.phone_digits}"
     if slot == "doctor" and len(ctx.doctor_candidates) == 2:

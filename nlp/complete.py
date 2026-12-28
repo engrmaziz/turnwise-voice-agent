@@ -41,6 +41,8 @@ def answer_complete(text: str, expected_slot: str, *, digits: int = 10) -> float
         return NOT_YET
     if expected_slot == "phone":
         heard, _ = split_phone(folded, asked=True)
+        if read_answer(folded) and len(folded.split()) <= 3:
+            return SURE  # "Was that 6 6 3?"
         whole = len(heard) in {digits, 10} or read_number(folded, digits)
         return SURE if whole else NOT_YET
     if expected_slot == "confirm":
