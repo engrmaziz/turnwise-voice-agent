@@ -150,15 +150,18 @@ def metaphone(word: str) -> str:
     return "".join(collapsed)[:6]
 
 
-def phonetic_score(heard: str, candidate: str) -> float:
-    """``0.6 * JW(metaphone) + 0.4 * JW(surface)`` after title strip."""
+def phonetic_score(heard: str, candidate: str, *, last_name: bool = True) -> float:
+    """``0.6 * JW(metaphone) + 0.4 * JW(surface)`` after title strip.
+
+    ``last_name`` also accepts the last word alone, as in "Doctor Chaudhry".
+    """
     a = strip_title(heard)
     b = strip_title(candidate)
     if not a or not b:
         return 0.0
     surfaces = [b]
     parts = b.split()
-    if parts:
+    if parts and last_name:
         surfaces.append(parts[-1])
     best = 0.0
     for surface in surfaces:
@@ -183,7 +186,14 @@ def resolve_entity(
         return ResolveResult(entity_id=None, candidates=(), top_score=0.0, runner_up=0.0)
     ranked = sorted(
         (
-            (max(phonetic_score(heard, form) for form in (item, *forms.get(item, ()))), item)
+            (
+                max(
+                    phonetic_score(heard, item),
+                    *(phonetic_score(heard, form, last_name=False) for form in forms.get(item, ())),
+                    0.0,
+                ),
+                item,
+            )
             for item in candidates
         ),
         key=lambda pair: pair[0],
