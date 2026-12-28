@@ -1,17 +1,21 @@
 """Binary WebSocket frames. One WebSocket message is one protocol message.
 
-Byte 0 is the type. Hello is the only JSON. PCM is never base64.
+Byte 0 is the type. Hello, ack, and info carry JSON. PCM is never base64.
+Flush and info only travel from the server to the client.
 """
 
 from __future__ import annotations
 
 import json
+from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import IntEnum
 
 from pydantic import BaseModel, Field, ValidationError
 
+CLOSE_NORMAL = 1000
 CLOSE_PROTOCOL = 1003
+CLOSE_POLICY = 1008
 CLOSE_INTERNAL = 1011
 CLOSE_TRY_AGAIN = 1013
 
@@ -21,6 +25,8 @@ class MsgType(IntEnum):
     PCM = 0x02
     ACK = 0x03
     CLOSE = 0x04
+    FLUSH = 0x05
+    INFO = 0x06
 
 
 class ProtocolError(Exception):
@@ -114,6 +120,18 @@ def encode_ack(frame_index: int, stream: str = "play") -> bytes:
 
 def encode_close() -> bytes:
     return bytes([MsgType.CLOSE])
+
+
+def encode_flush(next_index: int) -> bytes:
+    """Tell the client to stop playing. ``next_index`` is the first frame of new audio."""
+    if next_index < 0:
+        raise ValueError("next_index must be >= 0")
+    return bytes([MsgType.FLUSH]) + next_index.to_bytes(4, "little")
+
+
+def encode_info(info: Mapping[str, str]) -> bytes:
+    payload = json.dumps(dict(info), separators=(",", ":")).encode("utf-8")
+    return bytes([MsgType.INFO]) + len(payload).to_bytes(4, "little") + payload
 
 
 def _parse_hello(body: bytes, allowed_sample_rates: frozenset[int], frame_ms: int) -> AudioHello:

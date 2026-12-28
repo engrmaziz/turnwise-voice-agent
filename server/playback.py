@@ -1,4 +1,4 @@
-"""Client play-ack cursor and linear frame-to-text prefix until TTS tags chunks."""
+"""Client play-ack cursor and the text prefix the caller has actually heard."""
 
 from dataclasses import dataclass
 
@@ -20,18 +20,20 @@ class _Chunk:
 
 
 class PlaybackCursor:
-    """Highest play-stream frame the client has queued to the device.
+    """Highest play-stream frame the client has started to play.
 
     Starts at -1 so frame 0 is a real first ack. Acks that go backwards are
     ignored. An ack ahead of any sent chunk is ignored and counted by the
-    caller. ``note_chunk`` is what phase 7's TTS stage will call.
+    caller. Frame numbers never restart inside a call: after a barge-in, a late
+    ack for discarded audio still names a discarded frame.
     """
 
-    __slots__ = ("_chunks", "_sent_max", "acked_frame")
+    __slots__ = ("_chunks", "_floor", "_sent_max", "acked_frame")
 
     def __init__(self) -> None:
         self.acked_frame = -1
         self._sent_max = -1
+        self._floor = 0
         self._chunks: list[_Chunk] = []
 
     @property
@@ -45,16 +47,28 @@ class PlaybackCursor:
         if end_frame > self._sent_max:
             self._sent_max = end_frame
 
+    def begin_utterance(self) -> None:
+        """Forget finished text so a prefix covers one agent utterance only."""
+        self._chunks.clear()
+
+    def discard(self, next_frame: int) -> None:
+        """Barge-in: forget the text and ignore acks below ``next_frame``."""
+        self._chunks.clear()
+        self._floor = next_frame
+
     def reset(self) -> None:
-        """Clear the map on barge-in so a new SAY starts play index 0."""
+        """Restart the frame clock at 0. Only eval drivers without a socket do this."""
         self.acked_frame = -1
         self._sent_max = -1
+        self._floor = 0
         self._chunks.clear()
 
     def ack(self, frame_index: int) -> bool:
-        """Apply a play ack. False when the index is ahead of sent audio."""
+        """Apply a play ack. False when the index is ahead of sent or was discarded."""
         if frame_index < 0:
             raise ValueError("frame_index must be >= 0")
+        if frame_index < self._floor:
+            return False
         if self._chunks and frame_index > self._sent_max:
             return False
         if frame_index > self.acked_frame:
@@ -77,4 +91,4 @@ class PlaybackCursor:
             chars = int(len(chunk.text) * take / span)
             parts.append(chunk.text[:chars])
             break
-        return "".join(parts)
+        return " ".join(parts)

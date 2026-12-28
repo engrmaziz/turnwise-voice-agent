@@ -103,6 +103,10 @@ class Stage:
 
         return self._inbox
 
+    @property
+    def running(self) -> bool:
+        return self._task is not None and not self._task.done()
+
     async def emit(self, event: Event) -> None:
         """Enqueue ``event`` or raise ``StageBackpressureError``.
 

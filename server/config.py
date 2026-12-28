@@ -44,6 +44,10 @@ class Settings(BaseSettings):
     ws_sample_rate_hz: int = 16000
     ws_frame_ms: int = 20
     ws_max_sessions: int = 8
+    ws_hello_timeout_s: float = 10.0
+    ws_idle_timeout_s: float = 30.0
+    ws_max_call_s: float = 1800.0
+    ws_captions_enabled: bool = True
     bench_warmup: int = 5
     bench_samples: int = 20
     bench_timeout_s: float = 30.0
@@ -66,7 +70,6 @@ class Settings(BaseSettings):
     audio_silence_window_s: float = 3.0
     audio_clip_fraction: float = 0.01
     audio_clip_peak: int = 32760
-    headphones_pcm_path: str = "client/prompts/headphones.pcm"
     asr_backend: str = ""
     asr_zipformer_encoder_path: str = (
         "models/weights/zipformer/encoder-epoch-99-avg-1-chunk-16-left-128.int8.onnx"
@@ -143,10 +146,10 @@ class Settings(BaseSettings):
     tts_later_min_words: int = 8
     tts_max_hold_ms: int = 400
     tts_timeout_ms: int = 800
+    tts_lead_ms: int = 300
     tts_abbrev: str = "dr.,mr.,mrs.,ms.,st.,e.g.,i.e.,p.m.,a.m."
     tts_warmup_phrases: str = (
-        "greeting,one_moment,could_you_repeat,headphones_required,"
-        "seek_emergency,cannot_book_now,cannot_speak,goodbye"
+        "greeting,one_moment,could_you_repeat,seek_emergency,cannot_book_now,cannot_speak,goodbye"
     )
     emotion_model_path: str = ""
     emotion_model_enabled: bool = False
@@ -245,6 +248,7 @@ class Settings(BaseSettings):
         "tts_later_min_words",
         "tts_max_hold_ms",
         "tts_timeout_ms",
+        "tts_lead_ms",
         "emotion_timeout_ms",
         "frustration_turns",
         "eval_realtime_n",
@@ -289,6 +293,9 @@ class Settings(BaseSettings):
         "bench_timeout_s",
         "audio_silence_window_s",
         "itn_timeout_s",
+        "ws_hello_timeout_s",
+        "ws_idle_timeout_s",
+        "ws_max_call_s",
     )
     @classmethod
     def positive_timeout(cls, value: float) -> float:

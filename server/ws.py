@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import asyncio
+import time
 import uuid
-from collections.abc import Callable
+from collections import deque
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from pathlib import Path
+from functools import partial
 from typing import Protocol
 
 import structlog
@@ -28,10 +30,10 @@ from pipeline.event import EventKind
 from pipeline.fanout import fan_out
 from pipeline.metrics import StageMetrics
 from pipeline.session import Session, SessionStore
-from pipeline.stage import Stage, StageConfig
+from pipeline.stage import CleanupHook, Stage, StageConfig, StageHandler
 from pipeline.stages.asr import AsrHandler
 from pipeline.stages.audio_in import AudioInHandler
-from pipeline.stages.audio_out import AudioOutHandler
+from pipeline.stages.audio_out import AudioOutHandler, is_disconnect
 from pipeline.stages.barge import BargeHandler
 from pipeline.stages.chunker import ChunkerHandler
 from pipeline.stages.dialogue import DialogueHandler
@@ -46,18 +48,22 @@ from server.playback import ClosedCallSnapshot, PlaybackCursor
 from server.telemetry import Tracing
 from server.transport import (
     CLOSE_INTERNAL,
-    CLOSE_PROTOCOL,
+    CLOSE_NORMAL,
+    CLOSE_POLICY,
     CLOSE_TRY_AGAIN,
     AckMessage,
+    AudioHello,
     CloseMessage,
     HelloMessage,
     PcmMessage,
     ProtocolError,
-    encode_pcm,
+    encode_info,
     parse_message,
 )
 
 _LOG = structlog.get_logger("server.ws")
+# The loop keeps only weak references to tasks; this set keeps a close alive.
+_CLOSING: set[asyncio.Task[None]] = set()
 
 
 class WsContainer(Protocol):
@@ -65,7 +71,7 @@ class WsContainer(Protocol):
     metrics: StageMetrics
     sessions: SessionStore
     tracing: Tracing | None
-    closed_snapshots: list[ClosedCallSnapshot] | None
+    closed_snapshots: deque[ClosedCallSnapshot] | None
     vad_engine: VadEngine
     asr_pool: AsrPool | None
     turn_scorer: TurnScorer | None
@@ -81,27 +87,17 @@ class WsContainer(Protocol):
 
 @dataclass(slots=True)
 class LiveCall:
+    """One caller. ``stages`` is in data-flow order, which is also drain order."""
+
     session: Session
+    stages: tuple[Stage, ...]
     audio_stage: Stage
-    vad_stage: Stage
-    asr_stage: Stage
-    endpoint_stage: Stage
-    barge_stage: Stage
-    nlu_stage: Stage
-    emotion_stage: Stage
-    fusion_stage: Stage
-    dialogue_stage: Stage
-    chunker_stage: Stage
-    tts_norm_stage: Stage
-    audio_out_stage: Stage
     handler: AudioInHandler
-    vad_handler: VadHandler
-    asr_handler: AsrHandler
+    dialogue_handler: DialogueHandler
     audio_out_handler: AudioOutHandler
     playback: PlaybackCursor
     clock: FrameClock
     pcm_bytes: int
-    src_hz: int
 
 
 async def handle_audio_socket(websocket: WebSocket, container: WsContainer) -> None:
@@ -109,20 +105,21 @@ async def handle_audio_socket(websocket: WebSocket, container: WsContainer) -> N
     await websocket.accept()
     call: LiveCall | None = None
     settings = container.settings
+    opened = time.monotonic()
     try:
         while True:
-            message = await websocket.receive()
+            limit_s = settings.ws_hello_timeout_s if call is None else settings.ws_idle_timeout_s
+            if time.monotonic() - opened > settings.ws_max_call_s:
+                raise ProtocolError("max_call_length", CLOSE_NORMAL)
+            try:
+                message = await asyncio.wait_for(websocket.receive(), timeout=limit_s)
+            except TimeoutError as exc:
+                raise ProtocolError("idle_timeout", CLOSE_POLICY) from exc
             if message["type"] == "websocket.disconnect":
                 break
             data = message.get("bytes")
-            if data is None:
-                container.metrics.ws_rejects.labels(reason="not_binary").inc()
-                await _close(websocket, CLOSE_PROTOCOL)
-                return
             if not isinstance(data, bytes):
-                container.metrics.ws_rejects.labels(reason="not_binary").inc()
-                await _close(websocket, CLOSE_PROTOCOL)
-                return
+                raise ProtocolError("not_binary")
             pcm_bytes = call.pcm_bytes if call is not None else settings.ws_pcm_bytes
             parsed = parse_message(
                 data,
@@ -137,7 +134,7 @@ async def handle_audio_socket(websocket: WebSocket, container: WsContainer) -> N
             elif isinstance(parsed, AckMessage):
                 _on_ack(container, call, parsed)
             elif isinstance(parsed, CloseMessage):
-                await _close(websocket, 1000)
+                await _close(websocket, CLOSE_NORMAL)
                 return
     except ProtocolError as exc:
         container.metrics.ws_rejects.labels(reason=exc.reason).inc()
@@ -160,253 +157,30 @@ async def _on_hello(
 ) -> LiveCall:
     if existing is not None:
         raise ProtocolError("second_hello")
-    if len(container.sessions) >= container.settings.ws_max_sessions:
-        raise ProtocolError("max_sessions", CLOSE_TRY_AGAIN)
     settings = container.settings
+    if len(container.sessions) >= settings.ws_max_sessions:
+        raise ProtocolError("max_sessions", CLOSE_TRY_AGAIN)
     session_id = parsed.hello.session_id.strip() or str(uuid.uuid4())
+    if session_id in container.sessions:
+        raise ProtocolError("session_in_use")
     session = container.sessions.open(session_id)
     session.barge_in_enabled = parsed.hello.aec
-    if not parsed.hello.aec:
-        container.metrics.aec_disabled.inc()
-        await _maybe_headphones_prompt(websocket, settings)
-    config = StageConfig(
-        queue_maxsize=settings.stage_queue_maxsize,
-        put_timeout_s=settings.stage_put_timeout_s,
-    )
-    tracer = _tracer(container)
-    session.bind_tracer(tracer)
-    pool = container.asr_pool
-    if pool is None:
-        pool = AsrPool.stub(settings, container.metrics)
-    scorer = container.turn_scorer
-    if scorer is None:
-        scorer = TurnScorer.unavailable(timeout_ms=settings.turn_timeout_ms)
-    playback = PlaybackCursor()
-    asr_handler = AsrHandler(
-        session=session,
-        settings=settings,
-        engine=pool,
-        metrics=container.metrics,
-    )
-    asr_stage = Stage(
-        name="asr",
-        session_id=session.session_id,
-        sessions=container.sessions,
-        handler=asr_handler,
-        config=config,
-        tracer=tracer,
-        metrics=container.metrics,
-    )
-    endpoint_handler = EndpointHandler(
-        session=session,
-        settings=settings,
-        metrics=container.metrics,
-        scorer=scorer,
-    )
-    endpoint_stage = Stage(
-        name="endpoint",
-        session_id=session.session_id,
-        sessions=container.sessions,
-        handler=endpoint_handler,
-        config=config,
-        tracer=tracer,
-        metrics=container.metrics,
-    )
-    barge_handler = BargeHandler(
-        session=session,
-        settings=settings,
-        metrics=container.metrics,
-        playback=playback,
-    )
-    barge_stage = Stage(
-        name="barge",
-        session_id=session.session_id,
-        sessions=container.sessions,
-        handler=barge_handler,
-        config=config,
-        tracer=tracer,
-        metrics=container.metrics,
-    )
-    nlu = container.nlu_scorer
-    if nlu is None:
-        nlu = NluScorer.unavailable(timeout_ms=settings.nlu_timeout_ms)
-    nlu_handler = NluHandler(
-        session=session,
-        settings=settings,
-        scorer=nlu,
-        metrics=container.metrics,
-    )
-    nlu_stage = Stage(
-        name="nlu",
-        session_id=session.session_id,
-        sessions=container.sessions,
-        handler=nlu_handler,
-        config=config,
-        tracer=tracer,
-        metrics=container.metrics,
-    )
-    llm = container.llm_client
-    if llm is None:
-        llm = LlmClient.unavailable(timeout_ms=settings.llm_timeout_ms)
-    dialogue_handler = DialogueHandler(
-        session=session,
-        settings=settings,
-        metrics=container.metrics,
-        llm=llm,
-    )
-    dialogue_stage = Stage(
-        name="dialogue",
-        session_id=session.session_id,
-        sessions=container.sessions,
-        handler=dialogue_handler,
-        config=config,
-        tracer=tracer,
-        metrics=container.metrics,
-    )
-    emotion = container.emotion_scorer
-    if emotion is None:
-        emotion = EmotionScorer.stub(timeout_ms=settings.emotion_timeout_ms)
-    emotion_handler = EmotionHandler(
-        session=session,
-        settings=settings,
-        scorer=emotion,
-        metrics=container.metrics,
-    )
-    emotion_stage = Stage(
-        name="emotion",
-        session_id=session.session_id,
-        sessions=container.sessions,
-        handler=emotion_handler,
-        config=config,
-        tracer=tracer,
-        metrics=container.metrics,
-    )
-    fusion_handler = FusionHandler(
-        session=session,
-        settings=settings,
-        metrics=container.metrics,
-    )
-    fusion_stage = Stage(
-        name="fusion",
-        session_id=session.session_id,
-        sessions=container.sessions,
-        handler=fusion_handler,
-        config=config,
-        tracer=tracer,
-        metrics=container.metrics,
-    )
-    tts_pool = container.tts_pool
-    if tts_pool is None:
-        tts_pool = TtsPool.stub(
-            timeout_ms=settings.tts_timeout_ms,
-            frame_bytes=settings.tts_pcm_bytes,
-        )
-    tts_cache = container.tts_cache
-    if tts_cache is None:
-        tts_cache = TtsCache(warmup_ids=frozenset(settings.tts_warmup_list))
-    audio_out_handler = AudioOutHandler(
-        session=session,
-        settings=settings,
-        metrics=container.metrics,
-        pool=tts_pool,
-        cache=tts_cache,
-        playback=playback,
-        send=websocket.send_bytes,
-    )
-    audio_out_stage = Stage(
-        name="audio_out",
-        session_id=session.session_id,
-        sessions=container.sessions,
-        handler=audio_out_handler,
-        config=config,
-        tracer=tracer,
-        metrics=container.metrics,
-    )
-    tts_norm_handler = TtsNormHandler(
-        session=session,
-        settings=settings,
-        metrics=container.metrics,
-        forward=audio_out_stage.emit,
-    )
-    tts_norm_stage = Stage(
-        name="tts_norm",
-        session_id=session.session_id,
-        sessions=container.sessions,
-        handler=tts_norm_handler,
-        config=config,
-        tracer=tracer,
-        metrics=container.metrics,
-    )
-    chunker_handler = ChunkerHandler(
-        session=session,
-        settings=settings,
-        metrics=container.metrics,
-        forward=tts_norm_stage.emit,
-    )
-    chunker_stage = Stage(
-        name="chunker",
-        session_id=session.session_id,
-        sessions=container.sessions,
-        handler=chunker_handler,
-        config=config,
-        tracer=tracer,
-        metrics=container.metrics,
-    )
-    dialogue_handler.set_forward(chunker_stage.emit)
-    nlu_handler.set_forward(fusion_stage.emit)
-    fusion_handler.set_forward(dialogue_stage.emit)
-    barge_handler.set_forward(fan_out(chunker_stage.emit, audio_out_stage.emit))
-    asr_handler.set_forward(fan_out(endpoint_stage.emit, barge_stage.emit, nlu_stage.emit))
-    endpoint_handler.set_forward(fan_out(asr_stage.emit, barge_stage.emit, emotion_stage.emit))
-    vad_handler = VadHandler(
-        session=session,
-        settings=settings,
-        engine=container.vad_engine,
-        metrics=container.metrics,
-        forward=fan_out(asr_stage.emit, endpoint_stage.emit, barge_stage.emit, emotion_stage.emit),
-    )
-    vad_stage = Stage(
-        name="vad",
-        session_id=session.session_id,
-        sessions=container.sessions,
-        handler=vad_handler,
-        config=config,
-        tracer=tracer,
-        metrics=container.metrics,
-    )
-    override = container.make_audio_handler()
-    if type(override) is AudioInHandler:
-        handler = AudioInHandler(
-            session=session,
-            src_hz=parsed.hello.sample_rate_hz,
-            dst_hz=settings.ws_sample_rate_hz,
-            metrics=container.metrics,
-            forward=vad_stage.emit,
-        )
-    else:
-        handler = override
-    audio_stage = Stage(
-        name="audio_in",
-        session_id=session.session_id,
-        sessions=container.sessions,
-        handler=handler,
-        config=config,
-        tracer=tracer,
-        metrics=container.metrics,
-    )
-    audio_out_stage.start()
-    tts_norm_stage.start()
-    chunker_stage.start()
-    dialogue_stage.start()
-    fusion_stage.start()
-    nlu_stage.start()
-    emotion_stage.start()
-    asr_stage.start()
-    endpoint_stage.start()
-    barge_stage.start()
-    vad_stage.start()
-    audio_stage.start()
-    await dialogue_handler.start()
+    call: LiveCall | None = None
+    try:
+        call = _build_call(websocket, container, session, parsed.hello)
+        if not parsed.hello.aec:
+            container.metrics.aec_disabled.inc()
+        # Consumers first, so no stage emits into one that is not running yet.
+        for stage in reversed(call.stages):
+            stage.start().add_done_callback(partial(_on_stage_done, websocket, session_id))
+        await call.dialogue_handler.start()
+    except BaseException:
+        # The caller of this function has no LiveCall to tear down yet.
+        if call is not None:
+            await _teardown(container, call)
+        else:
+            container.sessions.close(session_id)
+        raise
     container.metrics.ws_frames.labels(direction="in").inc()
     _LOG.info(
         "ws_session_open",
@@ -415,28 +189,191 @@ async def _on_hello(
         sample_rate_hz=parsed.hello.sample_rate_hz,
         barge_in_enabled=session.barge_in_enabled,
     )
+    return call
+
+
+def _on_stage_done(websocket: WebSocket, session_id: str, task: asyncio.Task[None]) -> None:
+    """Hang up when a stage dies. Otherwise the caller talks to a half-dead pipeline."""
+    if task.cancelled() or task.exception() is None:
+        return
+    _LOG.error("ws_stage_crashed", session_id=session_id, stage=task.get_name())
+    closing = asyncio.get_running_loop().create_task(_close(websocket, CLOSE_INTERNAL))
+    _CLOSING.add(closing)
+    closing.add_done_callback(_CLOSING.discard)
+
+
+def _build_call(
+    websocket: WebSocket,
+    container: WsContainer,
+    session: Session,
+    hello: AudioHello,
+) -> LiveCall:
+    """Construct every handler and stage for one call. Starts nothing."""
+    settings = container.settings
+    metrics = container.metrics
+    config = StageConfig(
+        queue_maxsize=settings.stage_queue_maxsize,
+        put_timeout_s=settings.stage_put_timeout_s,
+    )
+    tracer = _tracer(container)
+    session.bind_tracer(tracer)
+
+    def stage(name: str, handler: StageHandler, *, on_cleanup: CleanupHook | None = None) -> Stage:
+        return Stage(
+            name=name,
+            session_id=session.session_id,
+            sessions=container.sessions,
+            handler=handler,
+            config=config,
+            tracer=tracer,
+            metrics=metrics,
+            on_cleanup=on_cleanup,
+        )
+
+    async def hangup(code: int) -> None:
+        await _close(websocket, code)
+
+    async def notify(info: Mapping[str, str]) -> None:
+        if not settings.ws_captions_enabled:
+            return
+        try:
+            await websocket.send_bytes(encode_info(info))
+        except Exception as exc:
+            if not is_disconnect(exc):
+                raise
+
+    playback = PlaybackCursor()
+    audio_out = AudioOutHandler(
+        session=session,
+        settings=settings,
+        metrics=metrics,
+        pool=container.tts_pool
+        or TtsPool.stub(timeout_ms=settings.tts_timeout_ms, frame_bytes=settings.tts_pcm_bytes),
+        cache=container.tts_cache or TtsCache(warmup_ids=frozenset(settings.tts_warmup_list)),
+        playback=playback,
+        send=websocket.send_bytes,
+        hangup=hangup,
+    )
+    audio_out_stage = stage("audio_out", audio_out, on_cleanup=audio_out.aclose)
+    tts_norm_stage = stage(
+        "tts_norm",
+        TtsNormHandler(
+            session=session, settings=settings, metrics=metrics, forward=audio_out_stage.emit
+        ),
+    )
+    chunker = ChunkerHandler(
+        session=session, settings=settings, metrics=metrics, forward=tts_norm_stage.emit
+    )
+    chunker_stage = stage("chunker", chunker, on_cleanup=chunker.drain)
+    dialogue = DialogueHandler(
+        session=session,
+        settings=settings,
+        metrics=metrics,
+        llm=container.llm_client or LlmClient.unavailable(timeout_ms=settings.llm_timeout_ms),
+        forward=chunker_stage.emit,
+        notify=notify,
+    )
+    dialogue_stage = stage("dialogue", dialogue)
+    fusion_stage = stage(
+        "fusion",
+        FusionHandler(
+            session=session, settings=settings, metrics=metrics, forward=dialogue_stage.emit
+        ),
+    )
+    nlu_stage = stage(
+        "nlu",
+        NluHandler(
+            session=session,
+            settings=settings,
+            scorer=container.nlu_scorer
+            or NluScorer.unavailable(timeout_ms=settings.nlu_timeout_ms),
+            metrics=metrics,
+            forward=fusion_stage.emit,
+        ),
+    )
+    emotion_stage = stage(
+        "emotion",
+        EmotionHandler(
+            session=session,
+            settings=settings,
+            scorer=container.emotion_scorer
+            or EmotionScorer.stub(timeout_ms=settings.emotion_timeout_ms),
+            metrics=metrics,
+        ),
+    )
+    barge_stage = stage(
+        "barge",
+        BargeHandler(
+            session=session,
+            settings=settings,
+            metrics=metrics,
+            playback=playback,
+            forward=fan_out(chunker_stage.emit, audio_out_stage.emit, dialogue_stage.emit),
+        ),
+    )
+    asr = AsrHandler(
+        session=session,
+        settings=settings,
+        engine=container.asr_pool or AsrPool.stub(settings, metrics),
+        metrics=metrics,
+    )
+    asr_stage = stage("asr", asr)
+    endpoint = EndpointHandler(
+        session=session,
+        settings=settings,
+        metrics=metrics,
+        scorer=container.turn_scorer or TurnScorer.unavailable(timeout_ms=settings.turn_timeout_ms),
+    )
+    endpoint_stage = stage("endpoint", endpoint)
+    vad_stage = stage(
+        "vad",
+        VadHandler(
+            session=session,
+            settings=settings,
+            engine=container.vad_engine,
+            metrics=metrics,
+            forward=fan_out(
+                asr_stage.emit, endpoint_stage.emit, barge_stage.emit, emotion_stage.emit
+            ),
+        ),
+    )
+    asr.set_forward(fan_out(endpoint_stage.emit, barge_stage.emit, nlu_stage.emit))
+    endpoint.set_forward(
+        fan_out(asr_stage.emit, barge_stage.emit, emotion_stage.emit, vad_stage.emit)
+    )
+    handler = container.make_audio_handler()
+    if type(handler) is AudioInHandler:
+        handler = AudioInHandler(
+            session=session,
+            src_hz=hello.sample_rate_hz,
+            dst_hz=settings.ws_sample_rate_hz,
+            metrics=metrics,
+            forward=vad_stage.emit,
+        )
+    audio_stage = stage("audio_in", handler)
     return LiveCall(
         session=session,
+        stages=(
+            audio_stage,
+            vad_stage,
+            asr_stage,
+            endpoint_stage,
+            barge_stage,
+            nlu_stage,
+            emotion_stage,
+            fusion_stage,
+            dialogue_stage,
+            chunker_stage,
+            tts_norm_stage,
+            audio_out_stage,
+        ),
         audio_stage=audio_stage,
-        vad_stage=vad_stage,
-        asr_stage=asr_stage,
-        endpoint_stage=endpoint_stage,
-        barge_stage=barge_stage,
-        nlu_stage=nlu_stage,
-        emotion_stage=emotion_stage,
-        fusion_stage=fusion_stage,
-        dialogue_stage=dialogue_stage,
-        chunker_stage=chunker_stage,
-        tts_norm_stage=tts_norm_stage,
-        audio_out_stage=audio_out_stage,
         handler=handler,
-        vad_handler=vad_handler,
-        asr_handler=asr_handler,
-        audio_out_handler=audio_out_handler,
+        dialogue_handler=dialogue,
+        audio_out_handler=audio_out,
         playback=playback,
         clock=FrameClock(),
-        pcm_bytes=parsed.hello.frame_samples * 2,
-        src_hz=parsed.hello.sample_rate_hz,
+        pcm_bytes=hello.frame_samples * 2,
     )
 
 
@@ -478,88 +415,45 @@ def _on_ack(container: WsContainer, call: LiveCall | None, parsed: AckMessage) -
     container.metrics.ws_frames.labels(direction="in").inc()
 
 
-def _read_headphones_pcm(path: Path) -> bytes | None:
-    if not path.is_file():
-        return None
-    pcm = path.read_bytes()
-    if len(pcm) % 2 != 0:
-        return b""
-    return pcm
-
-
-async def _maybe_headphones_prompt(websocket: WebSocket, settings: Settings) -> None:
-    path = Path(settings.headphones_pcm_path)
-    pcm = await asyncio.to_thread(_read_headphones_pcm, path)
-    if pcm is None:
-        _LOG.warning("prompt_missing", prompt="headphones_required", path=str(path))
-        return
-    if pcm == b"":
-        _LOG.warning("prompt_missing", prompt="headphones_required", reason="odd_pcm")
-        return
-    frame = settings.ws_pcm_bytes
-    index = 0
-    offset = 0
-    while offset + frame <= len(pcm):
-        chunk = pcm[offset : offset + frame]
-        await websocket.send_bytes(encode_pcm(index, chunk))
-        offset += frame
-        index += 1
-    _LOG.info("headphones_prompt_queued", frames=index)
-
-
 async def _teardown(container: WsContainer, call: LiveCall | None) -> None:
+    """Release everything a call holds, whatever state its stages are in.
+
+    A stage that crashed re-raises its error from ``aclose``. That error must
+    not stop the loop, or the session keeps its slot until the process restarts.
+    """
     if call is None:
         return
-    pending: BaseException | None = None
+    session_id = call.session.session_id
+    pending: asyncio.CancelledError | None = None
     try:
-        await asyncio.wait_for(call.audio_stage.inbox.join(), timeout=2.0)
-        await asyncio.wait_for(call.vad_stage.inbox.join(), timeout=2.0)
-        await asyncio.wait_for(call.asr_stage.inbox.join(), timeout=2.0)
-        await asyncio.wait_for(call.endpoint_stage.inbox.join(), timeout=2.0)
-        await asyncio.wait_for(call.barge_stage.inbox.join(), timeout=2.0)
-        await asyncio.wait_for(call.nlu_stage.inbox.join(), timeout=2.0)
-        await asyncio.wait_for(call.emotion_stage.inbox.join(), timeout=2.0)
-        await asyncio.wait_for(call.fusion_stage.inbox.join(), timeout=2.0)
-        await asyncio.wait_for(call.dialogue_stage.inbox.join(), timeout=2.0)
-        await asyncio.wait_for(call.chunker_stage.inbox.join(), timeout=2.0)
-        await asyncio.wait_for(call.tts_norm_stage.inbox.join(), timeout=2.0)
-        await asyncio.wait_for(call.audio_out_stage.inbox.join(), timeout=2.0)
+        for stage in call.stages:
+            if stage.running:
+                await asyncio.wait_for(stage.inbox.join(), timeout=2.0)
     except TimeoutError:
-        _LOG.warning("ws_teardown_join_timeout", session_id=call.session.session_id)
+        _LOG.warning("ws_teardown_join_timeout", session_id=session_id)
     except asyncio.CancelledError as exc:
         pending = exc
-        _LOG.warning("ws_teardown_join_cancelled", session_id=call.session.session_id)
+        _LOG.warning("ws_teardown_join_cancelled", session_id=session_id)
     snapshots = container.closed_snapshots
     if snapshots is not None:
         snapshots.append(
             ClosedCallSnapshot(
-                session_id=call.session.session_id,
+                session_id=session_id,
                 frames_accepted=call.handler.frames_accepted,
                 acked_frame=call.playback.acked_frame,
             )
         )
-    for stage in (
-        call.audio_stage,
-        call.vad_stage,
-        call.asr_stage,
-        call.endpoint_stage,
-        call.barge_stage,
-        call.nlu_stage,
-        call.emotion_stage,
-        call.fusion_stage,
-        call.dialogue_stage,
-        call.chunker_stage,
-        call.tts_norm_stage,
-        call.audio_out_stage,
-    ):
+    for stage in call.stages:
         try:
             await stage.aclose()
         except asyncio.CancelledError as exc:
             pending = exc
             _LOG.warning("ws_teardown_aclose_cancelled", stage=stage.name)
+        except Exception as exc:
+            _LOG.error("ws_teardown_stage_failed", stage=stage.name, error=type(exc).__name__)
     call.session.turn_span.close(reason="session_end")
-    container.sessions.close(call.session.session_id)
-    _LOG.info("ws_session_close", session_id=call.session.session_id)
+    container.sessions.close(session_id)
+    _LOG.info("ws_session_close", session_id=session_id)
     if pending is not None:
         raise pending
 
@@ -569,11 +463,9 @@ async def _close(websocket: WebSocket, code: int) -> None:
         try:
             await websocket.close(code=code)
         except Exception as exc:
-            # Starlette raises WebSocketDisconnect or WebSocketDisconnected
-            # once a close frame is already in flight.
-            if type(exc).__name__ not in {"WebSocketDisconnect", "WebSocketDisconnected"}:
+            # A close frame can already be in flight from the other side.
+            if not is_disconnect(exc):
                 raise
-            return
 
 
 def _tracer(container: WsContainer) -> Tracer:

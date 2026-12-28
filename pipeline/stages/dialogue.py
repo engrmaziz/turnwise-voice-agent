@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import time
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Mapping
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -34,6 +34,7 @@ from tools.timeouts import run_with_filler
 _LOG = structlog.get_logger("pipeline.stages.dialogue")
 
 Forward = Callable[[Event], Awaitable[None]]
+Notify = Callable[[Mapping[str, str]], Awaitable[None]]
 
 
 class DialogueHandler:
@@ -47,6 +48,7 @@ class DialogueHandler:
         "_machine",
         "_metrics",
         "_migrated",
+        "_notify",
         "_session",
         "_settings",
         "_started",
@@ -64,6 +66,7 @@ class DialogueHandler:
         db_path: Path | None = None,
         roster: tuple[str, ...] | None = None,
         now: datetime | None = None,
+        notify: Notify | None = None,
     ) -> None:
         roster_names = (
             roster if roster is not None else load_roster(Path(settings.doctor_roster_path))
@@ -75,6 +78,7 @@ class DialogueHandler:
         self._metrics = metrics
         self._llm = llm
         self._forward = forward
+        self._notify = notify
         self._machine = DialogueMachine(
             settings=settings,
             roster=roster_names,
@@ -111,6 +115,8 @@ class DialogueHandler:
         spoken = str(event.payload.get("spoken") or "")
         intent = str(event.payload.get("intent") or "")
         nlu_ok = int(event.payload.get("nlu_ok") or 0)
+        if spoken:
+            await self._tell({"kind": "caption", "who": "caller", "text": spoken})
         slots = _slots_from_payload(event.payload.get("slots"))
         if nlu_ok == 0 and self._settings.regex_slots_enabled:
             from dialogue.regex_slots import match_slots
@@ -170,6 +176,11 @@ class DialogueHandler:
         state = await self._after(state)
         span.set_attribute("latency_ms", (time.perf_counter() - started) * 1000.0)
         await self._say(state)
+
+    async def _tell(self, info: Mapping[str, str]) -> None:
+        """Send a caption to the caller's own screen. Audio does not depend on it."""
+        if self._notify is not None:
+            await self._notify(info)
 
     async def _after(self, state: DialogueState) -> DialogueState:
         if state.state_id == "FAQ" and state.last_action == "faq_enter":
@@ -364,6 +375,8 @@ class DialogueHandler:
             payload["chunk_id"] = state.faq_chunk_id
         event = self._session.create_event(EventKind.SAY, payload)
         self.emitted += 1
+        await self._tell({"kind": "caption", "who": "agent", "text": text})
+        await self._tell({"kind": "state", "state": state.state_id})
         _LOG.info(
             "say",
             session_id=self._session.session_id,
