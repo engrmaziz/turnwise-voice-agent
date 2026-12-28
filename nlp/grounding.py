@@ -162,6 +162,8 @@ _NAME_STOPS = (
     | set(_TENS)
 )
 _DOCTOR_STOPS = _NAME_STOPS - {"a", "o", "new", "oh", "in", "may", "june"} | {"available", "if"}
+# Small words the recognizer hears inside a name.
+_NAME_GLUE = frozenset({"in", "the", "a", "my", "at", "on", "of", "and"})
 # Real given names that are also month names or common words.
 _NAME_ALLOW = frozenset({"april", "may", "june", "august"})
 
@@ -516,8 +518,17 @@ _STRONG_LEADS = frozenset(
 def _leading_name(text: str, *, strict: bool) -> str:
     text = re.sub(r"\b(?:and )?(?:my )?(?:last|first|sur) ?name(?: is)?\b", " ", text)
     words: list[str] = []
-    for word in _join_spelled(text.split()):
+    spoken = _join_spelled(text.split())
+    glue = 0
+    for at, word in enumerate(spoken):
         if word in _NAME_NOISE and not words:
+            continue
+        if glue:
+            glue -= 1
+            continue
+        glue = _glue_length(spoken[at:]) if len(words) == 1 else 0
+        if glue:
+            glue -= 1
             continue
         if word in _NAME_STOPS and not (word in _NAME_ALLOW and not words):
             break
@@ -531,6 +542,15 @@ def _leading_name(text: str, *, strict: bool) -> str:
     if not words or (strict and len(words) < 2):
         return ""
     return _title(words)
+
+
+def _glue_length(rest: list[str]) -> int:
+    """ "Fatima Hassan" came back as "fed in the hassan". Count the words to skip."""
+    for size in (1, 2):
+        after = rest[size] if len(rest) > size else ""
+        if all(word in _NAME_GLUE for word in rest[:size]) and after and after not in _NAME_STOPS:
+            return size
+    return 0
 
 
 def _join_spelled(words: list[str]) -> list[str]:

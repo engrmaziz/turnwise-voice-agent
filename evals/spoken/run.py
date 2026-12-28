@@ -106,7 +106,8 @@ def judge(
     elif plan.goal == "urgent":
         success, wrong, detail = "call 911" in everyone, bool(booked), "911 script"
     else:
-        success, wrong, detail = "nine to five" in everyone, bool(booked), "hours answer"
+        success = "nine to five" in everyone and not called_back
+        wrong, detail = bool(booked), "hours answer"
     names = [name for row, name in rows if row["id"] != old]
     spoken = [turn for turn in result.turns if turn.who == "said"]
     return Judged(

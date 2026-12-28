@@ -543,3 +543,18 @@ async def test_yesterdays_visit_is_not_upcoming(db: Path) -> None:
     await _booked(db)
     later = TextCall(db, session_id="s2", now=NOW + timedelta(days=7), seed=False)
     assert "can't find" in await later.run("when is my appointment", *ADA)
+
+
+@pytest.mark.parametrize("answer", ["no that's all thank you", "KNOW THAT'LL THANK YOU", "no"])
+async def test_a_question_and_a_no_ends_the_call(db: Path, answer: str) -> None:
+    call = TextCall(db)
+    assert "anything else" in await call.run("what are your opening hours")
+    assert "Goodbye" in await call.say(answer)
+    assert call.ended
+
+
+async def test_another_question_after_a_question(db: Path) -> None:
+    call = TextCall(db)
+    await call.run("what are your opening hours")
+    assert "Example Street" in await call.say("where are you located")
+    assert "What name" in await call.say("i'd like to book an appointment")

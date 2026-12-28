@@ -136,7 +136,9 @@ def classify_event(state: DialogueState, ctx: StepContext, settings: Settings) -
         return "urgent_intent"
     if is_goodbye(spoken):
         return "goodbye"
-    if state.state_id == "CLOSE":
+    # An answered question ends with "is there anything else?", as a finished request does.
+    asked_more = state.last_action in {"say_faq", "say_faq_refuse"}
+    if state.state_id == "CLOSE" or (asked_more and state.intent not in BOOKING_INTENTS):
         return _classify_closing(ctx, answer)
     new_request = ctx.intent in BOOKING_INTENTS and ctx.intent != state.intent
     if state.state_id == "CONFIRM":

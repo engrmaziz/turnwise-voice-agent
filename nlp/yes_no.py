@@ -19,6 +19,9 @@ _NO = re.compile(
     r"\b(?:no|nope|nah|not|don't|do not|didn't|wrong|incorrect|isn't|never mind|nevermind|"
     r"change|instead|wait|stop)\b"
 )
+# "Yes, please" and "No, that's all", the way the recognizer writes them.
+_YES_PLEASE = re.compile(r"^(?:is|his|east|as) please$")
+_NO_FIRST = re.compile(r"^know\b")
 _NO_PROBLEM = re.compile(r"\bno (?:problem|worries)\b")
 _DONE = re.compile(
     r"\b(?:goodbye|good bye|bye|that's all|that is all|that's everything|nothing else|"
@@ -33,7 +36,9 @@ _ABANDON = re.compile(
 
 def read_answer(spoken: str) -> Answer:
     """``yes`` needs a yes word and nothing that takes it back."""
-    text = _NO_PROBLEM.sub("yes", fold_spoken(spoken))
+    text = _NO_PROBLEM.sub("yes", _NO_FIRST.sub("no", fold_spoken(spoken)))
+    if _YES_PLEASE.search(text):
+        return "yes"
     if _NO.search(text):
         return "no"
     return "yes" if _YES.search(text) else ""

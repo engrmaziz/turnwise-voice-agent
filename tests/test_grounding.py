@@ -216,6 +216,19 @@ def test_free_in_the_afternoon_is_not_three_oclock() -> None:
         assert "time" not in _ground(spoken, "time").values
 
 
+@pytest.mark.parametrize(
+    ("spoken", "name"),
+    [
+        ("MY NAME IS FED IN THE HASSAN", "Fed Hassan"),
+        ("my name is ada and my phone number is", "Ada"),
+        ("my name is ada and i want to book", "Ada"),
+        ("ada lovelace in boston", "Ada Lovelace"),
+    ],
+)
+def test_small_words_inside_a_name(spoken: str, name: str) -> None:
+    assert _ground(spoken, "patient_name").values.get("patient_name") == name
+
+
 def test_a_doctor_is_found_by_what_the_recognizer_writes() -> None:
     roster = Path("data/doctors.txt")
     assert "Dr. Lila Nguyen" in load_roster(roster)

@@ -25,7 +25,7 @@ sha256 = "a5a91abb7de0f104358a25aded480ddacf1ff0762886325886ec406a2e86aab3"
 url = "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/amy/low/en_US-amy-low.onnx?download=true"
 timeout_s = 300
 version = "en_US-amy-low"
-note = "Hashed from models/weights/piper/en_US-amy-low.onnx on this host, 63104526 bytes. CPU Piper voice (rhasspy/piper-voices). CI does not download this file."
+note = "Hashed from models/weights/piper/en_US-amy-low.onnx on this host, 63104526 bytes. CPU Piper voice (rhasspy/piper-voices)."
 
 [[model]]
 name = "piper_en_US_amy_low_json"
@@ -45,7 +45,7 @@ sha256 = "563fde436d16cf7607cf408cd6b30909819d03162652ef389c2450ced3f45ac1"
 url = "https://huggingface.co/csukuangfj/sherpa-onnx-streaming-zipformer-en-2023-06-26/resolve/main/encoder-epoch-99-avg-1-chunk-16-left-128.int8.onnx"
 timeout_s = 300
 version = "en-2023-06-26-int8"
-note = "Hashed on this host, 71083163 bytes. csukuangfj/sherpa-onnx-streaming-zipformer-en-2023-06-26. CI does not download this file."
+note = "Hashed on this host, 71083163 bytes. csukuangfj/sherpa-onnx-streaming-zipformer-en-2023-06-26."
 
 [[model]]
 name = "zipformer_en_2023_06_26_decoder_int8"
@@ -85,7 +85,7 @@ sha256 = "c53433de083c4a6ad12d034550ef22de68cec62c4f58932a7b6b8b2f1e743fa5"
 url = "https://huggingface.co/csukuangfj/sherpa-onnx-streaming-zipformer-en-2023-06-26/resolve/main/bpe.model"
 timeout_s = 60
 version = "en-2023-06-26"
-note = "Hashed on this host, 244865 bytes. SentencePiece model used to export sherpa bpe.vocab for hotword encoding. CI does not download this file."
+note = "Hashed on this host, 244865 bytes. SentencePiece model used to export sherpa bpe.vocab for hotword encoding."
 
 [[model]]
 name = "faster_whisper_tiny_en_model_bin"
@@ -95,7 +95,7 @@ sha256 = "1a5afae06a4db91c975c9a9d78be5cc110ee4ea022ad57d55492e4550e936b2a"
 url = "https://huggingface.co/Systran/faster-whisper-tiny.en/resolve/main/model.bin"
 timeout_s = 300
 version = "tiny.en"
-note = "Hashed from the Hugging Face hub snapshot already on this host, 75537502 bytes. CI does not download this file."
+note = "Hashed from the Hugging Face hub snapshot already on this host, 75537502 bytes."
 
 [[model]]
 name = "faster_whisper_tiny_en_config"
