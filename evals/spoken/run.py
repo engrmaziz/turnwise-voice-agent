@@ -28,6 +28,7 @@ import urllib.request
 from collections.abc import Iterator
 from dataclasses import asdict, dataclass
 from datetime import date, datetime, timedelta
+from datetime import time as clock
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -68,8 +69,11 @@ class Judged:
     transcript: list[tuple[str, str]]
 
 
-def judge(plan: Plan, result: CallResult, db: Path, zone: ZoneInfo, old: str) -> Judged:
+def judge(
+    plan: Plan, result: CallResult, db: Path, zone: ZoneInfo, seeded: tuple[str, str]
+) -> Judged:
     """Success is what the database holds, not what the agent said it did."""
+    old, old_start = seeded
     rows = [
         (row, json.loads(row["slots_json"]).get("patient_name", ""))
         for row in list_appointments(db)
@@ -89,13 +93,13 @@ def judge(plan: Plan, result: CallResult, db: Path, zone: ZoneInfo, old: str) ->
         detail = f"{len(booked)} booked, {len(hits)} as asked"
     elif plan.goal == "move":
         success = len(exact) == 1
-        wrong = not success and booked != [] and booked[0]["start_iso"] != _old_start(plan, zone)
+        wrong = not success and booked != [] and booked[0]["start_iso"] != old_start
         detail = booked[0]["start_iso"] if booked else "none"
     elif plan.goal == "cancel":
         success, wrong = not booked and bool(rows), False
         detail = "cancelled" if success else "still booked"
     elif plan.goal == "check":
-        success = say_date(_old_start(plan, zone), datetime.now(zone).date()) in everyone
+        success = say_date(old_start, datetime.now(zone).date()) in everyone
         wrong, detail = len(booked) != 1, "read out" if success else "not read out"
     elif plan.goal == "person":
         success, wrong, detail = bool(notes), bool(booked), f"{len(notes)} callback notes"
@@ -124,32 +128,31 @@ def judge(plan: Plan, result: CallResult, db: Path, zone: ZoneInfo, old: str) ->
     )
 
 
-def _old_start(plan: Plan, zone: ZoneInfo) -> str:
-    """Two weekdays after the new day, at a fixed hour: never the same slot."""
-    day = plan.day + timedelta(days=7)
-    return datetime.combine(day, datetime.min.time().replace(hour=12), tzinfo=zone).isoformat()
+def seed_visit(plan: Plan, db: Path, zone: ZoneInfo) -> tuple[str, str]:
+    """Give the caller the visit that a move, a cancel, or a check is about.
 
-
-def seed_visit(plan: Plan, db: Path, zone: ZoneInfo) -> str:
-    """Give the caller the visit that a move, a cancel, or a check is about."""
+    A week after the new day, at the first free time from noon. Id and start.
+    """
     if plan.goal not in {"move", "cancel", "check"}:
-        return ""
-    start = _old_start(plan, zone)
-    offered = offer_slot(db, doctor_id=plan.doctor, start_iso=start)
-    written = execute_book(
-        db,
-        key=f"seed:{plan.phone}",
-        patient_name=plan.name,
-        phone=plan.phone,
-        doctor_id=plan.doctor,
-        start_iso=start,
-        offered_slot_id=offered.slot_id,
-        offered_version=offered.version,
-        slots_json={"patient_name": plan.name, "phone": plan.phone},
-    )
-    if not written.ok:
-        raise RuntimeError(f"could not seed a visit at {start}")
-    return written.appointment_id
+        return "", ""
+    noon = datetime.combine(plan.day + timedelta(days=7), clock(12), tzinfo=zone)
+    for step in range(8):
+        start = (noon + timedelta(minutes=30 * step)).isoformat()
+        offered = offer_slot(db, doctor_id=plan.doctor, start_iso=start)
+        written = execute_book(
+            db,
+            key=f"seed:{plan.phone}:{start}",
+            patient_name=plan.name,
+            phone=plan.phone,
+            doctor_id=plan.doctor,
+            start_iso=start,
+            offered_slot_id=offered.slot_id,
+            offered_version=offered.version,
+            slots_json={"patient_name": plan.name, "phone": plan.phone},
+        )
+        if written.ok:
+            return written.appointment_id, start
+    raise RuntimeError(f"no free time to seed a visit after {noon.isoformat()}")
 
 
 async def run_calls(
@@ -174,7 +177,7 @@ async def run_calls(
         plan = make_plan(goal, index, today, roster)
         speaker = (index * 37 + 11) % SPEAKERS
         async with gate:
-            old = await asyncio.to_thread(seed_visit, plan, db, zone)
+            seeded = await asyncio.to_thread(seed_visit, plan, db, zone)
             call = SpokenCall(
                 url=url,
                 token=TOKEN,
@@ -186,7 +189,7 @@ async def run_calls(
                 interrupt_greeting=index % 4 == 3,
             )
             result = await call.run()
-            judged = await asyncio.to_thread(judge, plan, result, db, zone, old)
+            judged = await asyncio.to_thread(judge, plan, result, db, zone, seeded)
         judged.speaker, judged.snr_db = speaker, snr_db
         mark = "ok  " if judged.success else "FAIL"
         lines = [f"{mark} {index:3d} {goal:12} speaker {speaker:3d} {judged.detail}"]
