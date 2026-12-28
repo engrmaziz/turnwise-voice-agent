@@ -11,15 +11,17 @@ from zoneinfo import ZoneInfo
 
 from prometheus_client import CollectorRegistry
 
+from dialogue.slots import DialogueState
 from evals.caller_scripted import ScriptTurn, scripted_turns
 from evals.schema import Scenario
 from models.llm_client import LlmClient
-from pipeline.event import EventKind
+from pipeline.event import Event, EventKind
 from pipeline.metrics import StageMetrics, build_stage_metrics
 from pipeline.session import Session
 from pipeline.stages.dialogue import DialogueHandler
 from server.config import Settings
 from tools.calendar import list_appointments, migrate, seed_slot
+from tools.faq import load_chunks
 
 
 @dataclass(slots=True)
@@ -39,9 +41,13 @@ class RunTrace:
 
 
 def eval_now(scenario: Scenario, timezone: ZoneInfo) -> datetime:
-    if scenario.id in {"book_happy", "noisy_name", "hangup_early"}:
-        return datetime(2026, 3, 3, 9, 0, tzinfo=timezone)
-    if scenario.id == "barge_mid_confirm":
+    if scenario.id in {
+        "book_happy",
+        "noisy_name",
+        "hangup_early",
+        "barge_mid_confirm",
+        "cancel_missing",
+    }:
         return datetime(2026, 3, 3, 9, 0, tzinfo=timezone)
     return datetime(2026, 11, 26, 9, 0, tzinfo=timezone)
 
@@ -72,6 +78,12 @@ async def run_scripted(
         roster=names,
         now=now,
     )
+    said: list[str] = []
+
+    async def hear(event: Event) -> None:
+        said.append(str(event.payload.get("text") or ""))
+
+    handler.set_forward(hear)
     await handler.start()
     turns = scripted_turns(scenario, settings)
     _seed_if_book(scenario, db, turns, timezone)
@@ -103,9 +115,17 @@ async def run_scripted(
         confirmed=confirmed,
         appointments=list_appointments(db),
         barge_in_count=float(barge_hits),
-        ungrounded=0.0,
+        ungrounded=_ungrounded(state, said[-1], settings),
         turns=turns,
     )
+
+
+def _ungrounded(state: DialogueState, said: str, settings: Settings) -> float:
+    """1.0 when an FAQ answer holds words that are in no FAQ section."""
+    if state.last_action != "say_faq":
+        return 0.0
+    texts = [chunk.text for chunk in load_chunks(Path(settings.faq_path))]
+    return 0.0 if any(said.startswith(text) for text in texts) else 1.0
 
 
 def _seed_if_book(

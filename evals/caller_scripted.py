@@ -11,7 +11,7 @@ from nlp.phonetic import resolve_entity
 from nlp.urgent import spoken_has_urgent
 from server.config import Settings
 
-_YES = frozenset({"yes", "yeah", "yep", "correct", "that's right", "thats right"})
+YES_LINES = frozenset({"yes", "yeah", "yep", "correct", "that's right", "thats right"})
 
 
 @dataclass(slots=True, frozen=True)
@@ -76,9 +76,9 @@ def scripted_turns(scenario: Scenario, settings: Settings) -> tuple[ScriptTurn, 
                     slots={"patient_name": name, "phone": phone},
                 )
             )
-    wants_yes = any(line.strip().casefold() in _YES for line in scenario.script)
+    wants_yes = any(line.strip().casefold() in YES_LINES for line in scenario.script)
     book_line = next(
-        (line for line in scenario.script if line.strip().casefold() not in _YES),
+        (line for line in scenario.script if line.strip().casefold() not in YES_LINES),
         scenario.script[0] if scenario.script else scenario.goal,
     )
     if scenario.goal == "book":
