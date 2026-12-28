@@ -43,6 +43,7 @@ from pipeline.stages.fusion import FusionHandler
 from pipeline.stages.nlu import NluHandler
 from pipeline.stages.tts_norm import TtsNormHandler
 from pipeline.stages.vad import VadHandler
+from server.access import origin_allowed, token_matches
 from server.config import Settings
 from server.playback import ClosedCallSnapshot, PlaybackCursor
 from server.telemetry import Tracing
@@ -102,9 +103,15 @@ class LiveCall:
 
 async def handle_audio_socket(websocket: WebSocket, container: WsContainer) -> None:
     """Accept PCM16 frames after a hello. Always tears the session down on exit."""
+    settings = container.settings
+    if not origin_allowed(
+        websocket.headers.get("origin"), websocket.headers.get("host"), settings.allowed_origin_set
+    ):
+        container.metrics.ws_rejects.labels(reason="origin").inc()
+        await websocket.close(CLOSE_POLICY)
+        return
     await websocket.accept()
     call: LiveCall | None = None
-    settings = container.settings
     opened = time.monotonic()
     try:
         while True:
@@ -158,6 +165,8 @@ async def _on_hello(
     if existing is not None:
         raise ProtocolError("second_hello")
     settings = container.settings
+    if not token_matches(settings.access_token, parsed.hello.token):
+        raise ProtocolError("token", CLOSE_POLICY)
     if len(container.sessions) >= settings.ws_max_sessions:
         raise ProtocolError("max_sessions", CLOSE_TRY_AGAIN)
     session_id = parsed.hello.session_id.strip() or str(uuid.uuid4())

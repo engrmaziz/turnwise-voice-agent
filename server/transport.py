@@ -39,11 +39,13 @@ class ProtocolError(Exception):
 
 
 class AudioHello(BaseModel):
-    session_id: str = Field(min_length=1)
+    # Appears in logs and traces, so it must be short and carry no free text.
+    session_id: str = Field(min_length=1, max_length=64, pattern=r"^[A-Za-z0-9_-]+$")
     sample_rate_hz: int
     frame_samples: int
     aec: bool
     ns: bool
+    token: str = Field(default="", max_length=256, repr=False)
 
 
 @dataclass(slots=True, frozen=True)

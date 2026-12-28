@@ -63,7 +63,7 @@ def test_default_backchannel_list_excludes_yes(monkeypatch: pytest.MonkeyPatch) 
     assert settings.tts_digit_speed == 0.85
     assert settings.tts_frame_ms == 20
     assert settings.tts_first_chunk_min_words == 4
-    assert settings.tts_timeout_ms == 800
+    assert settings.tts_timeout_ms == 2000
     assert settings.emotion_model_enabled is False
     assert settings.emotion_timeout_ms == 80
     assert settings.sentiment_enabled is True

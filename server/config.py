@@ -30,6 +30,16 @@ class Settings(BaseSettings):
     log_json: bool = False
     http_host: str = "127.0.0.1"
     http_port: int = 8000
+    # Shared secret a client sends in its hello message. Empty accepts any caller.
+    access_token: SecretStr | None = None
+    # Bearer token for /metrics. Empty leaves it open.
+    metrics_token: SecretStr | None = None
+    # Listening beyond this machine needs access_token, unless this says otherwise.
+    allow_open_access: bool = False
+    # Origins of other sites allowed to open a call, comma separated.
+    allowed_origins: str = ""
+    # Stop at startup if a speech model is missing, instead of answering with stubs.
+    require_models: bool = False
     stage_queue_maxsize: int = 32
     stage_put_timeout_s: float = 0.25
     otel_enabled: bool = True
@@ -97,6 +107,10 @@ class Settings(BaseSettings):
     clinic_close_hour: int = 17
     clinic_slot_minutes: int = 30
     clinic_schedule_days: int = 60
+    # Fill the calendar from clinic hours. Turn off when another system owns the slots.
+    clinic_schedule_seed: bool = True
+    # Visits, people, and callback requests older than this are deleted. 0 keeps them.
+    data_retention_days: int = 90
     itn_timeout_s: float = 0.5
     endpoint_digit_patience_ms: int = 1000
     endpoint_digit_hard_ms: int = 2000
@@ -171,7 +185,7 @@ class Settings(BaseSettings):
     tts_first_chunk_min_words: int = 4
     tts_later_min_words: int = 8
     tts_max_hold_ms: int = 400
-    tts_timeout_ms: int = 800
+    tts_timeout_ms: int = 2000
     tts_lead_ms: int = 300
     tts_abbrev: str = "dr.,mr.,mrs.,ms.,st.,e.g.,i.e.,p.m.,a.m."
     tts_cache_max_entries: int = 256
@@ -220,9 +234,9 @@ class Settings(BaseSettings):
             raise ValueError("log_level must be DEBUG, INFO, WARNING, ERROR, or CRITICAL")
         return normalized
 
-    @field_validator("pii_hash_key", mode="before")
+    @field_validator("pii_hash_key", "access_token", "metrics_token", mode="before")
     @classmethod
-    def blank_pii_key_is_unset(cls, value: object) -> object:
+    def blank_secret_is_unset(cls, value: object) -> object:
         if isinstance(value, str) and value.strip() == "":
             return None
         return value
@@ -405,8 +419,8 @@ class Settings(BaseSettings):
     @classmethod
     def known_asr_backend(cls, value: str) -> str:
         stripped = value.strip()
-        if stripped not in {"", "stub", "zipformer", "whisper_la2"}:
-            raise ValueError("asr_backend must be empty, stub, zipformer, or whisper_la2")
+        if stripped not in {"", "stub", "zipformer"}:
+            raise ValueError("asr_backend must be empty, stub, or zipformer")
         return stripped
 
     @field_validator("llm_backend")
@@ -421,15 +435,15 @@ class Settings(BaseSettings):
     @classmethod
     def known_tts_backend(cls, value: str) -> str:
         stripped = value.strip()
-        if stripped not in {"", "stub", "piper", "kokoro"}:
-            raise ValueError("tts_backend must be empty, stub, piper, or kokoro")
+        if stripped not in {"", "stub", "piper"}:
+            raise ValueError("tts_backend must be empty, stub, or piper")
         return stripped
 
-    @field_validator("audio_retain_s")
+    @field_validator("audio_retain_s", "data_retention_days")
     @classmethod
-    def retain_s_non_negative(cls, value: int) -> int:
+    def retention_non_negative(cls, value: int) -> int:
         if value < 0:
-            raise ValueError("audio_retain_s must be >= 0")
+            raise ValueError("retention must be >= 0")
         return value
 
     @field_validator("eval_time_scale")
@@ -459,6 +473,12 @@ class Settings(BaseSettings):
         return ",".join(parts)
 
     @model_validator(mode="after")
+    def clinic_day_is_open(self) -> Self:
+        if not 0 <= self.clinic_open_hour < self.clinic_close_hour <= 24:
+            raise ValueError("clinic_open_hour must be before clinic_close_hour")
+        return self
+
+    @model_validator(mode="after")
     def fuse_weights_sum_to_one(self) -> Self:
         total = (
             self.fuse_w_audio
@@ -474,6 +494,14 @@ class Settings(BaseSettings):
     @property
     def pii_field_names(self) -> frozenset[str]:
         return frozenset(part.strip() for part in self.pii_fields.split(",") if part.strip())
+
+    @property
+    def allowed_origin_set(self) -> frozenset[str]:
+        return frozenset(
+            part.strip().rstrip("/").lower()
+            for part in self.allowed_origins.split(",")
+            if part.strip()
+        )
 
     @property
     def ws_frame_samples(self) -> int:

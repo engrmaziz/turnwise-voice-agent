@@ -271,8 +271,6 @@ class AsrPool:
             return cls.stub(settings, metrics)
         if backend == "zipformer":
             return cls.zipformer(settings, metrics)
-        if backend == "whisper_la2":
-            raise FileNotFoundError("asr backend whisper_la2 weights are not pinned")
         raise AsrBackendError(f"unknown asr_backend {backend}")
 
     def start_stream(

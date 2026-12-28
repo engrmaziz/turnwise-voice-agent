@@ -2,6 +2,7 @@
 
 from collections.abc import Iterator
 from dataclasses import dataclass
+from pathlib import Path
 
 import pytest
 from opentelemetry.sdk.trace import TracerProvider
@@ -19,8 +20,15 @@ from server.config import Settings
 SESSION_ID = "11111111-1111-4111-8111-111111111111"
 
 
+@pytest.fixture(autouse=True)
+def own_environment(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """A developer's .env and calendar stay out of the tests, and the tests out of them."""
+    monkeypatch.setitem(Settings.model_config, "env_file", None)
+    monkeypatch.setenv("TURNWISE_CALENDAR_DB_PATH", str(tmp_path / "calendar.sqlite"))
+
+
 @pytest.fixture
-def settings() -> Settings:
+def settings(tmp_path: Path) -> Settings:
     return Settings(
         service_name="turnwise-test",
         log_level="WARNING",
@@ -45,6 +53,7 @@ def settings() -> Settings:
         llm_backend="",
         asr_backend="",
         tts_backend="",
+        calendar_db_path=str(tmp_path / "calendar.sqlite"),
     )
 
 
