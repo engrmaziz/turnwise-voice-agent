@@ -7,7 +7,7 @@ from zoneinfo import ZoneInfo
 
 from evals.spoken.caller import make_plan
 from evals.spoken.run import seed_visit
-from tools.calendar import list_appointments, seed_schedule
+from tools.calendar import list_appointments, migrate, seed_schedule
 
 ZONE = ZoneInfo("America/New_York")
 
@@ -15,6 +15,7 @@ ZONE = ZoneInfo("America/New_York")
 def test_a_second_caller_gets_the_next_free_time(tmp_path: Path) -> None:
     db = tmp_path / "clinic.sqlite"
     today = date(2026, 3, 2)
+    migrate(db, ("Dr. Khan",))
     seed_schedule(
         db,
         ("Dr. Khan",),
