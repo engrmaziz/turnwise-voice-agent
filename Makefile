@@ -1,4 +1,4 @@
-.PHONY: setup run test check spoken entities
+.PHONY: setup run test check spoken entities urgent
 
 setup: ## Libraries, models, and a .env with fresh secrets
 	uv sync --all-groups --extra tts --extra asr
@@ -24,3 +24,7 @@ spoken: ## Phone the real server and judge the calls by the database
 entities: ## How often each spoken value survives recognition
 	uv run python scripts/download_models.py --group eval
 	uv run python -m evals.spoken.entities --speakers 40
+
+urgent: ## How many spoken emergencies are recognized
+	uv run python scripts/download_models.py --group eval
+	uv run python -m evals.spoken.urgent

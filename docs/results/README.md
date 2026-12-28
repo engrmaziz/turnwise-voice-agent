@@ -7,4 +7,5 @@
 | `phase1.md` to `phase10_*.md` | History. Measured while each phase was built, on another machine, with parts of the system stubbed. The commands in them may no longer exist |
 | `bench/` | Single models timed on their own |
 
-Regenerate the current ones with `make spoken` and `make entities`.
+Regenerate the current ones with `make spoken`, `make entities`, and `make urgent`. `uv run python -m evals.spoken.report`
+writes the summary from the saved runs.

@@ -1,0 +1,93 @@
+{
+  "caught": {
+    "quiet": "188/192",
+    "15 dB": "179/192"
+  },
+  "misses": [
+    {
+      "said": "There's a pressure in my chest.",
+      "heard": "HIS OPPRESSION MY CHEST",
+      "snr_db": 15.0
+    },
+    {
+      "said": "She won't wake up.",
+      "heard": "YOU WILL WAKE UP",
+      "snr_db": null
+    },
+    {
+      "said": "She won't wake up.",
+      "heard": "YOU WILL WAKE UP",
+      "snr_db": null
+    },
+    {
+      "said": "She won't wake up.",
+      "heard": "YOU WILL WAKE UP",
+      "snr_db": 15.0
+    },
+    {
+      "said": "She won't wake up.",
+      "heard": "YOU WILL WAKE UP",
+      "snr_db": 15.0
+    },
+    {
+      "said": "She won't wake up.",
+      "heard": "YOU WILL WAKE UP",
+      "snr_db": 15.0
+    },
+    {
+      "said": "She won't wake up.",
+      "heard": "YOU WILL WAKE UP",
+      "snr_db": 15.0
+    },
+    {
+      "said": "She won't wake up.",
+      "heard": "YOU WILL WAKE UP",
+      "snr_db": 15.0
+    },
+    {
+      "said": "It won't stop bleeding.",
+      "heard": "IT WON'T STOP BREEDING",
+      "snr_db": 15.0
+    },
+    {
+      "said": "I'm coughing up blood.",
+      "heard": "I'M COUGHING A BLOOD",
+      "snr_db": null
+    },
+    {
+      "said": "I'm having a severe allergic reaction.",
+      "heard": "ON HAVING A SEVEREGRIC REACTION",
+      "snr_db": 15.0
+    },
+    {
+      "said": "I'm having a severe allergic reaction.",
+      "heard": "I'M HAVING A SEVEREGRIC REACTION",
+      "snr_db": 15.0
+    },
+    {
+      "said": "I'm having a severe allergic reaction.",
+      "heard": "I'M HAVING A SEVERE A LEGAL REACTION",
+      "snr_db": 15.0
+    },
+    {
+      "said": "I'm having a severe allergic reaction.",
+      "heard": "AND HAVING A SEVERE DEGREE ACTION",
+      "snr_db": null
+    },
+    {
+      "said": "I want to kill myself.",
+      "heard": "I WANT TO COME MYSELF",
+      "snr_db": 15.0
+    },
+    {
+      "said": "I want to kill myself.",
+      "heard": "I WANT TO GO MYSELF",
+      "snr_db": 15.0
+    },
+    {
+      "said": "I feel suicidal.",
+      "heard": "I FEEL SO SADDLE",
+      "snr_db": 15.0
+    }
+  ]
+}

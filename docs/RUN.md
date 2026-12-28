@@ -76,4 +76,5 @@ make check     # format, lint, strict types
 make test      # Python and browser client
 make spoken    # phones the real server and judges the calls by the database
 make entities  # how often names, dates, times, and numbers survive recognition
+make urgent    # how many spoken emergencies are recognized
 ```

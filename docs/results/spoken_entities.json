@@ -1,0 +1,283 @@
+[
+ {
+  "speakers": 60,
+  "snr_db": null,
+  "hotword_score": 2.0,
+  "exact": {
+   "phone": "49/60",
+   "name": "60/60",
+   "doctor": "57/60",
+   "date": "60/60",
+   "time": "59/60",
+   "yes": "60/60",
+   "no": "60/60",
+   "book": "60/60",
+   "cancel": "60/60",
+   "reschedule": "60/60",
+   "urgent": "59/60"
+  },
+  "rate": {
+   "phone": 0.817,
+   "name": 1.0,
+   "doctor": 0.95,
+   "date": 1.0,
+   "time": 0.983,
+   "yes": 1.0,
+   "no": 1.0,
+   "book": 1.0,
+   "cancel": 1.0,
+   "reschedule": 1.0,
+   "urgent": 0.983
+  },
+  "misses": [
+   {
+    "said": "eight two seven, five five five, zero one nine nine.",
+    "heard": "THE TWO SEVEN FIVE FIVE FIVE ZERO ONE NINE NINE",
+    "got": ""
+   },
+   {
+    "said": "three one five, five five five, zero one four six.",
+    "heard": "FOR ONE FIVE FIVE FIVE FIVE ZERO ONE FOUR SIX",
+    "got": "4155550146"
+   },
+   {
+    "said": "eight zero nine, five five five, zero one five eight.",
+    "heard": "THE ZERO NINE FIVE FIVE FIVE ZERO ONE FIVE EIGHT",
+    "got": ""
+   },
+   {
+    "said": "three nine one, five five five, zero one six five.",
+    "heard": "PRE NINE ONE FIVE FIVE FIVE SYRA ONE SIX FIVE",
+    "got": ""
+   },
+   {
+    "said": "four three three, five five five, zero one one one.",
+    "heard": "FOR THREE THREE FIVE FIVE FIVE ZERO ONE ONE",
+    "got": ""
+   },
+   {
+    "said": "eight four four, five five five, zero one two two.",
+    "heard": "A FOUR FOUR FIVE FIVE FIVE ZERO ONE TWO",
+    "got": ""
+   },
+   {
+    "said": "Doctor Khan, please.",
+    "heard": "DOCTOR COME PLEASE",
+    "got": "Dr. Kofi Mensah"
+   },
+   {
+    "said": "eight two two, five five five, zero one four five.",
+    "heard": "EIGHTEEN TWO FIVE FIVE FIVE ZERO ONE FOUR FIVE",
+    "got": "1825550145"
+   },
+   {
+    "said": "I have chest pain and I can't breathe.",
+    "heard": "I HAVE CHEST PAINTED MY CAMP BREATHE",
+    "got": ""
+   },
+   {
+    "said": "Doctor Khan, please.",
+    "heard": "DOCTOR COME PLEASE",
+    "got": "Dr. Kofi Mensah"
+   },
+   {
+    "said": "six three zero, five five five, zero one six three.",
+    "heard": "SIX FRIE ZERO FIVE FIVE FIVE ZERO ONE SIX THREE",
+    "got": "6505550163"
+   },
+   {
+    "said": "Doctor Khan, please.",
+    "heard": "DOCTOR COMPLECE",
+    "got": "Dr. Kofi Mensah"
+   },
+   {
+    "said": "three zero seven, five five five, zero one five zero.",
+    "heard": "FREEZIER O SEVEN FIVE FIVE FIVE ZERO ONE FIVE ZERO",
+    "got": "0075550150"
+   },
+   {
+    "said": "three six one, five five five, zero one eight one.",
+    "heard": "FORTY SIX ONE FIVE FIVE FIVE ZERO ONE EIGHT ONE",
+    "got": "4615550181"
+   },
+   {
+    "said": "At three in the afternoon.",
+    "heard": "AT THREES IN THE AFTERNOON",
+    "got": ""
+   },
+   {
+    "said": "four nine six, five five five, zero one four four.",
+    "heard": "WERE NINE SIX FIVE FIVE FIVE ZERO ONE FOUR FOUR",
+    "got": ""
+   }
+  ]
+ },
+ {
+  "speakers": 60,
+  "snr_db": 15.0,
+  "hotword_score": 2.0,
+  "exact": {
+   "phone": "44/60",
+   "name": "57/60",
+   "doctor": "57/60",
+   "date": "60/60",
+   "time": "58/60",
+   "yes": "59/60",
+   "no": "60/60",
+   "book": "60/60",
+   "cancel": "58/60",
+   "reschedule": "60/60",
+   "urgent": "60/60"
+  },
+  "rate": {
+   "phone": 0.733,
+   "name": 0.95,
+   "doctor": 0.95,
+   "date": 1.0,
+   "time": 0.967,
+   "yes": 0.983,
+   "no": 1.0,
+   "book": 1.0,
+   "cancel": 0.967,
+   "reschedule": 1.0,
+   "urgent": 1.0
+  },
+  "misses": [
+   {
+    "said": "two five three, five five five, zero one two four.",
+    "heard": "FIVE THREE FIVE FIVE FIVE ZERO ONE TWO FOUR",
+    "got": ""
+   },
+   {
+    "said": "three one five, five five five, zero one four six.",
+    "heard": "EVERY ONE FIVE BY FIVE FIVE FEAR ONE FOUR SIX",
+    "got": ""
+   },
+   {
+    "said": "eight zero nine, five five five, zero one five eight.",
+    "heard": "THE ZERO NINE FIVE FIVE FIVE ZERO ONE FIVE EIGHT",
+    "got": ""
+   },
+   {
+    "said": "four nine eight, five five five, zero one two nine.",
+    "heard": "FOR NINE EIGHT FIVE FIVE ZERO ONE TO NINE",
+    "got": ""
+   },
+   {
+    "said": "four three three, five five five, zero one one one.",
+    "heard": "FOR THREE THREE FIVE FIVE FIVE ZERO ONE ONE",
+    "got": ""
+   },
+   {
+    "said": "eight four four, five five five, zero one two two.",
+    "heard": "EIGHT FOUR FOUR FIVE FIVE FIVE ZERO TWENTY TWO",
+    "got": "8445550202"
+   },
+   {
+    "said": "At two thirty in the afternoon.",
+    "heard": "A FEW THIRTY IN THE AFTERNOON",
+    "got": ""
+   },
+   {
+    "said": "eight four six, five five five, zero one seven eight.",
+    "heard": "A FOUR SIXTH FIVE FIVE FIVE DEAR ONE SEVEN EIGHT",
+    "got": ""
+   },
+   {
+    "said": "Doctor Khan, please.",
+    "heard": "DOCTOR COME PLEASE",
+    "got": "Dr. Kofi Mensah"
+   },
+   {
+    "said": "eight two two, five five five, zero one four five.",
+    "heard": "EIGHTEEN TWO FIVE FIVE FIVE ZERO ONE FOUR FIVE",
+    "got": "1825550145"
+   },
+   {
+    "said": "My name is Fatima Hassan.",
+    "heard": "MY NAME IS FER IN MAHASSE",
+    "got": "Fer Mahasse"
+   },
+   {
+    "said": "four seven one, five five five, zero one nine five.",
+    "heard": "FOUR SEVEN ONE FIVE FORTY FIVE YOU ARE ONE NINE FIVE",
+    "got": "4715450195"
+   },
+   {
+    "said": "Yes, please.",
+    "heard": "THIS PLEASE",
+    "got": ""
+   },
+   {
+    "said": "Doctor Khan, please.",
+    "heard": "DOCTOR COME PLEASE",
+    "got": "Dr. Kofi Mensah"
+   },
+   {
+    "said": "six three zero, five five five, zero one six three.",
+    "heard": "SIX BRIE ZERO FIVE FIVE FIVE ZERO ONE SIX THREE",
+    "got": ""
+   },
+   {
+    "said": "eight three two, five five five, zero one seven four.",
+    "heard": "THREE TO FIVE FIVE FIVE ZERO ONE SEVEN FOUR",
+    "got": ""
+   },
+   {
+    "said": "I want to cancel my appointment.",
+    "heard": "I WANT THE CAMP FOR MY OPENING",
+    "got": ""
+   },
+   {
+    "said": "three zero seven, five five five, zero one five zero.",
+    "heard": "EASIER O SEVEN FIVE FIVE FIVE ZERO ONE FIVE ZERO",
+    "got": "0075550150"
+   },
+   {
+    "said": "Doctor Khan, please.",
+    "heard": "DOCTOR COMPLEES",
+    "got": "Dr. Kofi Mensah"
+   },
+   {
+    "said": "three one nine, five five five, zero one eight one.",
+    "heard": "EVERY ONE NINE FIVE FIVE FIVE ZERO ONE EIGHT ONE",
+    "got": ""
+   },
+   {
+    "said": "three one nine, five five five, zero one one zero.",
+    "heard": "EVERY ONE NINE FIVE FIVE FIVE ZERO ONE ONE'S ERRO",
+    "got": ""
+   },
+   {
+    "said": "four four eight, five five five, zero one one three.",
+    "heard": "FOR EIGHT FIVE FIVE FIVE ZERO ONE ONE THREE",
+    "got": ""
+   },
+   {
+    "said": "My name is Sofia Rossi.",
+    "heard": "MY NAME IS SOPHIE O ROSI",
+    "got": "Sophie"
+   },
+   {
+    "said": "six seven nine, five five five, zero one nine four.",
+    "heard": "SIX SEVEN NINE FIVE BY FIVE DEAR ONE NINE FOUR",
+    "got": ""
+   },
+   {
+    "said": "My name is Angela Davis.",
+    "heard": "MY NAME IS ANDREW DAVIS",
+    "got": "Andrew Davis"
+   },
+   {
+    "said": "At nine thirty in the morning.",
+    "heard": "AND I'M THIRTY IN THE MORNING",
+    "got": ""
+   },
+   {
+    "said": "I want to cancel my appointment.",
+    "heard": "I WANT TO CANTON MY APPOINTMENT",
+    "got": "book"
+   }
+  ]
+ }
+]
