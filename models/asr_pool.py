@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import threading
 import time
 from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor
@@ -70,6 +71,8 @@ class AsrStream:
         self._pcm = bytearray()
         self._agreement = LocalAgreement2()
         self._finished = False
+        # Two worker threads must never decode the same stream at once.
+        self._lock = threading.Lock()
         self._zip: ZipformerUtterance | None = None
         if pool.recognizer is not None:
             self._zip = ZipformerUtterance(
@@ -109,6 +112,14 @@ class AsrStream:
         )
 
     def _push_sync(self, pcm: bytes) -> AsrHypothesis:
+        with self._lock:
+            return self._push_locked(pcm)
+
+    def _finish_sync(self) -> AsrHypothesis:
+        with self._lock:
+            return self._finish_locked()
+
+    def _push_locked(self, pcm: bytes) -> AsrHypothesis:
         if self._zip is not None:
             hypo = self._zip.push(pcm)
             stable = self._agreement.push(hypo.text)
@@ -132,7 +143,7 @@ class AsrStream:
             is_final=False,
         )
 
-    def _finish_sync(self) -> AsrHypothesis:
+    def _finish_locked(self) -> AsrHypothesis:
         if self._zip is not None:
             return self._zip.finish()
         if self._sleep_s > 0:
@@ -190,7 +201,8 @@ class AsrPool:
         self._closed = False
         self._queue: asyncio.PriorityQueue[tuple[int, int]] | None = None
         self._jobs: dict[int, _Job] = {}
-        self._worker: asyncio.Task[None] | None = None
+        self._slots = slots
+        self._workers: list[asyncio.Task[None]] = []
         self.recognizer: ZipformerRecognizer | None = None
         self.sample_rate_hz: int = 16000
 
@@ -310,18 +322,19 @@ class AsrPool:
         assert self._queue is not None
         await self._queue.put((job.priority, seq))
         try:
-            return await asyncio.wait_for(future, timeout=self._timeout_s)
+            # Shield: giving up on the answer must not skip the audio. A frame that
+            # never reaches the decoder is a hole in the caller's sentence.
+            return await asyncio.wait_for(asyncio.shield(future), timeout=self._timeout_s)
         except TimeoutError:
             _LOG.warning("asr_timeout", timeout_s=self._timeout_s, session_generation=generation)
-            future.cancel()
+            future.add_done_callback(_consume_exception)
             raise
 
     def close(self) -> None:
         self._closed = True
-        worker = self._worker
-        if worker is not None and not worker.done():
+        for worker in self._workers:
             worker.cancel()
-        self._worker = None
+        self._workers.clear()
         if self._owns_executor:
             self._executor.shutdown(wait=False)
 
@@ -331,8 +344,10 @@ class AsrPool:
         loop = asyncio.get_running_loop()
         if self._queue is None:
             self._queue = asyncio.PriorityQueue()
-        if self._worker is None or self._worker.done():
-            self._worker = loop.create_task(self._run(), name="asr-pool")
+        self._workers = [worker for worker in self._workers if not worker.done()]
+        while len(self._workers) < self._slots:
+            name = f"asr-pool-{len(self._workers)}"
+            self._workers.append(loop.create_task(self._run(), name=name))
 
     async def _run(self) -> None:
         assert self._queue is not None
@@ -341,6 +356,10 @@ class AsrPool:
                 _priority, seq = await self._queue.get()
                 job = self._jobs.pop(seq, None)
                 if job is None or job.future.done():
+                    continue
+                if job.live() != job.generation:
+                    self._metrics.asr_dropped_generation.inc()
+                    job.future.set_result(None)
                     continue
                 try:
                     if self._closed:
@@ -370,6 +389,12 @@ class AsrPool:
                     job.future.set_result(result)
         except asyncio.CancelledError:
             return
+
+
+def _consume_exception(future: asyncio.Future[AsrHypothesis | None]) -> None:
+    """Nobody awaits a timed-out job any more; read its error so asyncio stays quiet."""
+    if not future.cancelled():
+        future.exception()
 
 
 def _words_without_scores(text: str) -> tuple[WordConf, ...]:

@@ -56,6 +56,8 @@ class StageMetrics:
     audio_clipped: Counter
     asr_finalize: Histogram
     asr_dropped_generation: Counter
+    asr_timeouts: Counter
+    no_input: Counter
     asr_stable_lag: Histogram
     hotword_updates: Counter
     itn_errors: Counter
@@ -223,7 +225,18 @@ def build_stage_metrics(registry: CollectorRegistry) -> StageMetrics:
         ),
         audio_dead=Counter(
             "turnwise_audio_dead",
-            "Sessions closed after a silent microphone window.",
+            "Times a call was flagged for a silent microphone window.",
+            registry=registry,
+        ),
+        asr_timeouts=Counter(
+            "turnwise_asr_timeouts",
+            "ASR calls that missed the deadline, by push or finish.",
+            ["call"],
+            registry=registry,
+        ),
+        no_input=Counter(
+            "turnwise_no_input",
+            "Times the caller stayed quiet past no_input_ms.",
             registry=registry,
         ),
         audio_clipped=Counter(

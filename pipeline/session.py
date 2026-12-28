@@ -21,6 +21,8 @@ class AudioQuality(StrEnum):
     DEAD = "dead"
 
 
+# 20 s of 20 ms frames: longer than the longest utterance VAD allows.
+_PCM_FRAMES_KEPT = 1000
 _QUALITY_RANK = {AudioQuality.OK: 0, AudioQuality.CLIPPED: 1, AudioQuality.DEAD: 2}
 
 
@@ -63,6 +65,7 @@ class Session:
         "_turn_end_ts",
         "_turn_id",
         "_turn_span",
+        "_utterance_start",
         "_wire_pcm",
         "asr_collapse_streak",
     )
@@ -86,6 +89,7 @@ class Session:
         self._audio_quality = AudioQuality.OK
         self._pcm: dict[int, bytes] = {}
         self._wire_pcm: dict[int, bytes] = {}
+        self._utterance_start = 0
         self._timezone = timezone if timezone is not None else ZoneInfo("America/New_York")
         if now is None:
             self._now = datetime.now(self._timezone)
@@ -153,6 +157,11 @@ class Session:
             self._audio_quality = quality
         return self._audio_quality
 
+    def note_sound(self) -> None:
+        """The microphone works after all. A dead flag is a guess, not a verdict."""
+        if self._audio_quality is AudioQuality.DEAD:
+            self._audio_quality = AudioQuality.OK
+
     @property
     def timezone(self) -> ZoneInfo:
         return self._timezone
@@ -214,6 +223,16 @@ class Session:
     def snapshot_pcm(self) -> dict[int, bytes]:
         return dict(self._pcm)
 
+    def begin_utterance(self, frame_index: int) -> None:
+        """Mark where the caller's current utterance starts in the frame store."""
+        self._utterance_start = frame_index
+
+    def utterance_pcm(self) -> bytes:
+        """PCM since the last speech start, pre-roll included."""
+        return b"".join(
+            self._pcm[index] for index in sorted(self._pcm) if index >= self._utterance_start
+        )
+
     def restore_pcm(self, frames: dict[int, bytes]) -> None:
         self._pcm.update(frames)
 
@@ -246,7 +265,10 @@ class Session:
         return self._wire_pcm.pop(frame_index, None)
 
     def put_pcm(self, frame_index: int, pcm: bytes) -> None:
+        """Store one bus frame. Old frames fall out, so a long call stays flat in memory."""
         self._pcm[frame_index] = pcm
+        while len(self._pcm) > _PCM_FRAMES_KEPT:
+            del self._pcm[next(iter(self._pcm))]
 
     def get_pcm(self, frame_index: int) -> bytes | None:
         return self._pcm.get(frame_index)

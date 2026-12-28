@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from models.asr_pool import AsrPool
+from models.asr_pool import AsrPool, AsrStream
 from pipeline.event import Event, EventKind
 from pipeline.stages.asr import AsrHandler
 from tests.conftest import Harness
@@ -55,7 +55,7 @@ async def test_partial_is_prefix_of_final_spoken(harness: Harness) -> None:
     assert "2:30" in str(payload["normalized"])
 
 
-async def test_hanging_finish_emits_empty_asr_ok_false(harness: Harness) -> None:
+async def test_hanging_finish_with_no_words_emits_asr_ok_false(harness: Harness) -> None:
     settings = harness.settings.model_copy(update={"asr_finish_timeout_ms": 40})
     pool = AsrPool.stub(settings, harness.metrics, sleep_s=0.3)
     seen: list[Event] = []
@@ -72,11 +72,72 @@ async def test_hanging_finish_emits_empty_asr_ok_false(harness: Harness) -> None
     )
     harness.session.put_pcm(0, _PCM)
     await handler(harness.session.create_event(EventKind.AUDIO, {"samples": 320}, frame_index=0))
+    assert seen == []
+    await handler(harness.session.create_event(EventKind.TURN_END, {"reason": "endpoint"}))
     pool.close()
-    finals = [event for event in seen if event.kind is EventKind.FINAL]
-    assert len(finals) == 1
-    assert finals[0].payload["asr_ok"] == 0
-    assert finals[0].payload["spoken"] == ""
+    assert [event.kind for event in seen] == [EventKind.FINAL]
+    assert seen[0].payload["asr_ok"] == 0
+    assert seen[0].payload["spoken"] == ""
+    assert counter_value(harness.metrics.asr_timeouts, call="push") == 1.0
+    assert counter_value(harness.metrics.asr_timeouts, call="finish") == 1.0
+
+
+async def test_a_late_finish_keeps_the_words_already_heard(harness: Harness) -> None:
+    pool = AsrPool.stub(harness.settings, harness.metrics)
+    seen: list[Event] = []
+
+    async def forward(event: Event) -> None:
+        seen.append(event)
+
+    handler = AsrHandler(
+        session=harness.session,
+        settings=harness.settings,
+        engine=pool,
+        metrics=harness.metrics,
+        forward=forward,
+    )
+    for index in range(20):
+        harness.session.put_pcm(index, _PCM)
+        await handler(
+            harness.session.create_event(EventKind.AUDIO, {"samples": 320}, frame_index=index)
+        )
+
+    async def late(_self: AsrStream) -> None:
+        raise TimeoutError
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(AsrStream, "finish", late)
+        await handler(harness.session.create_event(EventKind.TURN_END, {"reason": "endpoint"}))
+    pool.close()
+    final = seen[-1]
+    assert final.kind is EventKind.FINAL
+    assert final.payload["asr_ok"] == 1
+    assert final.payload["spoken"] == "book tuesday at two"
+
+
+async def test_mm_hmm_while_the_agent_talks_is_not_a_turn(harness: Harness) -> None:
+    settings = harness.settings.model_copy(update={"asr_stub_transcript": "okay"})
+    pool = AsrPool.stub(settings, harness.metrics)
+    seen: list[EventKind] = []
+
+    async def forward(event: Event) -> None:
+        seen.append(event.kind)
+
+    handler = AsrHandler(
+        session=harness.session,
+        settings=settings,
+        engine=pool,
+        metrics=harness.metrics,
+        forward=forward,
+    )
+    speaking = asyncio.create_task(asyncio.sleep(60))
+    harness.session.track_speaking(speaking)
+    harness.session.put_pcm(0, _PCM)
+    await handler(harness.session.create_event(EventKind.AUDIO, {"samples": 320}, frame_index=0))
+    await handler(harness.session.create_event(EventKind.TURN_END, {"reason": "endpoint"}))
+    speaking.cancel()
+    pool.close()
+    assert EventKind.FINAL not in seen
 
 
 async def test_odd_pcm_increments_handler_error_and_pool_survives(harness: Harness) -> None:

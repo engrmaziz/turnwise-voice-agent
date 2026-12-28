@@ -59,8 +59,9 @@ class EndpointHandler:
     __slots__ = (
         "_closed",
         "_forward",
-        "_last_speech_mono",
+        "_last_speech_frame",
         "_metrics",
+        "_scored",
         "_scorer",
         "_session",
         "_settings",
@@ -84,7 +85,8 @@ class EndpointHandler:
         self._forward = forward
         self._closed = False
         self._text = ""
-        self._last_speech_mono = time.monotonic()
+        self._last_speech_frame: int | None = None
+        self._scored: tuple[str, str, float] | None = None
         self.turn_ends = 0
 
     def set_forward(self, forward: Forward) -> None:
@@ -103,22 +105,30 @@ class EndpointHandler:
             return
         if event.kind is not EventKind.AUDIO or event.frame_index is None:
             return
-        pcm = self._session.get_pcm(event.frame_index)
-        if pcm is None:
+        if self._is_speech(event):
+            self._last_speech_frame = event.frame_index
+            self.note_speech()
             return
-        now = time.monotonic()
-        if rms_full_scale(pcm) > self._settings.audio_silence_rms:
-            self.note_speech(now=now)
+        if self._last_speech_frame is None:
             return
-        silence_ms = (now - self._last_speech_mono) * 1000.0
-        await self.evaluate_silence(silence_ms, frame_index=event.frame_index)
+        # Count audio, not wall time: a slow stage must not look like a pause.
+        silent_frames = event.frame_index - self._last_speech_frame
+        await self.evaluate_silence(
+            float(silent_frames * self._settings.ws_frame_ms), frame_index=event.frame_index
+        )
+
+    def _is_speech(self, event: Event) -> bool:
+        flag = event.payload.get("speech")
+        if flag is not None:
+            return bool(flag)
+        pcm = self._session.get_pcm(event.frame_index if event.frame_index is not None else -1)
+        return pcm is not None and rms_full_scale(pcm) > self._settings.audio_silence_rms
 
     def note_text(self, text: str) -> None:
         self._text = text
         self._session.stable_prefix = text
 
-    def note_speech(self, *, now: float | None = None) -> None:
-        self._last_speech_mono = time.monotonic() if now is None else now
+    def note_speech(self) -> None:
         if self._closed:
             self._closed = False
             self._text = ""
@@ -132,6 +142,8 @@ class EndpointHandler:
         """Apply the policy once. Latched until ``note_speech`` after a ``TURN_END``."""
         if self._closed:
             return None
+        if not self._text.strip():
+            return await self._release_without_text(silence_ms, frame_index)
         p_complete = await self._p_complete()
         end = should_end_turn(
             silence_ms,
@@ -149,6 +161,7 @@ class EndpointHandler:
             return None
         self._closed = True
         self.turn_ends += 1
+        self._session.next_turn()
         turn_end = self._session.create_event(
             EventKind.TURN_END,
             {"reason": "endpoint", "silence_ms": int(silence_ms)},
@@ -169,16 +182,39 @@ class EndpointHandler:
             await self._forward(turn_end)
         return turn_end
 
+    async def _release_without_text(
+        self, silence_ms: float, frame_index: int | None
+    ) -> Event | None:
+        """VAD heard something but no words arrived. Close the utterance.
+
+        A streaming decoder can hold a short "yes" until it is flushed, so the
+        ASR stage still gets a TURN_END. It drops the turn if nothing comes out.
+        """
+        if silence_ms < self._settings.endpoint_hard_silence_ms:
+            return None
+        self._closed = True
+        self._session.turn_end_ts = time.monotonic()
+        released = self._session.create_event(
+            EventKind.TURN_END, {"reason": "no_text"}, frame_index=frame_index
+        )
+        if self._forward is not None:
+            await self._forward(released)
+        return released
+
     async def _p_complete(self) -> float:
         if not self._settings.turn_model_enabled:
             return 0.0
+        slot = self._session.expected_slot
+        if self._scored is not None and self._scored[:2] == (self._text, slot):
+            return self._scored[2]
         started = time.perf_counter()
         try:
-            score = await self._scorer.p_complete(self._text, self._session.expected_slot)
+            score = await self._scorer.p_complete(self._text, slot)
         except TimeoutError:
             self._metrics.turn_model_timeouts.inc()
             return 0.0
         except TurnUnavailableError:
             return 0.0
         self._metrics.turn_model_seconds.observe(time.perf_counter() - started)
+        self._scored = (self._text, slot, score)
         return score

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -14,6 +15,9 @@ from numpy.typing import NDArray
 from models.asr_types import AsrHypothesis, WordConf
 
 _LOG = structlog.get_logger("models.asr_zipformer")
+# The encoder works in 320 ms chunks plus right context. A shorter tail leaves the
+# last word in the buffer: "two thirty" came back as "TWO THIR" with 0.5 s.
+_TAIL_PAD_S = 0.8
 _SKIP_BPE_SYMBOLS = frozenset({"<blk>", "<sos/eos>", "<eps>"})
 
 
@@ -31,6 +35,10 @@ class ZipformerRecognizer(Protocol):
     def decode_stream(self, stream: _SherpaStream) -> None: ...
 
     def get_result(self, stream: _SherpaStream) -> object: ...
+
+    def tokens(self, stream: _SherpaStream) -> list[str]: ...
+
+    def ys_probs(self, stream: _SherpaStream) -> list[float]: ...
 
 
 def pcm16_to_float32(pcm: bytes) -> NDArray[np.float32]:
@@ -197,12 +205,13 @@ class ZipformerUtterance:
 
     def finish(self) -> AsrHypothesis:
         stream = self._ensure_stream()
-        tail = np.zeros(int(0.5 * self.sample_rate), dtype=np.float32)
+        tail = np.zeros(int(_TAIL_PAD_S * self.sample_rate), dtype=np.float32)
         stream.accept_waveform(self.sample_rate, tail)
         stream.input_finished()
         self._decode(stream)
         text = str(self.recognizer.get_result(stream))
-        return _hypothesis(text, self.generation, is_final=True)
+        scores = word_confidences(self.recognizer.tokens(stream), self.recognizer.ys_probs(stream))
+        return _hypothesis(text, self.generation, is_final=True, scores=scores)
 
     def _ensure_stream(self) -> _SherpaStream:
         if self._stream is None:
@@ -223,10 +232,29 @@ class ZipformerUtterance:
             self.recognizer.decode_stream(stream)
 
 
-def _hypothesis(text: str, generation: int, *, is_final: bool) -> AsrHypothesis:
+def word_confidences(tokens: list[str], log_probs: list[float]) -> tuple[float, ...]:
+    """Geometric mean of the BPE token probabilities in each word."""
+    if len(tokens) != len(log_probs):
+        return ()
+    words: list[list[float]] = []
+    for token, log_prob in zip(tokens, log_probs, strict=True):
+        if token.startswith((" ", "\u2581")) or not words:
+            words.append([])
+        words[-1].append(log_prob)
+    return tuple(math.exp(min(0.0, sum(word) / len(word))) for word in words)
+
+
+def _hypothesis(
+    text: str, generation: int, *, is_final: bool, scores: tuple[float, ...] = ()
+) -> AsrHypothesis:
     stripped = text.strip()
+    parts = stripped.split()
+    aligned: tuple[float | None, ...] = (
+        scores if len(scores) == len(parts) else (None,) * len(parts)
+    )
     words = tuple(
-        WordConf(text=token, start_ms=0, end_ms=0, confidence=None) for token in stripped.split()
+        WordConf(text=token, start_ms=0, end_ms=0, confidence=score)
+        for token, score in zip(parts, aligned, strict=True)
     )
     return AsrHypothesis(
         text=stripped,

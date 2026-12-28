@@ -20,6 +20,7 @@ class EventKind(StrEnum):
     SAY = "say"
     TTS_CHUNK = "tts_chunk"
     BARGE_IN = "barge_in"
+    NO_INPUT = "no_input"
     SESSION_END = "session_end"
 
 

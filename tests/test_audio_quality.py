@@ -8,6 +8,7 @@ from pipeline.event import EventKind
 from pipeline.session import AudioQuality
 from pipeline.stages.vad import VadHandler
 from tests.conftest import Harness
+from tests.support import counter_value
 
 
 def _zeros(samples: int = 320) -> bytes:
@@ -50,33 +51,33 @@ def test_sine_rms_is_not_silent() -> None:
     assert rms_full_scale(_sine_frame()) > 0.005
 
 
-async def test_dead_mic_emits_session_end_once(harness: Harness) -> None:
+async def test_a_silent_caller_is_flagged_and_still_heard(harness: Harness) -> None:
+    """Noise suppression sends zeros while the caller thinks. That is not a hang-up."""
     settings = harness.settings.model_copy(update={"audio_silence_window_s": 0.1})
-    ended: list[str] = []
-
-    async def forward(event: object) -> None:
-        kind = getattr(event, "kind", None)
-        if kind is EventKind.SESSION_END:
-            ended.append(str(getattr(event, "payload", {})))
-
     handler = VadHandler(
         session=harness.session,
         settings=settings,
         engine=VadPool.unavailable(timeout_ms=30),
         metrics=harness.metrics,
-        forward=forward,
     )
     stage = harness.stage("vad", handler)
     stage.start()
-    frames = int(0.1 * 1000 / settings.ws_frame_ms) + 2
-    for index in range(frames * 2):
-        harness.session.put_pcm(index, _zeros())
-        await stage.emit(
-            harness.session.create_event(EventKind.AUDIO, {"samples": 320}, frame_index=index)
-        )
-    await stage.aclose()
-    assert len(ended) == 1
+
+    async def feed(first: int, count: int, pcm: bytes) -> None:
+        for index in range(first, first + count):
+            harness.session.put_pcm(index, pcm)
+            await stage.emit(
+                harness.session.create_event(EventKind.AUDIO, {"samples": 320}, frame_index=index)
+            )
+        await stage.inbox.join()
+
+    await feed(0, 20, _zeros())
     assert harness.session.audio_quality is AudioQuality.DEAD
+    assert counter_value(harness.metrics.audio_dead) == 1.0
+    await feed(20, 20, _sine_frame())
+    assert harness.session.audio_quality.value == "ok"
+    assert handler.speech_starts == 1
+    await stage.aclose()
     attrs = [span.attributes or {} for span in harness.exporter.get_finished_spans()]
     assert any(item.get("audio_quality") == "dead" for item in attrs)
 

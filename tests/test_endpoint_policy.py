@@ -119,3 +119,44 @@ async def test_timeout_zeroes_p_complete_and_silence_still_ends(harness: Harness
     from tests.support import counter_value
 
     assert counter_value(harness.metrics.turn_model_timeouts) == 1.0
+
+
+def _heard(harness: Harness, frame: int, *, speech: bool) -> Event:
+    return harness.session.create_event(EventKind.AUDIO, {"speech": int(speech)}, frame_index=frame)
+
+
+def _handler(harness: Harness, seen: list[Event]) -> EndpointHandler:
+    async def forward(event: Event) -> None:
+        seen.append(event)
+
+    return EndpointHandler(
+        session=harness.session,
+        settings=harness.settings,
+        metrics=harness.metrics,
+        scorer=TurnScorer.unavailable(timeout_ms=20),
+        forward=forward,
+    )
+
+
+async def test_silence_is_counted_in_audio_frames(harness: Harness) -> None:
+    seen: list[Event] = []
+    handler = _handler(harness, seen)
+    await handler(_heard(harness, 100, speech=True))
+    handler.note_text("book tuesday")
+    for frame in range(101, 140):
+        await handler(_heard(harness, frame, speech=False))
+    assert seen == []
+    await handler(_heard(harness, 140, speech=False))
+    assert [event.kind for event in seen] == [EventKind.TURN_END]
+    assert seen[0].payload["silence_ms"] == 800
+    assert harness.session.turn_id == 1
+
+
+async def test_speech_without_words_still_releases_the_line(harness: Harness) -> None:
+    seen: list[Event] = []
+    handler = _handler(harness, seen)
+    await handler(_heard(harness, 0, speech=True))
+    for frame in range(1, 90):
+        await handler(_heard(harness, frame, speech=False))
+    assert [event.payload["reason"] for event in seen] == ["no_text"]
+    assert harness.session.turn_id == 0

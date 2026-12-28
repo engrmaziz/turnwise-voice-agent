@@ -7,7 +7,7 @@ from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Protocol
+from typing import Any, Protocol
 
 import structlog
 
@@ -28,12 +28,17 @@ class VadInference:
     generation: int
 
 
+@dataclass(frozen=True, slots=True)
+class _RnnState:
+    hidden: Any
+    context: Any
+
+
 class VadEngine(Protocol):
     """Injected into the VAD stage. Production implementation is ``VadPool``."""
 
     available: bool
     model_name: str
-    opset: int | None
 
     def new_state(self) -> object: ...
 
@@ -54,14 +59,12 @@ class VadPool:
         new_state: StateFn | None = None,
         executor: ThreadPoolExecutor | None = None,
         model_name: str = "none",
-        opset: int | None = None,
         path: Path | None = None,
     ) -> None:
         if timeout_s <= 0:
             raise ValueError("timeout_s must be > 0")
         self.available = available
         self.model_name = model_name
-        self.opset = opset
         self.path = path
         self._timeout_s = timeout_s
         self._infer_sync = infer_sync
@@ -101,22 +104,37 @@ class VadPool:
             tuple(state_spec.shape) if state_spec is not None else (2, 1, 128)
         )
 
+        # Silero v5+ was trained on each window with the tail of the previous one
+        # in front of it. Without that context the scores on real speech collapse.
+        context_samples = 64 if sample_rate_hz == 16000 else 32
+
         def infer_sync(pcm16: bytes, state: object, generation: int) -> VadInference:
             samples = np.frombuffer(pcm16, dtype=np.int16).astype(np.float32) / 32768.0
             if samples.size != window_samples:
                 raise ValueError("vad window sample count mismatch")
-            feeds: dict[str, object] = {audio_name: samples.reshape(1, -1)}
+            if not isinstance(state, _RnnState):
+                raise TypeError("vad state must come from new_state")
+            window = np.concatenate([state.context, samples])
+            feeds: dict[str, object] = {audio_name: window.reshape(1, -1)}
             if state_name is not None:
-                feeds[state_name] = state
+                feeds[state_name] = state.hidden
             if sr_name is not None:
                 feeds[sr_name] = np.array(sample_rate_hz, dtype=np.int64)
             outputs = session.run(None, feeds)
-            probability = float(np.ravel(outputs[0])[0])
-            next_state: object = outputs[1] if len(outputs) > 1 else state
-            return VadInference(probability=probability, state=next_state, generation=generation)
+            return VadInference(
+                probability=float(np.ravel(outputs[0])[0]),
+                state=_RnnState(
+                    hidden=outputs[1] if len(outputs) > 1 else state.hidden,
+                    context=samples[-context_samples:],
+                ),
+                generation=generation,
+            )
 
         def make_state() -> object:
-            return np.zeros(state_shape, dtype=np.float32)
+            return _RnnState(
+                hidden=np.zeros(state_shape, dtype=np.float32),
+                context=np.zeros(context_samples, dtype=np.float32),
+            )
 
         return cls(
             available=True,
@@ -125,7 +143,6 @@ class VadPool:
             new_state=make_state,
             executor=executor,
             model_name=path.name,
-            opset=_opset_from_ir(session),
             path=path,
         )
 
@@ -164,16 +181,3 @@ def _concrete_shape(shape: tuple[object, ...]) -> tuple[int, ...]:
         else:
             dims.append(1)
     return tuple(dims) if dims else (2, 1, 128)
-
-
-def _opset_from_ir(session: object) -> int | None:
-    getter = getattr(session, "get_session_options", None)
-    if getter is None:
-        return None
-    try:
-        options = getter()
-    except Exception:
-        return None
-    ir_version = getattr(options, "graph_optimization_level", None)
-    del ir_version
-    return None

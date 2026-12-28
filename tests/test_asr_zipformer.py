@@ -69,3 +69,11 @@ async def test_zipformer_decodes_north_wind(harness: Harness) -> None:
     spoken = result.text.upper()
     assert "NORTH" in spoken
     assert "WIND" in spoken
+
+
+def test_word_confidence_groups_tokens_by_word() -> None:
+    from models.asr_zipformer import word_confidences
+
+    scores = word_confidences([" DO", "C", "TOR", " KHAN"], [0.0, 0.0, 0.0, -0.6931472])
+    assert scores == pytest.approx((1.0, 0.5))
+    assert word_confidences([" A"], []) == ()

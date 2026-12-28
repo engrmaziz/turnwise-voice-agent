@@ -66,6 +66,8 @@ class Settings(BaseSettings):
     vad_max_utterance_ms: int = 15000
     vad_timeout_ms: int = 30
     vad_onnx_path: str = "models/weights/silero_vad.onnx"
+    no_input_ms: int = 8000
+    no_input_max: int = 3
     audio_silence_rms: float = 0.005
     audio_silence_window_s: float = 3.0
     audio_clip_fraction: float = 0.01
@@ -85,7 +87,7 @@ class Settings(BaseSettings):
     asr_zipformer_bpe_model_path: str = "models/weights/zipformer/bpe.model"
     asr_whisper_model_path: str = "models/weights/whisper/tiny.en"
     asr_pool_slots: int = 1
-    asr_finish_timeout_ms: int = 200
+    asr_finish_timeout_ms: int = 1000
     asr_stub_transcript: str = "book tuesday at two thirty"
     hotword_score: float = 2.0
     clinic_timezone: str = "America/New_York"
@@ -221,6 +223,8 @@ class Settings(BaseSettings):
         "vad_preroll_ms",
         "vad_max_utterance_ms",
         "vad_timeout_ms",
+        "no_input_ms",
+        "no_input_max",
         "audio_clip_peak",
         "asr_pool_slots",
         "asr_finish_timeout_ms",

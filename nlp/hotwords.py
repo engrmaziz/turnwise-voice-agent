@@ -41,6 +41,16 @@ _DIGIT_WORDS = (
     "nine",
 )
 
+_REQUESTS = (
+    "book an appointment",
+    "cancel my appointment",
+    "reschedule my appointment",
+    "move my appointment",
+    "check my appointment",
+    "speak to a person",
+    "opening hours",
+)
+
 
 def load_roster(path: Path) -> tuple[str, ...]:
     """Read invented doctor names. Empty lines are ignored."""
@@ -58,15 +68,26 @@ def hotwords_for(
     *,
     clinic_name: str,
     doctors: Sequence[str],
+    always: Sequence[str] = (),
 ) -> list[str]:
     """Build the biasing list for the expected-slot id.
 
-    ``phone`` must not include the roster. Unknown ids fall back to greet.
+    ``phone`` must not include the roster: a digit string pulled toward a name
+    is worse than no bias. ``always`` is for phrases that matter in every state,
+    such as urgent symptoms. Unknown ids fall back to the greeting list.
     """
     if vocab_id == "doctor":
-        return list(doctors)
-    if vocab_id == "date":
-        return [*_WEEKDAYS, *_MONTHS]
-    if vocab_id == "phone":
-        return list(_DIGIT_WORDS)
-    return [clinic_name, *doctors]
+        words = list(doctors)
+    elif vocab_id == "date":
+        words = [*_WEEKDAYS, *_MONTHS, "tomorrow", "next week"]
+    elif vocab_id == "time":
+        words = ["o'clock", "thirty", "fifteen", "forty five", "in the morning", "noon"]
+    elif vocab_id == "phone":
+        words = list(_DIGIT_WORDS)
+    elif vocab_id == "confirm":
+        words = ["yes", "no", "yes please", "that's right", "that's wrong"]
+    elif vocab_id == "patient_name":
+        words = ["my name is"]
+    else:
+        words = [clinic_name, *_REQUESTS, *doctors]
+    return list(dict.fromkeys([*words, *always]))

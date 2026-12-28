@@ -13,11 +13,13 @@ import structlog
 from opentelemetry.trace import get_current_span
 
 from models.asr_pool import AsrPool, AsrStream
-from models.asr_types import AsrHypothesis
+from models.asr_types import AsrHypothesis, WordConf
+from nlp.backchannel import is_backchannel
 from nlp.hotwords import hotwords_for, load_roster
 from nlp.itn import inverse_normalize
 from nlp.slot_confidence import slot_confidence
 from nlp.temporal import resolve
+from nlp.urgent import keyword_list
 from pipeline.audio.retain import retain_pcm
 from pipeline.event import Event, EventKind, JsonValue
 from pipeline.metrics import StageMetrics
@@ -37,6 +39,7 @@ class AsrHandler:
         "_expected_vocab_id",
         "_forward",
         "_hotwords",
+        "_last_partial",
         "_metrics",
         "_roster",
         "_session",
@@ -67,13 +70,10 @@ class AsrHandler:
             self._roster = roster
         else:
             self._roster = load_roster(Path(settings.doctor_roster_path))
-        self._hotwords = hotwords_for(
-            session.expected_vocab_id,
-            clinic_name=settings.clinic_name,
-            doctors=self._roster,
-        )
+        self._hotwords = self._hotwords_for(session.expected_vocab_id)
         self._expected_vocab_id = session.expected_vocab_id
         self._stream: AsrStream | None = None
+        self._last_partial = ""
         self.partials = 0
         self.finals = 0
 
@@ -91,6 +91,14 @@ class AsrHandler:
             return ()
         return stream.hotwords
 
+    def _hotwords_for(self, vocab_id: str) -> list[str]:
+        return hotwords_for(
+            vocab_id,
+            clinic_name=self._settings.clinic_name,
+            doctors=self._roster,
+            always=keyword_list(self._settings),
+        )
+
     async def __call__(self, event: Event) -> None:
         if event.kind is EventKind.SESSION_END or event.kind is EventKind.TURN_END:
             await self._finish(event)
@@ -102,13 +110,17 @@ class AsrHandler:
             return
         if len(pcm) % 2 != 0:
             raise ValueError("asr pcm length must be even")
+        if event.payload.get("speech_start"):
+            # VAD only starts from idle, so an open stream holds leftover silence.
+            self._stream = None
+            self._last_partial = ""
         self._sync_hotwords()
         stream = self._ensure_stream()
         try:
             hypothesis = await stream.push(pcm)
         except TimeoutError:
-            self._stream = None
-            await self._timeout_final(event)
+            # The frame is still queued for the decoder; only its partial is late.
+            self._metrics.asr_timeouts.labels(call="push").inc()
             return
         if hypothesis is None:
             return
@@ -137,11 +149,7 @@ class AsrHandler:
         if vocab == self._expected_vocab_id:
             return
         self._expected_vocab_id = vocab
-        self._hotwords = hotwords_for(
-            vocab,
-            clinic_name=self._settings.clinic_name,
-            doctors=self._roster,
-        )
+        self._hotwords = self._hotwords_for(vocab)
         self._metrics.hotword_updates.inc()
         stream = self._stream
         if stream is not None and stream.supports_hotwords:
@@ -149,6 +157,7 @@ class AsrHandler:
 
     async def _emit_partial(self, event: Event, hypothesis: AsrHypothesis) -> None:
         self.partials += 1
+        self._last_partial = hypothesis.text
         span = get_current_span()
         span.set_attribute("model", self._engine.backend)
         payload: dict[str, JsonValue] = {"spoken": hypothesis.text}
@@ -163,28 +172,40 @@ class AsrHandler:
     async def _finish(self, event: Event) -> None:
         stream = self._stream
         self._stream = None
+        partial, self._last_partial = self._last_partial, ""
         if stream is None:
             return
         started = time.perf_counter()
         try:
             hypothesis = await stream.finish()
         except TimeoutError:
-            await self._timeout_final(event)
+            # Late is not lost. The words decoded so far beat asking again.
+            self._metrics.asr_timeouts.labels(call="finish").inc()
+            salvaged = _from_partial(partial, self._session.generation)
+            await self._emit_final(event, salvaged, asr_ok=bool(partial))
             return
         self._metrics.asr_finalize.observe(time.perf_counter() - started)
         if hypothesis is None:
             return
+        if not hypothesis.text.strip():
+            _LOG.info("asr_empty_turn", session_id=self._session.session_id)
+            return
+        if self._is_backchannel(hypothesis.text):
+            self._metrics.backchannel_ignored.inc()
+            return
         await self._emit_final(event, hypothesis, asr_ok=True)
 
-    async def _timeout_final(self, event: Event) -> None:
-        empty = AsrHypothesis(
-            text="",
-            words=(),
-            stable_prefix="",
-            generation=self._session.generation,
-            is_final=True,
+    def _is_backchannel(self, text: str) -> bool:
+        """ "mm-hmm" while the agent talks is listening, not a turn."""
+        if self._session.speaking_task_count <= 0:
+            return False
+        return is_backchannel(
+            text,
+            expected_slot=self._session.expected_slot,
+            duration_ms=0.0,
+            phrases=self._settings.backchannel_list,
+            max_ms=self._settings.backchannel_max_ms,
         )
-        await self._emit_final(event, empty, asr_ok=False)
 
     async def _emit_final(self, event: Event, hypothesis: AsrHypothesis, *, asr_ok: bool) -> None:
         self.finals += 1
@@ -216,9 +237,8 @@ class AsrHandler:
         if tracer is not None:
             self._session.turn_span.mark(tracer, "asr_final")
         if self._settings.audio_retain:
-            frames = self._session.snapshot_pcm()
-            if frames:
-                pcm = b"".join(frames[index] for index in sorted(frames))
+            pcm = self._session.utterance_pcm()
+            if pcm:
                 await asyncio.to_thread(retain_pcm, pcm, settings=self._settings)
         final = self._session.create_event(EventKind.FINAL, payload, frame_index=event.frame_index)
         _LOG.info(
@@ -229,3 +249,15 @@ class AsrHandler:
         )
         if self._forward is not None:
             await self._forward(final)
+
+
+def _from_partial(text: str, generation: int) -> AsrHypothesis:
+    return AsrHypothesis(
+        text=text,
+        words=tuple(
+            WordConf(text=token, start_ms=0, end_ms=0, confidence=None) for token in text.split()
+        ),
+        stable_prefix=text,
+        generation=generation,
+        is_final=True,
+    )

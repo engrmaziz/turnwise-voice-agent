@@ -26,7 +26,7 @@ from models.tts_pool import TtsPool
 from models.vad_pool import VadEngine
 from pipeline.audio.clock import ClockError, FrameClock
 from pipeline.errors import StageBackpressureError
-from pipeline.event import EventKind
+from pipeline.event import Event, EventKind
 from pipeline.fanout import fan_out
 from pipeline.metrics import StageMetrics
 from pipeline.session import Session, SessionStore
@@ -325,6 +325,14 @@ def _build_call(
         scorer=container.turn_scorer or TurnScorer.unavailable(timeout_ms=settings.turn_timeout_ms),
     )
     endpoint_stage = stage("endpoint", endpoint)
+    heard = fan_out(asr_stage.emit, endpoint_stage.emit, barge_stage.emit, emotion_stage.emit)
+
+    async def from_vad(event: Event) -> None:
+        if event.kind is EventKind.NO_INPUT:
+            await dialogue_stage.emit(event)
+        else:
+            await heard(event)
+
     vad_stage = stage(
         "vad",
         VadHandler(
@@ -332,9 +340,7 @@ def _build_call(
             settings=settings,
             engine=container.vad_engine,
             metrics=metrics,
-            forward=fan_out(
-                asr_stage.emit, endpoint_stage.emit, barge_stage.emit, emotion_stage.emit
-            ),
+            forward=from_vad,
         ),
     )
     asr.set_forward(fan_out(endpoint_stage.emit, barge_stage.emit, nlu_stage.emit))
