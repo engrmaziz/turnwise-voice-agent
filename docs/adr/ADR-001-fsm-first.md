@@ -33,3 +33,9 @@ Closed-set entities (doctors, services) resolve against the catalog. Raw ASR tex
 - Evaluation of task success reads the database, not the transcript the model produced.
 
 The table-driven machine in Phase 6 (`dialogue/transitions.toml`, `dialogue/table.py`) is that writer. Calendar writes go through `tools/calendar.py` from `EXECUTE` only. Proposals use the same validators as NLU. Urgent keywords escalate without the classifier.
+
+## Update, 2026-12-28
+
+The key of a write is now the call and the request, not `session_id` and `turn_id`: a session
+id comes from the client and may repeat, and a retry can fall in a later turn. The language
+model may name a request and nothing else ([ADR-015](ADR-015-rules-before-models.md)).
