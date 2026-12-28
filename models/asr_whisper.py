@@ -26,6 +26,8 @@ _HF_REPOS = (
 
 _WHISPER_FILES = ("model.bin", "config.json", "tokenizer.json", "vocabulary.txt")
 _TINY_EN_BASE = "https://huggingface.co/Systran/faster-whisper-tiny.en/resolve/main"
+
+
 class _WhisperSegment(Protocol):
     text: str
 

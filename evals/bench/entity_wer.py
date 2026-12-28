@@ -110,6 +110,7 @@ def _pick_score(rows: list[BenchRow]) -> BenchRow:
     ok_rows = [row for row in rows if row.status == "ok"]
     if not ok_rows:
         return rows[-1]
+
     def rate_of(row: BenchRow) -> float:
         raw = row.extra.get("entity_error_rate", 1.0)
         return float(raw) if isinstance(raw, int | float) else 1.0

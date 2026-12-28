@@ -86,9 +86,7 @@ def _heard_doctor(row: GoldenRow) -> str:
     if len(tokens) != len(row.bio_asr):
         return ""
     heard = [
-        token
-        for token, tag in zip(tokens, row.bio_asr, strict=True)
-        if tag.endswith("doctor")
+        token for token, tag in zip(tokens, row.bio_asr, strict=True) if tag.endswith("doctor")
     ]
     return " ".join(heard)
 

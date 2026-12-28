@@ -115,10 +115,7 @@ def _note(n: int, waveform_listen: bool, *, student: bool) -> str:
         return "student scores on fewer than 500 rows; not a published F1"
     if waveform_listen:
         return "student scores on 500 waveform-reviewed rows"
-    return (
-        "student scores on 500 Zipformer-ASR rows with BIO projection; "
-        "not a waveform listen"
-    )
+    return "student scores on 500 Zipformer-ASR rows with BIO projection; not a waveform listen"
 
 
 def measure_student_latency_ms(
