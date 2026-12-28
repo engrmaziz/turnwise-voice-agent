@@ -49,7 +49,7 @@ def _shown(value: object) -> str:
     if value is None or value == "":
         return "empty"
     text = str(value).lower() if isinstance(value, bool) else str(value)
-    if len(text) > 60:
+    if len(text) > 60 and "," in text:
         text = f"{text[:40]}… ({text.count(',') + 1} phrases)"
     return f"`{text}`"
 

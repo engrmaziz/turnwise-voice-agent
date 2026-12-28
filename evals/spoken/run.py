@@ -186,7 +186,10 @@ async def run_calls(
             judged = await asyncio.to_thread(judge, plan, result, db, zone, old)
         judged.speaker, judged.snr_db = speaker, snr_db
         mark = "ok  " if judged.success else "FAIL"
-        print(f"{mark} {index:3d} {goal:12} speaker {speaker:3d} {judged.detail}", flush=True)
+        lines = [f"{mark} {index:3d} {goal:12} speaker {speaker:3d} {judged.detail}"]
+        if not judged.success:
+            lines += [f"       {who:6} {text}" for who, text in judged.transcript]
+        print("\n".join(lines), flush=True)
         return judged
 
     return list(await asyncio.gather(*(one(index) for index in range(first, first + count))))
