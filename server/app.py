@@ -1,8 +1,10 @@
 """HTTP surface for this milestone: liveness and Prometheus scrape."""
 
+from collections import deque
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
+from functools import partial
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -59,7 +61,7 @@ class AppContainer:
     sessions: SessionStore
     redactor: PiiRedactor
     tracing: Tracing | None = None
-    closed_snapshots: list[ClosedCallSnapshot] | None = None
+    closed_snapshots: deque[ClosedCallSnapshot] | None = None
     make_audio_handler: Callable[[], AudioInHandler] = field(default=new_audio_handler)
     vad_engine: VadEngine = field(default_factory=unavailable_vad)
     asr_pool: AsrPool | None = None
@@ -113,7 +115,7 @@ def create_app(settings: Settings | None = None) -> TurnwiseApp:
             timezone=ZoneInfo(resolved.clinic_timezone),
         ),
         redactor=PiiRedactor(resolved),
-        closed_snapshots=[],
+        closed_snapshots=deque(maxlen=64),
         vad_engine=vad_engine,
         asr_pool=asr_pool,
         turn_scorer=turn_scorer,
@@ -163,13 +165,13 @@ def create_app(settings: Settings | None = None) -> TurnwiseApp:
 
         await handle_audio_socket(websocket, app.container)
 
-    @app.get("/")
-    async def ui() -> FileResponse:
-        return FileResponse(client_dir / "index.html")
-
-    @app.get("/main.js")
-    async def ui_js() -> FileResponse:
-        return FileResponse(client_dir / "main.js", media_type="text/javascript")
+    for route, filename in _CLIENT_FILES.items():
+        app.add_api_route(
+            route,
+            partial(_client_file, client_dir / filename),
+            methods=["GET"],
+            include_in_schema=False,
+        )
 
     @app.get("/health", response_model=HealthResponse)
     async def health(request: Request) -> HealthResponse:
@@ -191,6 +193,25 @@ def create_app(settings: Settings | None = None) -> TurnwiseApp:
         return Response(content=payload, media_type=CONTENT_TYPE_LATEST)
 
     return app
+
+
+_CLIENT_FILES = {
+    "/": "index.html",
+    "/main.js": "main.js",
+    "/audio.js": "audio.js",
+    "/capture-worklet.js": "capture-worklet.js",
+    "/style.css": "style.css",
+}
+_CLIENT_HEADERS = {
+    "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'; base-uri 'none'",
+    "Referrer-Policy": "no-referrer",
+    "X-Content-Type-Options": "nosniff",
+    "Cache-Control": "no-cache",
+}
+
+
+async def _client_file(path: Path) -> FileResponse:
+    return FileResponse(path, headers=_CLIENT_HEADERS)
 
 
 def _load_llm(settings: Settings, metrics: StageMetrics) -> LlmClient:

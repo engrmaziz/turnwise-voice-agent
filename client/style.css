@@ -1,0 +1,7 @@
+:root { color-scheme: light dark; }
+body { font: 16px/1.5 system-ui, sans-serif; max-width: 40rem; margin: 2rem auto; padding: 0 1rem; }
+button, input { font: inherit; padding: 0.4rem 0.8rem; }
+#transcript { list-style: none; padding: 0; min-height: 12rem; }
+#transcript li { padding: 0.4rem 0; border-bottom: 1px solid color-mix(in srgb, currentColor 15%, transparent); }
+#transcript .agent b { color: #1a73a8; }
+footer { font-size: 0.85rem; opacity: 0.75; }
