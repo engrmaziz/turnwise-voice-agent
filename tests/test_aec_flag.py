@@ -23,6 +23,7 @@ def test_hello_aec_false_disables_barge_in(settings: Settings) -> None:
     app = create_app(settings)
     with TestClient(app) as client, client.websocket_connect(settings.ws_path) as ws:
         ws.send_bytes(hello_bytes(aec=False, ns=True))
+        ws.receive_bytes()  # The first reply means the hello was handled.
         session = app.container.sessions.get(SESSION_A)
         assert session.barge_in_enabled is False
         assert session.request_barge_in() is False

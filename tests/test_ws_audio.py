@@ -27,6 +27,9 @@ def test_fifty_tone_frames_and_play_ack(settings: Settings) -> None:
         for index in range(50):
             ws.send_bytes(pcm_message(index, roomy))
         ws.send_bytes(encode_close())
+        # Leaving first would cancel the server while it still holds a frame.
+        with pytest.raises(WebSocketDisconnect):
+            receive_until_disconnect(ws.receive_bytes)
     snapshot = app.container.closed_snapshots
     assert snapshot is not None
     assert len(snapshot) == 1

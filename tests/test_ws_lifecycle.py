@@ -94,6 +94,7 @@ def test_a_live_session_id_cannot_be_taken_over(settings: Settings) -> None:
     app = create_app(settings)
     with TestClient(app) as client, client.websocket_connect(settings.ws_path) as first:
         first.send_bytes(hello_bytes())
+        first.receive_bytes()
         with client.websocket_connect(settings.ws_path) as second:
             second.send_bytes(hello_bytes())
             with pytest.raises(WebSocketDisconnect):
