@@ -98,16 +98,17 @@ def seed_schedule(
     open_hour: int,
     close_hour: int,
     slot_minutes: int,
+    closed: frozenset[str] = frozenset(),
 ) -> int:
     """Open weekday slots for every doctor up to ``days`` ahead. Returns rows added.
 
     Existing rows are left alone, so a restart neither frees a taken slot nor
-    duplicates one.
+    duplicates one. Free slots on a ``closed`` ISO date are taken back.
     """
     rows: list[tuple[str, str, str]] = []
     for ahead in range(days):
         day = today + timedelta(days=ahead)
-        if day.weekday() >= 5:
+        if day.weekday() >= 5 or day.isoformat() in closed:
             continue
         start = datetime.combine(day, time(open_hour), tzinfo=zone)
         end = datetime.combine(day, time(close_hour), tzinfo=zone)
@@ -122,6 +123,10 @@ def seed_schedule(
             "INSERT OR IGNORE INTO slots(id, doctor_id, start_iso) VALUES (?, ?, ?)", rows
         )
         added = conn.total_changes - before
+        conn.executemany(
+            "DELETE FROM slots WHERE start_iso LIKE ? AND taken = 0",
+            [(f"{day}T%",) for day in closed],
+        )
         conn.commit()
     return added
 

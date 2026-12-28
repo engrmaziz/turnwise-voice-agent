@@ -87,6 +87,7 @@ select = ["E", "F", "I", "UP", "B", "SIM", "ASYNC", "RUF", "ANN", "A", "C4", "PT
 # Word tables read better as one string than as forty quoted literals.
 "nlp/*.py" = ["SIM905"]
 "tools/faq.py" = ["SIM905"]
+"evals/spoken/*.py" = ["SIM905", "ASYNC110"]
 
 [tool.ruff.lint.isort]
 known-first-party = [

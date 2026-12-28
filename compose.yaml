@@ -1,61 +1,76 @@
-# Local observability stack. A down Jaeger does not change voice behavior:
-# the app's OTLP batch queue is bounded and drops spans when the collector is full.
+# The voice agent alone:       docker compose up --build
+# With metrics and traces:     docker compose --profile monitoring up --build
+#
+# Secrets come from .env, which `python scripts/make_env.py` writes. Every port is
+# published on this machine only. Put a proxy with HTTPS in front to go further:
+# browsers give a page the microphone only over HTTPS or on localhost.
 services:
   app:
-    build:
-      context: ..
-      dockerfile: Dockerfile
+    build: .
     environment:
-      TURNWISE_HTTP_HOST: 0.0.0.0
-      TURNWISE_LOG_JSON: "true"
-      TURNWISE_OTEL_ENABLED: "true"
+      TURNWISE_ACCESS_TOKEN: ${TURNWISE_ACCESS_TOKEN:?run python scripts/make_env.py first}
+      TURNWISE_METRICS_TOKEN: ${TURNWISE_METRICS_TOKEN:?run python scripts/make_env.py first}
+      TURNWISE_PII_HASH_KEY: ${TURNWISE_PII_HASH_KEY:?run python scripts/make_env.py first}
+      TURNWISE_ALLOWED_ORIGINS: ${TURNWISE_ALLOWED_ORIGINS:-}
+      TURNWISE_HANDOFF_WEBHOOK_URL: ${TURNWISE_HANDOFF_WEBHOOK_URL:-}
+      TURNWISE_CLINIC_NAME: ${TURNWISE_CLINIC_NAME:-Turnwise Clinic}
+      TURNWISE_CLINIC_TIMEZONE: ${TURNWISE_CLINIC_TIMEZONE:-America/New_York}
+      TURNWISE_CLINIC_CLOSED_DATES: ${TURNWISE_CLINIC_CLOSED_DATES:-}
+      TURNWISE_OTEL_ENABLED: ${TURNWISE_OTEL_ENABLED:-false}
       TURNWISE_OTEL_ENDPOINT: http://jaeger:4317
-      TURNWISE_OTEL_INSECURE: "true"
     ports:
-      - "${TURNWISE_HOST_HTTP_PORT:-8010}:8000"
-    depends_on:
-      - jaeger
-    healthcheck:
-      test:
-        [
-          "CMD",
-          "python",
-          "-c",
-          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')",
-        ]
-      interval: 10s
-      timeout: 3s
-      retries: 5
+      - "127.0.0.1:${TURNWISE_HOST_HTTP_PORT:-8010}:8000"
+    volumes:
+      - clinic-data:/data
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    stop_grace_period: 20s
 
   prometheus:
     image: prom/prometheus:v2.55.1
+    profiles: [monitoring]
     volumes:
-      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./infra/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    secrets:
+      - metrics_token
     ports:
-      - "${TURNWISE_HOST_PROM_PORT:-9080}:9090"
+      - "127.0.0.1:${TURNWISE_HOST_PROM_PORT:-9080}:9090"
     depends_on:
       app:
         condition: service_healthy
 
   grafana:
     image: grafana/grafana:11.3.1
+    profiles: [monitoring]
     environment:
+      # Look, do not touch: the dashboard comes from the repository.
       GF_AUTH_ANONYMOUS_ENABLED: "true"
       GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
     ports:
-      - "${TURNWISE_HOST_GRAFANA_PORT:-3000}:3000"
+      - "127.0.0.1:${TURNWISE_HOST_GRAFANA_PORT:-3000}:3000"
     volumes:
-      - ./grafana/provisioning:/etc/grafana/provisioning:ro
-      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - ./infra/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infra/grafana/dashboards:/var/lib/grafana/dashboards:ro
     depends_on:
       - prometheus
 
+  # Traces are optional. When it is down the app drops spans and calls go on.
   jaeger:
     image: jaegertracing/all-in-one:1.62.0
+    profiles: [monitoring]
     environment:
       COLLECTOR_OTLP_ENABLED: "true"
     ports:
-      - "16686:16686"
-      - "${TURNWISE_HOST_OTLP_PORT:-4217}:4317"
-    # Host 4317 is often taken by a local collector. Publish OTLP on 4217 instead.
-    # The app still talks to jaeger:4317 on the compose network.
+      - "127.0.0.1:16686:16686"
+
+secrets:
+  metrics_token:
+    environment: TURNWISE_METRICS_TOKEN
+
+volumes:
+  clinic-data:

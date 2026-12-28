@@ -42,7 +42,7 @@ def test_default_backchannel_list_excludes_yes(monkeypatch: pytest.MonkeyPatch) 
     assert "yes" not in settings.backchannel_list
     assert settings.backchannel_list == ("mm-hmm", "mhm", "uh-huh", "yeah", "ok", "okay")
     assert settings.endpoint_digit_patience_ms == 1000
-    assert settings.turn_model_enabled is True
+    assert settings.turn_model_enabled is False
     assert settings.nlu_model_path == ""
     assert settings.nlu_timeout_ms == 40
     assert settings.phonetic_min_score == 0.75

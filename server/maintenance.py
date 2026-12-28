@@ -39,6 +39,7 @@ def prepare_calendar(settings: Settings, now: datetime | None = None) -> None:
             open_hour=settings.clinic_open_hour,
             close_hour=settings.clinic_close_hour,
             slot_minutes=settings.clinic_slot_minutes,
+            closed=settings.closed_dates,
         )
     removed = 0
     if settings.data_retention_days > 0:

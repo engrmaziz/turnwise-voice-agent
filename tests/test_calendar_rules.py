@@ -102,6 +102,23 @@ def test_a_restart_adds_nothing_and_frees_nothing(db: Path) -> None:
     assert _seed(db, days=9) == 2 * 2 * 16
 
 
+def test_a_day_closed_later_keeps_its_booking_and_offers_nothing(db: Path) -> None:
+    _book(db, "k1")
+    seed_schedule(
+        db,
+        ROSTER,
+        today=date(2026, 3, 9),
+        zone=ZONE,
+        days=7,
+        open_hour=9,
+        close_hour=17,
+        slot_minutes=30,
+        closed=frozenset({"2026-03-10"}),
+    )
+    assert not offer_slot(db, doctor_id="Dr. Patel", start_iso=TEN).ok
+    assert appointment_count(db) == 1
+
+
 def test_times_already_gone_are_not_offered(db: Path) -> None:
     result = offer_slot(db, doctor_id="Dr. Chen", start_iso=TEN, not_before=ELEVEN)
     assert result.conflict

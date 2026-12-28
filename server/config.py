@@ -1,5 +1,6 @@
 """Typed process settings. Thresholds and endpoints live here, not in call sites."""
 
+from datetime import date
 from functools import lru_cache
 from typing import Self
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -40,9 +41,11 @@ class Settings(BaseSettings):
     allowed_origins: str = ""
     # Stop at startup if a speech model is missing, instead of answering with stubs.
     require_models: bool = False
-    stage_queue_maxsize: int = 32
-    stage_put_timeout_s: float = 0.25
-    otel_enabled: bool = True
+    # Two seconds of 20 ms frames, then two more of waiting, before a call is dropped
+    # because the machine cannot keep up.
+    stage_queue_maxsize: int = 100
+    stage_put_timeout_s: float = 2.0
+    otel_enabled: bool = False
     otel_endpoint: str = "http://localhost:4317"
     otel_insecure: bool = True
     otel_export_timeout_s: float = 5.0
@@ -107,6 +110,8 @@ class Settings(BaseSettings):
     clinic_close_hour: int = 17
     clinic_slot_minutes: int = 30
     clinic_schedule_days: int = 60
+    # Holidays and other closed days, as ISO dates separated by commas.
+    clinic_closed_dates: str = ""
     # Fill the calendar from clinic hours. Turn off when another system owns the slots.
     clinic_schedule_seed: bool = True
     # Visits, people, and callback requests older than this are deleted. 0 keeps them.
@@ -120,7 +125,7 @@ class Settings(BaseSettings):
     endpoint_mid_p: float = 0.5
     endpoint_mid_silence_ms: int = 500
     endpoint_default_silence_ms: int = 800
-    turn_model_enabled: bool = True
+    turn_model_enabled: bool = False
     turn_timeout_ms: int = 20
     turn_onnx_path: str = "models/weights/turn_complete.onnx"
     turn_feature_dim: int = 256
@@ -461,6 +466,14 @@ class Settings(BaseSettings):
             raise ValueError("eval_scenario_dir must be non-empty")
         return stripped
 
+    @field_validator("clinic_closed_dates")
+    @classmethod
+    def dates_are_iso(cls, value: str) -> str:
+        for part in value.split(","):
+            if part.strip():
+                date.fromisoformat(part.strip())
+        return value
+
     @field_validator("ws_allowed_sample_rates")
     @classmethod
     def parse_rates(cls, value: str) -> str:
@@ -494,6 +507,12 @@ class Settings(BaseSettings):
     @property
     def pii_field_names(self) -> frozenset[str]:
         return frozenset(part.strip() for part in self.pii_fields.split(",") if part.strip())
+
+    @property
+    def closed_dates(self) -> frozenset[str]:
+        return frozenset(
+            part.strip() for part in self.clinic_closed_dates.split(",") if part.strip()
+        )
 
     @property
     def allowed_origin_set(self) -> frozenset[str]:
