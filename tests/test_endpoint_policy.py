@@ -1,6 +1,9 @@
 """Locked order of should_end_turn, including digit patience before p_complete."""
 
+import pytest
+
 from models.onnx_pool import TurnScorer
+from nlp.complete import answer_complete
 from pipeline.event import Event, EventKind
 from pipeline.stages.endpoint import EndpointHandler, should_end_turn
 from server.config import Settings
@@ -30,7 +33,7 @@ def test_digit_patience_beats_high_p_complete() -> None:
 def test_phone_700ms_holds_open_question_800ms_ends() -> None:
     settings = Settings()
     assert not should_end_turn(700.0, "five five five", 0.0, "phone", settings)
-    assert should_end_turn(800.0, "what time do you open", 0.0, "none", settings)
+    assert should_end_turn(800.0, "what time do you open", 0.3, "none", settings)
 
 
 def test_digit_hard_ceiling_at_2000() -> None:
@@ -56,10 +59,46 @@ def test_mid_p_complete_after_500ms() -> None:
     assert should_end_turn(500.0, "book tuesday", 0.5, "none", settings)
 
 
-def test_default_800ms_when_p_complete_is_zero() -> None:
+def test_default_800ms_when_nothing_says_more_is_coming() -> None:
     settings = Settings()
-    assert not should_end_turn(799.0, "book tuesday", 0.0, "none", settings)
-    assert should_end_turn(800.0, "book tuesday", 0.0, "none", settings)
+    assert not should_end_turn(799.0, "book tuesday", 0.3, "none", settings)
+    assert should_end_turn(800.0, "book tuesday", 0.3, "none", settings)
+
+
+def test_a_sentence_left_hanging_waits_for_the_ceiling() -> None:
+    settings = Settings()
+    assert answer_complete("my name is", "patient_name") == 0.0
+    assert not should_end_turn(1100.0, "my name is", 0.0, "patient_name", settings)
+    assert should_end_turn(1200.0, "my name is", 0.0, "patient_name", settings)
+
+
+def test_a_whole_phone_number_ends_at_once() -> None:
+    settings = Settings()
+    said = "two one two five five five zero one four seven"
+    assert answer_complete(said, "phone") == 1.0
+    assert should_end_turn(200.0, said, 1.0, "phone", settings)
+    assert answer_complete("two one two", "phone") == 0.0
+    assert answer_complete("two one two", "phone", digits=3) == 1.0
+
+
+@pytest.mark.parametrize(
+    ("text", "slot", "score"),
+    [
+        ("yes please", "confirm", 1.0),
+        ("no", "confirm", 1.0),
+        ("no make it ten thirty", "confirm", 0.3),
+        ("next tuesday", "date", 0.6),
+        ("january fifth", "date", 0.6),
+        ("at three in the afternoon", "time", 0.6),
+        ("ten", "time", 0.3),
+        ("doctor", "doctor", 0.0),
+        ("doctor nia okonkwo", "doctor", 0.6),
+        ("i'd like to", "none", 0.0),
+        ("", "confirm", 0.0),
+    ],
+)
+def test_completeness_depends_on_the_question(text: str, slot: str, score: float) -> None:
+    assert answer_complete(text, slot) == score
 
 
 def test_digit_skips_default_800_after_patience() -> None:

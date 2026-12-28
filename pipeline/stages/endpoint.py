@@ -9,6 +9,7 @@ import structlog
 from opentelemetry.trace import get_current_span
 
 from models.onnx_pool import TurnScorer, TurnUnavailableError
+from nlp.complete import NOT_YET, SURE, answer_complete
 from pipeline.audio.quality import rms_full_scale
 from pipeline.event import Event, EventKind
 from pipeline.metrics import StageMetrics
@@ -31,13 +32,17 @@ def should_end_turn(
     """Return whether the caller has finished this utterance.
 
     Order is locked by ``tests/test_endpoint_policy.py``. Digit patience runs
-    before ``p_complete`` so a high score cannot cut a phone number early.
+    before a model's ``p_complete`` so a high score cannot cut a phone number
+    early. A complete number, which is a count and not a guess, ends at once.
     Digit slots also skip the 1200 ms hard ceiling and the 800 ms default;
     they use ``endpoint_digit_hard_ms`` instead.
     """
     if not text.strip():
         return False
     digit = expected_slot in _DIGIT_SLOTS
+    if p_complete >= 1.0 and silence_ms >= settings.endpoint_high_silence_ms:
+        # Only the ten-digit rule and a bare yes or no are this sure.
+        return True
     if digit and silence_ms < settings.endpoint_digit_patience_ms:
         return False
     if digit and silence_ms >= settings.endpoint_digit_hard_ms:
@@ -48,7 +53,8 @@ def should_end_turn(
         return True
     if p_complete >= settings.endpoint_mid_p and silence_ms >= settings.endpoint_mid_silence_ms:
         return True
-    if digit:
+    if digit or p_complete <= 0.0:
+        # "My name is" and a pause: wait for the ceiling, not the default.
         return False
     return silence_ms >= settings.endpoint_default_silence_ms
 
@@ -202,9 +208,13 @@ class EndpointHandler:
         return released
 
     async def _p_complete(self) -> float:
-        if not self._settings.turn_model_enabled:
-            return 0.0
         slot = self._session.expected_slot
+        ruled = answer_complete(self._text, slot, digits=self._session.expected_digits)
+        if ruled in {SURE, NOT_YET} or not self._settings.turn_model_enabled:
+            return ruled
+        return max(ruled, min(await self._model_score(slot), 0.99))
+
+    async def _model_score(self, slot: str) -> float:
         if self._scored is not None and self._scored[:2] == (self._text, slot):
             return self._scored[2]
         started = time.perf_counter()
