@@ -389,6 +389,20 @@ async def test_a_wrong_callback_number_is_put_right(db: Path) -> None:
     assert row["phone"] == "2585550127"
 
 
+async def test_a_number_the_caller_refused_is_never_used(db: Path) -> None:
+    call = TextCall(db)
+    wrong = "two or nine five five five zero one seven four"
+    await call.run("i want to talk to a person", wrong)
+    assert "249-555-0174. Is that right?" in call.last
+    await call.say("no")
+    assert "area code" in await call.say(wrong)
+    await call.run("two one nine", "five five five", "zero one seven four")
+    assert "219-555-0174. Is that right?" in call.last
+    await call.say("yes")
+    (row,) = list_handoffs(db)
+    assert row["phone"] == "2195550174"
+
+
 async def test_an_unclear_answer_about_the_number_does_not_go_on_forever(db: Path) -> None:
     call = TextCall(db)
     await call.run("i want to talk to a person", ADA[1], "um", "uh", "hmm")

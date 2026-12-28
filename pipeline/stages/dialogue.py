@@ -94,6 +94,7 @@ class DialogueHandler:
         "_phone_asked",
         "_phone_digits",
         "_phone_guesses",
+        "_phone_rejected",
         "_question",
         "_said",
         "_session",
@@ -141,6 +142,7 @@ class DialogueHandler:
         self._phone_digits = ""
         self._phone_guesses: tuple[str, ...] = ()
         self._phone_asked: set[str] = set()
+        self._phone_rejected: set[str] = set()
         self._question = ""
         self._said: dict[str, JsonValue] = {}
         self._handoff_reason = ""
@@ -244,6 +246,12 @@ class DialogueHandler:
             return replace(ctx, event="asr_collapse")
         if not heard:
             return replace(ctx, event="not_heard")
+        if (
+            state.last_action == "handoff"
+            and "phone" in state.slots
+            and read_answer(spoken) == "no"
+        ):
+            self._phone_rejected.add(state.slots["phone"].value)
         self._join_phone(ctx, str(payload.get("phone_partial") or ""))
         self._resolve_choice(ctx, state)
         if state.intent == "book" and intent == "reschedule" and _is_editing(state, spoken):
@@ -313,6 +321,10 @@ class DialogueHandler:
                 # Too many digits: the caller started again.
                 self._phone_digits = partial
                 ctx.phone_progress = True
+        if ctx.nlu_slots.get("phone") in self._phone_rejected:
+            # Heard the same wrong number again. Shorter pieces may come through.
+            del ctx.nlu_slots["phone"]
+            partial, self._phone_digits = "?", ""
         ctx.phone_digits = len(self._phone_digits)
         ctx.phone_heard = len(partial)
 

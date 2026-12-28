@@ -148,7 +148,8 @@ def guard_asked_twice(state: DialogueState, ctx: StepContext) -> bool:
 
 def guard_number_settled(state: DialogueState, ctx: StepContext) -> bool:
     """Asked often enough. A number nobody confirmed still beats no number."""
-    return guard_has_phone(state, ctx) and guard_asked_twice(state, ctx)
+    fresh = "phone" in ctx.nlu_slots
+    return "phone" in state.slots and not fresh and guard_asked_twice(state, ctx)
 
 
 def open_question(state: DialogueState) -> str:
