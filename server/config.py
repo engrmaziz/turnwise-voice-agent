@@ -67,10 +67,8 @@ class Settings(BaseSettings):
     bench_results_dir: str = "docs/results/bench"
     bench_markdown_path: str = "docs/benchmarks.md"
     bench_adr_path: str = "docs/adr/ADR-004-hardware-tier.md"
-    bench_sherpa_model_dir: str = ""
     bench_whisper_model: str = ""
     bench_llm_command: str = ""
-    bench_tts_command: str = ""
     ws_allowed_sample_rates: str = "8000,16000,48000"
     vad_window_samples: int = 512
     vad_speech_threshold: float = 0.5
@@ -209,11 +207,8 @@ class Settings(BaseSettings):
     eval_scenario_dir: str = "evals/scenarios"
     eval_time_scale: float = 0.0
     eval_realtime_n: int = 30
-    eval_smoke_n: int = 30
     eval_matrix_n: int = 900
-    eval_soft_judge: bool = False
     eval_text_inject: bool = False
-    llm_health_timeout_ms: int = 2000
     asr_collapse_turns: int = 3
     asr_collapse_conf: float = 0.3
     audio_retain: bool = False
@@ -300,9 +295,7 @@ class Settings(BaseSettings):
         "emotion_timeout_ms",
         "frustration_turns",
         "eval_realtime_n",
-        "eval_smoke_n",
         "eval_matrix_n",
-        "llm_health_timeout_ms",
         "asr_collapse_turns",
         "load_n_max",
         "llm_max_batch",

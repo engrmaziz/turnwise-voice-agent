@@ -41,10 +41,8 @@ Generated from `server/config.py` by `python -m scripts.config_doc`.
 | `TURNWISE_BENCH_RESULTS_DIR` | `docs/results/bench` |  |
 | `TURNWISE_BENCH_MARKDOWN_PATH` | `docs/benchmarks.md` |  |
 | `TURNWISE_BENCH_ADR_PATH` | `docs/adr/ADR-004-hardware-tier.md` |  |
-| `TURNWISE_BENCH_SHERPA_MODEL_DIR` | empty |  |
 | `TURNWISE_BENCH_WHISPER_MODEL` | empty |  |
 | `TURNWISE_BENCH_LLM_COMMAND` | empty |  |
-| `TURNWISE_BENCH_TTS_COMMAND` | empty |  |
 | `TURNWISE_WS_ALLOWED_SAMPLE_RATES` | `8000,16000,48000` |  |
 | `TURNWISE_VAD_WINDOW_SAMPLES` | `512` |  |
 | `TURNWISE_VAD_SPEECH_THRESHOLD` | `0.5` |  |
@@ -157,11 +155,8 @@ Generated from `server/config.py` by `python -m scripts.config_doc`.
 | `TURNWISE_EVAL_SCENARIO_DIR` | `evals/scenarios` |  |
 | `TURNWISE_EVAL_TIME_SCALE` | `0.0` |  |
 | `TURNWISE_EVAL_REALTIME_N` | `30` |  |
-| `TURNWISE_EVAL_SMOKE_N` | `30` |  |
 | `TURNWISE_EVAL_MATRIX_N` | `900` |  |
-| `TURNWISE_EVAL_SOFT_JUDGE` | `false` |  |
 | `TURNWISE_EVAL_TEXT_INJECT` | `false` |  |
-| `TURNWISE_LLM_HEALTH_TIMEOUT_MS` | `2000` |  |
 | `TURNWISE_ASR_COLLAPSE_TURNS` | `3` |  |
 | `TURNWISE_ASR_COLLAPSE_CONF` | `0.3` |  |
 | `TURNWISE_AUDIO_RETAIN` | `false` |  |

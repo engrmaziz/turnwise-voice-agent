@@ -287,6 +287,7 @@ def _load_llm(settings: Settings, metrics: StageMetrics) -> LlmClient:
         )
     client.queue_wait_observe = metrics.llm_queue_wait.observe
     client.on_timeout = metrics.llm_timeouts.inc
+    client.seconds_observe = metrics.llm_seconds.observe
     return client
 
 

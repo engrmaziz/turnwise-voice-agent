@@ -80,11 +80,8 @@ def test_default_backchannel_list_excludes_yes(monkeypatch: pytest.MonkeyPatch) 
         == 1.0
     )
     assert settings.eval_text_inject is False
-    assert settings.eval_soft_judge is False
     assert settings.eval_time_scale == 0.0
     assert settings.eval_matrix_n == 900
-    assert settings.eval_smoke_n == 30
-    assert settings.llm_health_timeout_ms == 2000
     assert settings.asr_collapse_turns == 3
     assert settings.asr_collapse_conf == 0.3
     assert settings.audio_retain is False

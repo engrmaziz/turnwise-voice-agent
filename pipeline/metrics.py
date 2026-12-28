@@ -73,7 +73,6 @@ class StageMetrics:
     playback_unmap: Counter
     playback_ack_ahead: Counter
     cancel_latency: Histogram
-    response_gap: Histogram
     early_cutoff: Counter
     false_barge_in: Counter
     missed_barge_in: Counter
@@ -340,12 +339,6 @@ def build_stage_metrics(registry: CollectorRegistry) -> StageMetrics:
             buckets=(0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0),
             registry=registry,
         ),
-        response_gap=Histogram(
-            "turnwise_response_gap_seconds",
-            "TURN_END to first server outbound PCM write. Not TTFA.",
-            buckets=_TTFA_BUCKETS,
-            registry=registry,
-        ),
         early_cutoff=Counter(
             "turnwise_early_cutoff",
             "TURN_END labeled as firing before the scenario's last token.",
@@ -559,11 +552,6 @@ def build_stage_metrics(registry: CollectorRegistry) -> StageMetrics:
             registry=registry,
         ),
     )
-
-
-def observe_response_gap(metrics: StageMetrics, turn_end_ts: float, first_audio_ts: float) -> None:
-    """Record first outbound write minus TURN_END. Both clocks are monotonic."""
-    metrics.response_gap.observe(max(0.0, first_audio_ts - turn_end_ts))
 
 
 def observe_ttfa(

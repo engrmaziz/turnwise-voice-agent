@@ -19,6 +19,8 @@ from server.config import Settings
 _LOG = structlog.get_logger("pipeline.stages.endpoint")
 
 Forward = Callable[[Event], Awaitable[None]]
+# Speech this soon after a turn ended belongs to that turn.
+_CUTOFF_MS = 1000
 _DIGIT_SLOTS = frozenset({"phone", "dob"})
 
 
@@ -64,6 +66,7 @@ class EndpointHandler:
 
     __slots__ = (
         "_closed",
+        "_ended_frame",
         "_forward",
         "_last_speech_frame",
         "_metrics",
@@ -90,6 +93,7 @@ class EndpointHandler:
         self._scorer = scorer
         self._forward = forward
         self._closed = False
+        self._ended_frame = 0
         self._text = ""
         self._last_speech_frame: int | None = None
         self._scored: tuple[str, str, float] | None = None
@@ -112,6 +116,7 @@ class EndpointHandler:
         if event.kind is not EventKind.AUDIO or event.frame_index is None:
             return
         if self._is_speech(event):
+            self._note_cutoff(event.frame_index)
             self._last_speech_frame = event.frame_index
             self.note_speech()
             return
@@ -133,6 +138,12 @@ class EndpointHandler:
     def note_text(self, text: str) -> None:
         self._text = text
         self._session.stable_prefix = text
+
+    def _note_cutoff(self, frame_index: int) -> None:
+        """More words right after we took the turn: the caller was not finished."""
+        since_ms = (frame_index - self._ended_frame) * self._settings.ws_frame_ms
+        if self._closed and since_ms <= _CUTOFF_MS and not self._session.speaking_task_count:
+            self._metrics.early_cutoff.inc()
 
     def note_speech(self) -> None:
         if self._closed:
@@ -166,6 +177,7 @@ class EndpointHandler:
         if not end:
             return None
         self._closed = True
+        self._ended_frame = frame_index or 0
         self.turn_ends += 1
         self._session.next_turn()
         turn_end = self._session.create_event(

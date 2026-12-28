@@ -6,11 +6,10 @@ import logging
 
 from evals.turn.latency import TARGET_MS, measure_cancel_latency_ms
 from pipeline.event import EventKind
-from pipeline.metrics import observe_response_gap
 from pipeline.stages.barge import BargeHandler
 from server.playback import PlaybackCursor
 from tests.conftest import Harness
-from tests.support import counter_value, histogram_count
+from tests.support import counter_value
 
 _LOG = logging.getLogger("turnwise.tests.cancel")
 
@@ -100,10 +99,3 @@ async def test_ignored_burst_increments_missed_only_when_labeled(harness: Harnes
     speaking.cancel()
     with contextlib.suppress(asyncio.CancelledError):
         await speaking
-
-
-def test_response_gap_and_early_cutoff_collectors_exist(harness: Harness) -> None:
-    observe_response_gap(harness.metrics, 1.0, 1.25)
-    harness.metrics.early_cutoff.inc()
-    assert histogram_count(harness.metrics.response_gap) == 1.0
-    assert counter_value(harness.metrics.early_cutoff) == 1.0

@@ -11,7 +11,7 @@ from models.llm_client import LlmClient
 async def test_unavailable_llm_still_writes_one_row(tmp_path: Path) -> None:
     scenario = load_scenario(Path("evals/scenarios/smoke/book_avery.yaml"))
     settings = default_eval_settings()
-    llm = LlmClient.unavailable(timeout_ms=settings.llm_health_timeout_ms)
+    llm = LlmClient.unavailable(timeout_ms=settings.llm_timeout_ms)
     assert llm.available is False
     db = tmp_path / "clinic.sqlite"
     trace = await run_scripted(scenario, db=db, settings=settings)

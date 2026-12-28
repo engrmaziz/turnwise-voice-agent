@@ -8,6 +8,7 @@ from pipeline.event import Event, EventKind
 from pipeline.stages.endpoint import EndpointHandler, should_end_turn
 from server.config import Settings
 from tests.conftest import Harness
+from tests.support import counter_value
 
 
 def test_non_digit_hard_ceiling_does_not_cut_a_phone_slot() -> None:
@@ -155,7 +156,6 @@ async def test_timeout_zeroes_p_complete_and_silence_still_ends(harness: Harness
     handler.note_text("book tuesday")
     ended = await handler.evaluate_silence(800.0)
     assert ended is not None
-    from tests.support import counter_value
 
     assert counter_value(harness.metrics.turn_model_timeouts) == 1.0
 
@@ -199,3 +199,16 @@ async def test_speech_without_words_still_releases_the_line(harness: Harness) ->
         await handler(_heard(harness, frame, speech=False))
     assert [event.payload["reason"] for event in seen] == ["no_text"]
     assert harness.session.turn_id == 0
+
+
+@pytest.mark.parametrize(("pause", "cut_offs"), [(20, 1.0), (200, 0.0)])
+async def test_words_right_after_a_turn_ended_count_as_cutting_in(
+    harness: Harness, pause: int, cut_offs: float
+) -> None:
+    handler = _handler(harness, [])
+    await handler(_heard(harness, 100, speech=True))
+    handler.note_text("book tuesday")
+    for frame in range(101, 141):
+        await handler(_heard(harness, frame, speech=False))
+    await handler(_heard(harness, 140 + pause, speech=True))
+    assert counter_value(harness.metrics.early_cutoff) == cut_offs

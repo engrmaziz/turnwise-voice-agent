@@ -69,6 +69,7 @@ class LlmClient:
     max_batch: int = 1
     queue_wait_observe: QueueWait | None = None
     on_timeout: Callable[[], object] | None = None
+    seconds_observe: Callable[[float], None] | None = None
     _hold: bool = False
     _queue: asyncio.PriorityQueue[_Job] | None = field(default=None, repr=False)
     _seq: int = 0
@@ -173,6 +174,8 @@ class LlmClient:
         except (OllamaError, OSError) as exc:
             _LOG.warning("llm_backend_failed", error=type(exc).__name__)
             raise LlmBackendError(str(exc)) from exc
+        if self.seconds_observe is not None:
+            self.seconds_observe(time.perf_counter() - queued)
         return parse_grammar(raw, schema)
 
     def hold_dispatch(self) -> None:

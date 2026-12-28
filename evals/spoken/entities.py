@@ -96,7 +96,7 @@ def with_room(pcm: bytes, snr_db: float | None, seed: int) -> bytes:
 
 
 def measure(
-    speakers: int, snr_db: float | None, settings: Settings, voice: Path
+    speakers: int, snr_db: float | None, settings: Settings, voice: Path, *, first: int = 0
 ) -> dict[str, object]:
     zone = ZoneInfo(settings.clinic_timezone)
     roster = load_roster(Path(settings.doctor_roster_path))
@@ -112,7 +112,7 @@ def measure(
     right: Counter[str] = Counter()
     total: Counter[str] = Counter()
     misses: list[dict[str, str]] = []
-    for index in range(speakers):
+    for index in range(first, first + speakers):
         plan = make_plan("book", index, datetime.now(zone).date(), roster)
         speaker = (index * 37 + 11) % SPEAKERS
         for phrase in phrases(plan):
@@ -149,13 +149,16 @@ def measure(
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--speakers", type=int, default=40)
+    parser.add_argument("--first", type=int, default=0, help="index of the first speaker")
     parser.add_argument("--snr-db", type=float, action="append", default=None)
     parser.add_argument("--voice", type=Path, default=VOICE)
     parser.add_argument("--out", type=Path, default=None)
     args = parser.parse_args(argv)
     settings = Settings(log_level="WARNING")
     levels: list[float | None] = [None, *(args.snr_db or [])]
-    reports = [measure(args.speakers, level, settings, args.voice) for level in levels]
+    reports = [
+        measure(args.speakers, level, settings, args.voice, first=args.first) for level in levels
+    ]
     for report in reports:
         print(json.dumps({"snr_db": report["snr_db"], "exact": report["exact"]}))
     if args.out is not None:
