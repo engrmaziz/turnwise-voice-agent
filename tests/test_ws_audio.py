@@ -23,7 +23,9 @@ def test_fifty_tone_frames_and_play_ack(settings: Settings) -> None:
     roomy = settings.model_copy(update={"stage_queue_maxsize": 64, "stage_put_timeout_s": 2.0})
     app = create_app(roomy)
     with TestClient(app) as client, client.websocket_connect(roomy.ws_path) as ws:
-        ws.send_bytes(hello_bytes())
+        # With echo cancellation the tone would interrupt the greeting, and a frame
+        # in flight at that moment is dropped on purpose.
+        ws.send_bytes(hello_bytes(aec=False))
         ws.send_bytes(encode_ack(4))
         for index in range(50):
             ws.send_bytes(pcm_message(index, roomy))
