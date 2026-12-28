@@ -43,6 +43,7 @@ class Session:
         "_audio_quality",
         "_barge_in_enabled",
         "_barged_this_turn",
+        "_expected_digits",
         "_expected_slot",
         "_expected_vocab_id",
         "_fusion_score",
@@ -99,6 +100,7 @@ class Session:
             self._now = now
         self._expected_vocab_id = "greet"
         self._expected_slot = "none"
+        self._expected_digits = 10
         self._played_text = ""
         self._stable_prefix = ""
         self._turn_end_ts: float | None = None
@@ -197,6 +199,17 @@ class Session:
         self._expected_slot = value.strip()
 
     @property
+    def expected_digits(self) -> int:
+        """How many digits the open question asks for: a whole number, or one part."""
+        return self._expected_digits
+
+    @expected_digits.setter
+    def expected_digits(self, value: int) -> None:
+        if value < 1:
+            raise ValueError("expected_digits must be >= 1")
+        self._expected_digits = value
+
+    @property
     def played_text(self) -> str:
         return self._played_text
 
@@ -227,10 +240,12 @@ class Session:
         """Mark where the caller's current utterance starts in the frame store."""
         self._utterance_start = frame_index
 
-    def utterance_pcm(self) -> bytes:
-        """PCM since the last speech start, pre-roll included."""
+    def utterance_pcm(self, before: int | None = None) -> bytes:
+        """PCM since the last speech start, pre-roll included, up to frame ``before``."""
         return b"".join(
-            self._pcm[index] for index in sorted(self._pcm) if index >= self._utterance_start
+            self._pcm[index]
+            for index in sorted(self._pcm)
+            if index >= self._utterance_start and (before is None or index < before)
         )
 
     def restore_pcm(self, frames: dict[int, bytes]) -> None:

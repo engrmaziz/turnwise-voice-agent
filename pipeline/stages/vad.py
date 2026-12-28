@@ -97,9 +97,12 @@ class VadHandler:
             return
         if event.kind is not EventKind.AUDIO or event.frame_index is None:
             return
-        self._sync_generation()
+        interrupted = self._sync_generation()
         pcm = self._session.get_pcm(event.frame_index)
         if pcm is None:
+            return
+        if interrupted:
+            await self._resume_utterance(event, pcm)
             return
         if self._agent_has_the_floor():
             # No echo cancellation: the microphone hears our own voice.
@@ -166,16 +169,31 @@ class VadHandler:
             )
         )
 
-    def _sync_generation(self) -> None:
+    def _sync_generation(self) -> bool:
+        """Follow a barge-in. True when the caller was already speaking.
+
+        The words that interrupted the agent belong to the caller's new turn. A
+        fresh detector would need 200 ms to notice speech again and lose them.
+        """
         if self._session.generation == self._generation:
-            return
+            return False
         self._generation = self._session.generation
+        if self._tracker.mode is VadMode.IN_SPEECH:
+            return True
         self._state = self._engine.new_state()
         self._tracker = VadTracker()
         self._pending.clear()
         self._timeouts = 0
         self._fallback_streak = 0
         self._last_prob = 0.0
+        return False
+
+    async def _resume_utterance(self, event: Event, pcm: bytes) -> None:
+        """Hand the whole utterance, from its first sound, to the new generation."""
+        index = event.frame_index if event.frame_index is not None else 0
+        self._session.put_pcm(index, self._session.utterance_pcm(before=index) + pcm)
+        self._session.begin_utterance(index)
+        await self._emit(_tagged(event, speech=True, start=True))
 
     async def _probability(self, pcm: bytes) -> float:
         if self._use_energy():

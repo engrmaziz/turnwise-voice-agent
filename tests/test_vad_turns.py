@@ -124,3 +124,23 @@ async def test_real_silero_tells_speech_from_silence(harness: Harness) -> None:
     pool.close()
     assert speech > 0.6
     assert quiet < 0.1
+
+
+async def test_the_words_that_interrupt_are_kept(harness: Harness) -> None:
+    """After a barge-in the caller's turn starts at their first sound, not at the cut."""
+    mic = Mic(harness)
+    voice = [tone_pcm(index) for index in range(40)]
+    for pcm in voice[:25]:
+        await mic.feed(pcm)
+    saved = harness.session.snapshot_pcm()
+    harness.session.barge_in()
+    harness.session.restore_pcm(saved)
+    mic.seen.clear()
+    await mic.feed(voice[25])
+    (resumed,) = mic.seen
+    assert resumed.payload["speech_start"] == 1
+    assert resumed.frame_index is not None
+    assert harness.session.get_pcm(resumed.frame_index) == b"".join(voice[:26])
+    await mic.feed(voice[26])
+    assert mic.seen[-1].payload["speech_start"] == 0
+    assert harness.session.utterance_pcm() == b"".join(voice[:27])
