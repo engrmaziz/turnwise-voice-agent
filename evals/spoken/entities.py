@@ -25,7 +25,7 @@ from evals.spoken.caller import Plan, make_plan, phone_words
 from evals.spoken.run import SPEAKERS, VOICE
 from models.asr_zipformer import ZipformerUtterance, load_zipformer_recognizer
 from nlp.grounding import ground
-from nlp.hotwords import hotwords_for, load_roster
+from nlp.hotwords import hotwords_for, load_heard_as, load_roster
 from nlp.intent_rules import rule_intent
 from nlp.urgent import keyword_list, urgency
 from nlp.yes_no import read_answer
@@ -76,6 +76,7 @@ def understood(phrase: Phrase, heard: str, settings: Settings, roster: tuple[str
         zone=zone,
         roster=roster,
         settings=settings,
+        heard_as=load_heard_as(Path(settings.doctor_roster_path)),
     ).values
     value = values.get(phrase.slot, "")
     if phrase.slot == "patient_name" and value and same_name(value, phrase.want):

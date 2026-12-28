@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 
 from server.config import Settings
@@ -167,12 +168,24 @@ def phonetic_score(heard: str, candidate: str) -> float:
     return best
 
 
-def resolve_entity(heard: str, candidates: list[str], settings: Settings) -> ResolveResult:
-    """Return one id, or none plus up to three candidates on a low score or tie."""
+def resolve_entity(
+    heard: str,
+    candidates: list[str],
+    settings: Settings,
+    heard_as: Mapping[str, tuple[str, ...]] | None = None,
+) -> ResolveResult:
+    """Return one id, or none plus up to three candidates on a low score or tie.
+
+    ``heard_as`` lists other spellings of a candidate, seen in recognizer output.
+    """
+    forms = heard_as or {}
     if not heard.strip() or not candidates:
         return ResolveResult(entity_id=None, candidates=(), top_score=0.0, runner_up=0.0)
     ranked = sorted(
-        ((phonetic_score(heard, item), item) for item in candidates),
+        (
+            (max(phonetic_score(heard, form) for form in (item, *forms.get(item, ()))), item)
+            for item in candidates
+        ),
         key=lambda pair: pair[0],
         reverse=True,
     )

@@ -8,6 +8,7 @@ is left out, so the dialogue asks again instead of storing what the ASR wrote.
 from __future__ import annotations
 
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import datetime
 from zoneinfo import ZoneInfo
@@ -108,10 +109,28 @@ _RELATIVE_CLOCK = re.compile(
 )
 
 _MY_NUMBER = re.compile(r"\b(?:phone|number|digits) (?:is|was|should be)\b")
-# "poor thirty in the afternoon", "for o'clock", "to p.m.": an hour, misheard.
-_HOUR_HOMOPHONES = {"poor": "four", "for": "four", "fore": "four", "to": "two", "too": "two"}
+# "poor thirty in the afternoon", "free in the afternoon": an hour, misheard. Read
+# only when a time was asked for, and always read back.
+_HOUR_HOMOPHONES = {
+    word: hour
+    for hour, words in {
+        "one": "when won want",
+        "two": "to too",
+        "three": "free freeze breeze breathe read tree",
+        "four": "for fore poor pour or door",
+        "eight": "ate",
+        "nine": "mine man men magne nigh",
+        "ten": "pen tend then can",
+    }.items()
+    for word in words.split()
+}
+# "I'm free in the afternoon" is not three o'clock, so most count only as the first
+# word. These are never anything else before "thirty" or "p.m.".
+_PLAIN_HOURS = r"poor|pour|fore|for|to|too"
 _HOUR_HOMOPHONE = re.compile(
-    r"\b(poor|for|fore|to|too)(?=\s+(?:thirty|fifteen|o'clock|am|pm|in the (?:morning|afternoon)))"
+    rf"(^(?:(?:um|uh|at|around|about|maybe)\s+)*|\b(?=(?:{_PLAIN_HOURS})\b))"
+    rf"({'|'.join(_HOUR_HOMOPHONES)})(?:\s+(?:it|is))?"
+    r"(?=\s+(?:thirty|fifteen|o'clock|am|pm|in the (?:morning|afternoon)))"
 )
 
 _MARKERS = re.compile(
@@ -172,6 +191,7 @@ def ground(
     zone: ZoneInfo,
     roster: tuple[str, ...],
     settings: Settings,
+    heard_as: Mapping[str, tuple[str, ...]] | None = None,
 ) -> Grounded:
     """Parse every typed slot the caller may have said in this turn."""
     text = fold_spoken(spoken)
@@ -212,6 +232,7 @@ def ground(
         expected=expected_slot == "doctor",
         roster=roster,
         settings=settings,
+        heard_as=heard_as,
     )
     if doctor:
         values["doctor"] = doctor
@@ -377,7 +398,7 @@ def _clock_in(text: str, *, expected: bool, opens: int) -> str:
 
 
 def _hour_word(match: re.Match[str]) -> str:
-    return _HOUR_HOMOPHONES[match.group(1)]
+    return match.group(1) + _HOUR_HOMOPHONES[match.group(2)]
 
 
 def _is_date_number(text: str, match: re.Match[str]) -> bool:
@@ -421,6 +442,7 @@ def parse_doctor(
     expected: bool,
     roster: tuple[str, ...],
     settings: Settings,
+    heard_as: Mapping[str, tuple[str, ...]] | None = None,
 ) -> tuple[str, tuple[str, ...]]:
     """Roster id, or the near misses worth offering back to the caller."""
     heard: list[str] = []
@@ -438,7 +460,7 @@ def parse_doctor(
         return (
             (ANY_DOCTOR, ()) if re.search(r"\bany doctor\b|\bfirst available\b", text) else ("", ())
         )
-    results = [resolve_entity(item, list(roster), settings) for item in heard]
+    results = [resolve_entity(item, list(roster), settings, heard_as) for item in heard]
     best = max(results, key=lambda item: (item.entity_id is not None, item.top_score))
     if best.entity_id is not None:
         return best.entity_id, ()

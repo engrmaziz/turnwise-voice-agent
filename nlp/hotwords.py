@@ -66,14 +66,28 @@ _HOURS = (
 
 
 def load_roster(path: Path) -> tuple[str, ...]:
-    """Read invented doctor names. Empty lines are ignored."""
+    """Read invented doctor names, one a line. Empty lines are ignored.
+
+    After ``=`` a line may list what the recognizer writes for that name.
+    """
     if not path.is_file():
         raise FileNotFoundError(str(path))
     lines = path.read_text(encoding="utf-8").splitlines()
-    names = tuple(line.strip() for line in lines if line.strip())
+    names = tuple(line.split("=")[0].strip() for line in lines if line.strip())
     if not names:
         raise ValueError(f"doctor roster is empty: {path}")
     return names
+
+
+def load_heard_as(path: Path) -> dict[str, tuple[str, ...]]:
+    """What the recognizer writes for each name it does not spell well."""
+    forms: dict[str, tuple[str, ...]] = {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        name, _, heard = line.partition("=")
+        listed = tuple(item.strip().lower() for item in heard.split(",") if item.strip())
+        if listed:
+            forms[name.strip()] = listed
+    return forms
 
 
 def hotwords_for(

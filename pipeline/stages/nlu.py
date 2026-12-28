@@ -13,7 +13,7 @@ from opentelemetry.trace import get_current_span
 from models.nlu_pool import NluHypothesis, NluScorer, NluUnavailableError
 from nlp.disfluency import SlotSpan, apply_repairs
 from nlp.grounding import ground
-from nlp.hotwords import load_roster
+from nlp.hotwords import load_heard_as, load_roster
 from nlp.intent_rules import rule_intent
 from nlp.nlu_features import tokenize
 from pipeline.event import Event, EventKind, JsonValue
@@ -36,6 +36,7 @@ class NluHandler:
 
     __slots__ = (
         "_forward",
+        "_heard_as",
         "_metrics",
         "_roster",
         "_scorer",
@@ -61,8 +62,10 @@ class NluHandler:
         self._forward = forward
         if roster is not None:
             self._roster = roster
+            self._heard_as: dict[str, tuple[str, ...]] = {}
         else:
             self._roster = load_roster(Path(settings.doctor_roster_path))
+            self._heard_as = load_heard_as(Path(settings.doctor_roster_path))
         self.emitted = 0
 
     def set_forward(self, forward: Forward) -> None:
@@ -117,6 +120,7 @@ class NluHandler:
             zone=self._session.timezone,
             roster=self._roster,
             settings=self._settings,
+            heard_as=self._heard_as,
         )
         if grounded.doctor_candidates:
             self._metrics.disambiguation.inc()

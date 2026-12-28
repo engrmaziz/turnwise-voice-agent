@@ -6,8 +6,8 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from nlp.grounding import Grounded, ground
-from nlp.hotwords import load_roster
+from nlp.grounding import Grounded, ground, parse_doctor
+from nlp.hotwords import load_heard_as, load_roster
 from nlp.intent_rules import rule_intent
 from server.config import Settings
 
@@ -75,6 +75,9 @@ def test_a_short_phone_number_is_kept_apart() -> None:
     [
         ("TWO THIRTY", "14:30"),
         ("POOR THIRTY IN THE AFTERNOON", "16:30"),
+        ("FREE IN THE AFTERNOON", "15:00"),
+        ("THEN THIRTY IN THE MORNING", "10:30"),
+        ("um or in the afternoon", "16:00"),
         ("TEN A M", "10:00"),
         ("nine", "09:00"),
         ("at twelve", "12:00"),
@@ -199,3 +202,22 @@ def test_moving_a_visit_uses_the_new_day() -> None:
 )
 def test_request_phrases(spoken: str, expected: str) -> None:
     assert rule_intent(spoken) == expected
+
+
+def test_free_in_the_afternoon_is_not_three_oclock() -> None:
+    for spoken in ("I'm free in the afternoon", "any time then in the morning"):
+        assert "time" not in _ground(spoken, "time").values
+
+
+def test_a_doctor_is_found_by_what_the_recognizer_writes() -> None:
+    roster = Path("data/doctors.txt")
+    assert "Dr. Lila Nguyen" in load_roster(roster)
+    doctor, _ = parse_doctor(
+        "doctor lennuian",
+        tagged="",
+        expected=True,
+        roster=load_roster(roster),
+        settings=Settings(),
+        heard_as=load_heard_as(roster),
+    )
+    assert doctor == "Dr. Lila Nguyen"
