@@ -152,6 +152,8 @@ class Caller:
             return f"{plan.day.strftime('%B')} {_ORDINALS[plan.day.day - 1]}."
         if "what time" in text or "say a time" in text:
             return f"{plan.time_words.capitalize()}."
+        if "is that right" in text:
+            return "Yes." if say_phone(plan.phone) in agent else self._count("No.")
         if text.startswith("was that"):
             return "Yes." if re.sub(r"\D", "", text) == self._part else "No."
         if "area code" in text:

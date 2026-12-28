@@ -282,7 +282,7 @@ def _build_call(
         forward=chunker_stage.emit,
         notify=notify,
     )
-    dialogue_stage = stage("dialogue", dialogue)
+    dialogue_stage = stage("dialogue", dialogue, on_cleanup=dialogue.aclose)
     fusion_stage = stage(
         "fusion",
         FusionHandler(

@@ -146,6 +146,11 @@ def guard_asked_twice(state: DialogueState, ctx: StepContext) -> bool:
     return state.attempts.get("callback", 0) >= 3 and not ctx.phone_progress
 
 
+def guard_number_settled(state: DialogueState, ctx: StepContext) -> bool:
+    """Asked often enough. A number nobody confirmed still beats no number."""
+    return guard_has_phone(state, ctx) and guard_asked_twice(state, ctx)
+
+
 def open_question(state: DialogueState) -> str:
     """The one thing the agent needs next. Attempts are counted under this name."""
     if state.intent not in BOOKING_INTENTS and has_identity(state.slots):
@@ -188,5 +193,6 @@ GUARDS: dict[str, GuardFn] = {
     "retry_exhausted": guard_retry_exhausted,
     "lookup_exhausted": guard_lookup_exhausted,
     "has_phone": guard_has_phone,
+    "number_settled": guard_number_settled,
     "asked_twice": guard_asked_twice,
 }

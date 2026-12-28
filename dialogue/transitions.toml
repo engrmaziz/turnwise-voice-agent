@@ -574,6 +574,27 @@ next_state = "URGENT"
 
 [[row]]
 state = "HANDOFF"
+event = "yes"
+guard = "has_phone"
+action = "handoff_done"
+next_state = "HANDOFF"
+
+[[row]]
+state = "HANDOFF"
+event = "no"
+guard = "none"
+action = "handoff"
+next_state = "HANDOFF"
+
+[[row]]
+state = "HANDOFF"
+event = "nlu"
+guard = "number_settled"
+action = "handoff_done"
+next_state = "HANDOFF"
+
+[[row]]
+state = "HANDOFF"
 event = "nlu"
 guard = "has_phone"
 action = "handoff"

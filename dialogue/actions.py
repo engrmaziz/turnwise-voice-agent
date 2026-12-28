@@ -10,6 +10,7 @@ from dialogue.context import StepContext
 from dialogue.guards import open_question
 from dialogue.repair import bump_attempt, handoff_summary, template_for_attempts
 from dialogue.slots import REQUEST_SLOTS, DialogueState, pending_values, reopen
+from nlp.say import say_phone
 from tools.calendar import Visit
 
 _DONE_TEMPLATES = {"book": "booked", "reschedule": "moved", "cancel": "cancelled"}
@@ -61,9 +62,10 @@ def lookup(state: DialogueState, ctx: StepContext) -> DialogueState:
 def not_found(state: DialogueState, _ctx: StepContext) -> DialogueState:
     """Ask for both again. Saying which one was wrong would confirm the other."""
     kept = {key: item for key, item in state.slots.items() if key not in {"patient_name", "phone"}}
-    name = _value(state, "patient_name")
+    # Both are read out, so the caller hears which one was misheard.
+    tried = f"{_value(state, 'patient_name')} with the number {say_phone(_value(state, 'phone'))}"
     return _named(
-        bump_attempt(state, "lookup"), "not_found", "not_found", slots=kept, notice=f"name:{name}"
+        bump_attempt(state, "lookup"), "not_found", "not_found", slots=kept, notice=f"name:{tried}"
     )
 
 
@@ -123,16 +125,35 @@ def reoffer(state: DialogueState, ctx: StepContext) -> DialogueState:
 
 
 def handoff(state: DialogueState, ctx: StepContext) -> DialogueState:
-    """A person takes over. Without a phone number there is nobody to call back."""
+    """A person takes over. Get a number to call back, and read it to the caller.
+
+    A callback to a misheard number reaches a stranger, and nobody finds out.
+    """
     merged = absorb(state, ctx)
+    if state.state_id == "HANDOFF" and ctx.event == "no":
+        kept = {key: item for key, item in merged.slots.items() if key != "phone"}
+        merged = merged.model_copy(update={"slots": kept})
     known = "phone" in merged.slots
-    bumped = merged if known or ctx.phone_progress else bump_attempt(merged, "callback")
+    # Tries count the answers that were no use, not the numbers that were given.
+    useful = ctx.phone_progress or "phone" in ctx.nlu_slots
+    bumped = merged if useful else bump_attempt(merged, "callback")
     return _named(
         bumped,
         "handoff",
-        "handoff_summary" if known else "handoff_ask_phone",
+        "handoff_check_phone" if known else "handoff_ask_phone",
         played_text=handoff_summary(merged),
         notice=_why_handoff(state, ctx) or ("" if known else _heard_partly("phone", ctx)),
+    )
+
+
+def handoff_done(state: DialogueState, ctx: StepContext) -> DialogueState:
+    merged = absorb(state, ctx)
+    return _named(
+        merged,
+        "handoff_done",
+        "handoff_summary",
+        played_text=handoff_summary(merged),
+        notice="",
     )
 
 
@@ -302,6 +323,7 @@ ACTIONS: dict[str, ActionFn] = {
     "handoff": handoff,
     "handoff_asr": handoff_asr,
     "handoff_no_phone": handoff_no_phone,
+    "handoff_done": handoff_done,
     "urgent_message": urgent_message,
     "ask_emergency": ask_emergency,
     "resume": resume,

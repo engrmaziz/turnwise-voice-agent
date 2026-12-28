@@ -126,7 +126,8 @@ def _asked_slot(state: DialogueState) -> str:
 def expected_answer(state: DialogueState) -> tuple[str, str]:
     """Slot the next answer should fill, and the hotword list that helps hear it."""
     action = state.last_action
-    if action in {"ask_emergency", "offer_human"} or state.state_id == "CONFIRM":
+    checks_number = action == "handoff" and "phone" in state.slots
+    if action in {"ask_emergency", "offer_human"} or state.state_id == "CONFIRM" or checks_number:
         return "confirm", "confirm"
     if action == "reoffer":
         return "time", "time"
@@ -148,9 +149,14 @@ def expected_answer(state: DialogueState) -> tuple[str, str]:
 
 def ends_call(state: DialogueState) -> bool:
     """Hang up after this sentence has played."""
-    if state.last_action in {"handoff", "handoff_asr"}:
+    if state.last_action == "handoff_asr":
         return "phone" in state.slots
-    return state.last_action in {"say_goodbye", "hang_up_quiet", "handoff_no_phone"}
+    return state.last_action in {
+        "say_goodbye",
+        "hang_up_quiet",
+        "handoff_done",
+        "handoff_no_phone",
+    }
 
 
 def notice_text(state: DialogueState, catalog: TemplateCatalog, today: date) -> str:

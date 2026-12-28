@@ -31,7 +31,7 @@ text = "One moment."
 
 [not_found]
 id = "not_found"
-text = "I can't find an upcoming visit under {notice} with that number. Let's try again. What is your first and last name?"
+text = "I can't find an upcoming visit under {notice}. Let's try again. What is your first and last name?"
 
 [say_visits]
 id = "say_visits"
@@ -54,6 +54,10 @@ id = "reoffer"
 text = "{openings}"
 
 [handoff]
+id = "handoff_check_phone"
+text = "{notice} I'll have our front desk call you back at {phone}. Is that right?"
+
+[handoff_done]
 id = "handoff_summary"
 text = "{notice} I've asked our front desk to call you back at {phone}. Thank you for calling. Goodbye."
 

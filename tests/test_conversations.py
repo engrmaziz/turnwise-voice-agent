@@ -317,7 +317,8 @@ async def test_an_unknown_visit_is_retried_once_then_goes_to_a_person(db: Path) 
         "cancel my appointment", *ADA
     )
     assert "phone number" in await call.say(ADA[0])
-    assert "front desk" in await call.say(ADA[1])
+    assert "555-010-0123. Is that right?" in await call.say(ADA[1])
+    assert "asked our front desk" in await call.say("yes")
     assert call.ended
     (row,) = list_handoffs(db)
     assert row["phone"] == "5550100123"
@@ -364,10 +365,35 @@ async def test_a_person_needs_a_number_and_leaves_a_note(db: Path) -> None:
     call = TextCall(db)
     assert "What number" in await call.run("i want to talk to a person")
     assert not call.ended
-    assert "555-010-0123" in await call.say(ADA[1])
+    assert "555-010-0123. Is that right?" in await call.say(ADA[1])
+    (row,) = list_handoffs(db)
+    assert row["reason"] == "asked for a person, number not confirmed"
+    await call.say("that's right")
     assert call.ended
     (row,) = list_handoffs(db)
     assert (row["phone"], row["reason"]) == ("5550100123", "asked for a person")
+
+
+async def test_a_wrong_callback_number_is_put_right(db: Path) -> None:
+    call = TextCall(db)
+    await call.run("i want to talk to a person", ADA[1])
+    assert "What number" in await call.say("no")
+    said = await call.say("two one nine five five five zero one seven four")
+    assert "219-555-0174. Is that right?" in said
+    assert "258-555-0127" in await call.say(
+        "no it's two five eight five five five zero one two seven"
+    )
+    await call.say("yes")
+    assert call.ended
+    (row,) = list_handoffs(db)
+    assert row["phone"] == "2585550127"
+
+
+async def test_an_unclear_answer_about_the_number_does_not_go_on_forever(db: Path) -> None:
+    call = TextCall(db)
+    await call.run("i want to talk to a person", ADA[1], "um", "uh", "hmm")
+    assert "asked our front desk to call you back at 555-010-0123" in call.last
+    assert call.ended
 
 
 async def test_no_number_after_three_tries_ends_with_an_honest_line(db: Path) -> None:

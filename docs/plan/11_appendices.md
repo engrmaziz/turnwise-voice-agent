@@ -219,6 +219,9 @@ Generated from `dialogue/transitions.toml` by `python -m dialogue.diagram`. For 
 | `CLOSE` | `nlu` | `none` | `ask_more` | `CLOSE` |
 | `URGENT` | `nlu` | `not_urgent` | `resume` | `COLLECT_INTENT` |
 | `URGENT` | `any` | `none` | `urgent_message` | `URGENT` |
+| `HANDOFF` | `yes` | `has_phone` | `handoff_done` | `HANDOFF` |
+| `HANDOFF` | `no` | `none` | `handoff` | `HANDOFF` |
+| `HANDOFF` | `nlu` | `number_settled` | `handoff_done` | `HANDOFF` |
 | `HANDOFF` | `nlu` | `has_phone` | `handoff` | `HANDOFF` |
 | `HANDOFF` | `nlu` | `asked_twice` | `handoff_no_phone` | `CLOSE` |
 | `HANDOFF` | `any` | `none` | `handoff` | `HANDOFF` |

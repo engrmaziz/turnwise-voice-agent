@@ -120,6 +120,9 @@ def classify_event(state: DialogueState, ctx: StepContext, settings: Settings) -
     spoken = ctx.spoken
     if spoken_has_urgent(spoken, keyword_list(settings)):
         return "urgent_keyword"
+    if state.state_id == "HANDOFF" and state.last_action == "handoff" and "phone" in state.slots:
+        # "Is that right?" A new number in the answer is a better answer than the no.
+        return (read_answer(spoken) if "phone" not in ctx.nlu_slots else "") or "nlu"
     if state.state_id in {"URGENT", "HANDOFF"}:
         return "nlu"
     if ctx.intent == "speak_to_human":

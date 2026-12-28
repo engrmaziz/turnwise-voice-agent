@@ -16,6 +16,7 @@ import contextlib
 import json
 import os
 import platform
+import re
 import socket
 import statistics
 import subprocess
@@ -33,7 +34,7 @@ from zoneinfo import ZoneInfo
 from evals.spoken.call import CallResult, PiperCaller, SpokenCall, Voice
 from evals.spoken.caller import GOALS, Caller, Goal, Plan, make_plan
 from nlp.hotwords import load_roster
-from nlp.say import say_date
+from nlp.say import say_date, say_phone
 from server.config import Settings
 from tools.calendar import (
     execute_book,
@@ -81,6 +82,7 @@ def judge(plan: Plan, result: CallResult, db: Path, zone: ZoneInfo, old: str) ->
     ).isoformat()
     booked = [row for row, _ in rows if row["status"] == "booked"]
     exact = [r for r in booked if r["start_iso"] == start]
+    called_back = re.findall(r"asked our front desk to call you back at ([\d-]+)", everyone)
     if plan.goal in {"book", "book_in_one"}:
         hits = [r for r in exact if r["doctor_id"] == plan.doctor]
         success, wrong = len(hits) == 1 and len(booked) == 1, len(booked) > len(hits)
@@ -108,11 +110,12 @@ def judge(plan: Plan, result: CallResult, db: Path, zone: ZoneInfo, old: str) ->
         speaker=0,
         snr_db=None,
         success=success,
-        wrong_write=wrong,
+        # A callback to somebody else's number is a wrong write too.
+        wrong_write=wrong or any(number != say_phone(plan.phone) for number in called_back),
         detail=detail,
         name_ok=all(same_name(name, plan.name) for name in names),
         corrections=result.corrections,
-        handed_off=bool(notes) and plan.goal != "person",
+        handed_off=bool(called_back) and plan.goal != "person",
         caller_turns=len(spoken),
         duration_s=round(result.duration_s, 1),
         response_ms=[round(value) for value in result.response_ms],

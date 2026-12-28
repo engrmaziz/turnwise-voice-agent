@@ -283,7 +283,8 @@ def record_handoff(
         conn.execute(
             "INSERT INTO handoffs(call_id, created_iso, reason, urgent, patient_name, phone, "
             "request) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(call_id) DO UPDATE SET "
-            "urgent = max(urgent, excluded.urgent), patient_name = excluded.patient_name, "
+            "reason = excluded.reason, urgent = max(urgent, excluded.urgent), "
+            "patient_name = excluded.patient_name, "
             "phone = excluded.phone, request = excluded.request",
             (call_id, created_iso, reason, int(urgent), patient_name, phone, request),
         )

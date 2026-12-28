@@ -65,6 +65,7 @@ _PHONE_PARTS = frozenset({3, 6})
 # Sentences that may be swapped for "would you like a person?".
 _INTERRUPTIBLE = frozenset({"ask_slot", "set_intent", "ask_intent", "repair", "say_again"})
 
+_UNCHECKED = ", number not confirmed"
 _HANDOFF_REASONS = {
     "speak_to_human": "asked for a person",
     "offer_human_yes": "asked for a person",
@@ -84,6 +85,7 @@ class DialogueHandler:
         "_forward",
         "_handoff_posted",
         "_handoff_reason",
+        "_handoff_waiting",
         "_llm",
         "_machine",
         "_metrics",
@@ -143,6 +145,7 @@ class DialogueHandler:
         self._said: dict[str, JsonValue] = {}
         self._handoff_reason = ""
         self._handoff_posted = False
+        self._handoff_waiting: dict[str, str | bool] | None = None
         self._tasks: set[asyncio.Task[None]] = set()
         self.emitted = 0
 
@@ -484,12 +487,13 @@ class DialogueHandler:
                 kind if urgent else _HANDOFF_REASONS.get(event, "could not finish the request")
             )
         phone = state.slots["phone"].value if "phone" in state.slots else ""
+        checked = state.last_action == "handoff_done" or urgent or not phone
         name = state.slots["patient_name"].value if "patient_name" in state.slots else ""
         created = datetime.now(self._machine.timezone).isoformat(timespec="seconds")
         fields = {
             "call_id": self._call_id,
             "created_iso": created,
-            "reason": self._handoff_reason,
+            "reason": self._handoff_reason + ("" if checked else _UNCHECKED),
             "patient_name": name,
             "phone": phone,
             "request": request_summary(state),
@@ -503,8 +507,20 @@ class DialogueHandler:
             _LOG.error("handoff_not_saved", session_id=self._session.session_id)
         if self._handoff_posted or not (phone or urgent) or not self._settings.handoff_webhook_url:
             return
+        self._handoff_waiting = {**fields, "urgent": urgent}
+        if checked or state.last_action == "handoff_asr":
+            await self.aclose()
+
+    async def aclose(self) -> None:
+        """Send the callback request, once. Also runs when the caller hangs up.
+
+        Somebody who leaves before "is that right" still gets called back.
+        """
+        body, self._handoff_waiting = self._handoff_waiting, None
+        if body is None or self._handoff_posted:
+            return
         self._handoff_posted = True
-        task = asyncio.create_task(self._post_handoff({**fields, "urgent": urgent}))
+        task = asyncio.create_task(self._post_handoff(body))
         self._tasks.add(task)
         task.add_done_callback(self._tasks.discard)
 
