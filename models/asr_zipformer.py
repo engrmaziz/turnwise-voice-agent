@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import tempfile
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -18,7 +19,6 @@ _LOG = structlog.get_logger("models.asr_zipformer")
 # The encoder works in 320 ms chunks plus right context. A shorter tail leaves the
 # last word in the buffer: "two thirty" came back as "TWO THIR" with 0.5 s.
 _TAIL_PAD_S = 0.8
-_SKIP_BPE_SYMBOLS = frozenset({"<blk>", "<sos/eos>", "<eps>"})
 
 
 class _SherpaStream(Protocol):
@@ -47,33 +47,8 @@ def pcm16_to_float32(pcm: bytes) -> NDArray[np.float32]:
     return np.frombuffer(pcm, dtype=np.int16).astype(np.float32) / 32768.0
 
 
-def write_bpe_vocab(tokens: Path, dest: Path) -> Path:
-    """Fallback vocab when ``bpe.model`` cannot be exported.
-
-    Length-as-score makes sherpa's greedy piece picker prefer longer BPE units
-    instead of the all-zero scores that collapsed every name to unigrams.
-    """
-    lines = tokens.read_text(encoding="utf-8").splitlines()
-    if not lines:
-        raise FileNotFoundError(f"zipformer tokens empty: {tokens}")
-    rows: list[str] = []
-    for line in lines:
-        parts = line.split()
-        if len(parts) < 2:
-            continue
-        symbol = parts[0]
-        if symbol in _SKIP_BPE_SYMBOLS:
-            continue
-        rows.append(f"{symbol}\t{float(len(symbol))}")
-    if not rows:
-        raise FileNotFoundError(f"zipformer tokens have no symbols: {tokens}")
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    dest.write_text("\n".join(rows) + "\n", encoding="utf-8")
-    return dest
-
-
-def export_bpe_vocab_from_model(model: Path, dest: Path) -> Path:
-    """Write sherpa's two-column vocab from the locked SentencePiece model."""
+def write_bpe_vocab(model: Path, dest: Path) -> None:
+    """Sherpa wants the word pieces as text. The locked model has them in binary."""
     import sentencepiece as spm
 
     processor = spm.SentencePieceProcessor()
@@ -82,23 +57,7 @@ def export_bpe_vocab_from_model(model: Path, dest: Path) -> Path:
         f"{processor.id_to_piece(index)}\t{processor.get_score(index)}"
         for index in range(processor.get_piece_size())
     ]
-    if not rows:
-        raise FileNotFoundError(f"bpe.model has no pieces: {model}")
-    dest.parent.mkdir(parents=True, exist_ok=True)
     dest.write_text("\n".join(rows) + "\n", encoding="utf-8")
-    return dest
-
-
-def ensure_bpe_vocab(*, tokens: Path, vocab: Path, model: Path | None = None) -> Path:
-    """Prefer SentencePiece scores; fall back to a length-scored tokens dump."""
-    if model is not None and model.is_file():
-        try:
-            return export_bpe_vocab_from_model(model, vocab)
-        except ImportError:
-            _LOG.warning("sentencepiece_missing", model=str(model))
-    if vocab.is_file():
-        return vocab
-    return write_bpe_vocab(tokens, vocab)
 
 
 def join_hotword_phrases(words: tuple[str, ...]) -> str:
@@ -120,31 +79,32 @@ def load_zipformer_recognizer(
     tokens: Path,
     sample_rate: int,
     hotword_score: float,
-    bpe_vocab: Path | None = None,
     bpe_model: Path | None = None,
 ) -> ZipformerRecognizer:
     import sherpa_onnx
 
-    vocab = bpe_vocab if bpe_vocab is not None else tokens.with_name("bpe.vocab")
     model = bpe_model if bpe_model is not None else tokens.with_name("bpe.model")
-    ensure_bpe_vocab(tokens=tokens, vocab=vocab, model=model)
-    loaded = sherpa_onnx.OnlineRecognizer.from_transducer(
-        tokens=str(tokens),
-        encoder=str(encoder),
-        decoder=str(decoder),
-        joiner=str(joiner),
-        num_threads=1,
-        sample_rate=int(sample_rate),
-        feature_dim=80,
-        decoding_method="modified_beam_search",
-        max_active_paths=4,
-        enable_endpoint_detection=False,
-        hotwords_score=hotword_score,
-        modeling_unit="bpe",
-        bpe_vocab=str(vocab),
-        model_type="zipformer2",
-        provider="cpu",
-    )
+    # Read once while loading. The weights folder is read-only in the container.
+    with tempfile.TemporaryDirectory(prefix="turnwise-") as scratch:
+        vocab = Path(scratch) / "bpe.vocab"
+        write_bpe_vocab(model, vocab)
+        loaded = sherpa_onnx.OnlineRecognizer.from_transducer(
+            tokens=str(tokens),
+            encoder=str(encoder),
+            decoder=str(decoder),
+            joiner=str(joiner),
+            num_threads=1,
+            sample_rate=int(sample_rate),
+            feature_dim=80,
+            decoding_method="modified_beam_search",
+            max_active_paths=4,
+            enable_endpoint_detection=False,
+            hotwords_score=hotword_score,
+            modeling_unit="bpe",
+            bpe_vocab=str(vocab),
+            model_type="zipformer2",
+            provider="cpu",
+        )
     return cast(ZipformerRecognizer, loaded)
 
 

@@ -235,7 +235,8 @@ class AsrPool:
         decoder = Path(settings.asr_zipformer_decoder_path)
         joiner = Path(settings.asr_zipformer_joiner_path)
         tokens = Path(settings.asr_zipformer_tokens_path)
-        for path in (encoder, decoder, joiner, tokens):
+        bpe_model = Path(settings.asr_zipformer_bpe_model_path)
+        for path in (encoder, decoder, joiner, tokens, bpe_model):
             if not path.is_file():
                 raise FileNotFoundError(f"zipformer weight missing: {path}")
         recognizer = load_zipformer_recognizer(
@@ -245,8 +246,7 @@ class AsrPool:
             tokens=tokens,
             sample_rate=settings.ws_sample_rate_hz,
             hotword_score=settings.hotword_score,
-            bpe_vocab=Path(settings.asr_zipformer_bpe_vocab_path),
-            bpe_model=Path(settings.asr_zipformer_bpe_model_path),
+            bpe_model=bpe_model,
         )
         warmup_recognizer(recognizer, settings.ws_sample_rate_hz)
         pool = cls(

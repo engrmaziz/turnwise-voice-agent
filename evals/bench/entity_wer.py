@@ -139,7 +139,6 @@ def _decode_row(
             tokens=Path(settings.asr_zipformer_tokens_path),
             sample_rate=settings.ws_sample_rate_hz,
             hotword_score=score,
-            bpe_vocab=Path(settings.asr_zipformer_bpe_vocab_path),
             bpe_model=Path(settings.asr_zipformer_bpe_model_path),
         )
         warmup_recognizer(recognizer, settings.ws_sample_rate_hz)

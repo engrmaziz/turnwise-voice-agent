@@ -60,7 +60,6 @@ def download_one(row: dict[str, object], *, required: bool, check_only: bool = F
         return f"skipped:{name}:empty_sha256"
     if dest.is_file():
         verify_file(dest, expected)
-        _export_bpe_vocab(row, dest)
         return f"ok:{name}:existing"
     if check_only:
         raise LockError(f"{name} is missing at {dest}")
@@ -78,7 +77,6 @@ def download_one(row: dict[str, object], *, required: bool, check_only: bool = F
     partial = dest.with_name(dest.name + ".part")
     partial.write_bytes(payload)
     partial.replace(dest)
-    _export_bpe_vocab(row, dest)
     return f"ok:{name}:downloaded"
 
 
@@ -92,19 +90,6 @@ def _fetch(name: str, url: str, *, timeout_s: int) -> bytes:
     if not isinstance(payload, bytes):
         raise LockError(f"download for {name} was not bytes")
     return payload
-
-
-def _export_bpe_vocab(row: dict[str, object], dest: Path) -> None:
-    if str(row.get("name") or "") != "zipformer_en_2023_06_26_bpe_model":
-        return
-    try:
-        from models.asr_zipformer import export_bpe_vocab_from_model
-    except ImportError:
-        return
-    try:
-        export_bpe_vocab_from_model(dest, dest.with_name("bpe.vocab"))
-    except ImportError:
-        return
 
 
 def _timeout_s(row: dict[str, object]) -> int:

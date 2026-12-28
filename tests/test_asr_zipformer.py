@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from models.asr_pool import AsrPool
-from models.asr_zipformer import join_hotword_phrases, write_bpe_vocab
+from models.asr_zipformer import join_hotword_phrases
 from pipeline.audio.format import resample_mono_pcm16
 from tests.conftest import Harness
 
@@ -17,14 +17,6 @@ _WAV = Path("docs/results/bench/fixtures/north_wind.wav")
 
 def _zipformer_ready() -> bool:
     return importlib.util.find_spec("sherpa_onnx") is not None and _ENCODER.is_file()
-
-
-def test_write_bpe_vocab_from_tokens(tmp_path: Path) -> None:
-    tokens = tmp_path / "tokens.txt"
-    tokens.write_text("<blk> 0\n<unk> 1\n▁THE 2\n", encoding="utf-8")
-    dest = tmp_path / "bpe.vocab"
-    write_bpe_vocab(tokens, dest)
-    assert dest.read_text(encoding="utf-8") == "<unk>\t5.0\n▁THE\t4.0\n"
 
 
 def test_join_hotword_phrases_uppercases_roster() -> None:
@@ -40,6 +32,16 @@ def test_zipformer_missing_encoder_raises(tmp_path: Path, harness: Harness) -> N
     )
     with pytest.raises(FileNotFoundError, match="zipformer weight missing"):
         AsrPool.zipformer(configured, harness.metrics)
+
+
+@pytest.mark.skipif(
+    not _zipformer_ready() or not _WAV.is_file(),
+    reason="zipformer extra or wav missing",
+)
+def test_loading_leaves_the_weights_folder_alone(harness: Harness) -> None:
+    before = {path: path.stat().st_mtime_ns for path in _ENCODER.parent.iterdir()}
+    AsrPool.zipformer(harness.settings, harness.metrics).close()
+    assert {path: path.stat().st_mtime_ns for path in _ENCODER.parent.iterdir()} == before
 
 
 @pytest.mark.skipif(

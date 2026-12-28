@@ -64,7 +64,6 @@ Generated from `server/config.py` by `python -m scripts.config_doc`.
 | `TURNWISE_ASR_ZIPFORMER_DECODER_PATH` | `models/weights/zipformer/decoder-epoch-9… (1 phrases)` |  |
 | `TURNWISE_ASR_ZIPFORMER_JOINER_PATH` | `models/weights/zipformer/joiner-epoch-99… (1 phrases)` |  |
 | `TURNWISE_ASR_ZIPFORMER_TOKENS_PATH` | `models/weights/zipformer/tokens.txt` |  |
-| `TURNWISE_ASR_ZIPFORMER_BPE_VOCAB_PATH` | `models/weights/zipformer/bpe.vocab` |  |
 | `TURNWISE_ASR_ZIPFORMER_BPE_MODEL_PATH` | `models/weights/zipformer/bpe.model` |  |
 | `TURNWISE_ASR_WHISPER_MODEL_PATH` | `models/weights/whisper/tiny.en` |  |
 | `TURNWISE_ASR_POOL_SLOTS` | `1` |  |

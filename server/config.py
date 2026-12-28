@@ -96,7 +96,6 @@ class Settings(BaseSettings):
         "models/weights/zipformer/joiner-epoch-99-avg-1-chunk-16-left-128.int8.onnx"
     )
     asr_zipformer_tokens_path: str = "models/weights/zipformer/tokens.txt"
-    asr_zipformer_bpe_vocab_path: str = "models/weights/zipformer/bpe.vocab"
     asr_zipformer_bpe_model_path: str = "models/weights/zipformer/bpe.model"
     asr_whisper_model_path: str = "models/weights/whisper/tiny.en"
     asr_pool_slots: int = 1
