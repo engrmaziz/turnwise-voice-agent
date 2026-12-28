@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import secrets
 import time
 import wave
 from pathlib import Path
@@ -23,7 +24,9 @@ def retain_pcm(pcm: bytes, *, settings: Settings, now_s: float | None = None) ->
     root.mkdir(parents=True, exist_ok=True)
     expire_old(root, settings.audio_retain_s, now_s=now_s)
     stamp = int(now_s if now_s is not None else time.time())
-    path = root / f"utt-{stamp}.wav"
+    # Two callers can finish in the same second.
+    path = root / f"utt-{stamp}-{secrets.token_hex(4)}.wav"
+    path.touch(mode=0o600)
     with wave.open(str(path), "wb") as handle:
         handle.setnchannels(_CHANNELS)
         handle.setsampwidth(_SAMPLE_WIDTH)

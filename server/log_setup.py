@@ -13,10 +13,11 @@ def configure_logging(settings: Settings, redactor: PiiRedactor) -> None:
     level = getattr(logging, settings.log_level)
     logging.basicConfig(format="%(message)s", level=level, force=True)
     renderer: structlog.types.Processor
+    # Plain tracebacks. The pretty ones print local variables, which hold caller data.
     if settings.log_json:
         renderer = structlog.processors.JSONRenderer()
     else:
-        renderer = structlog.dev.ConsoleRenderer()
+        renderer = structlog.dev.ConsoleRenderer(exception_formatter=structlog.dev.plain_traceback)
     structlog.configure(
         processors=[
             structlog.contextvars.merge_contextvars,
@@ -24,6 +25,7 @@ def configure_logging(settings: Settings, redactor: PiiRedactor) -> None:
             structlog.stdlib.add_logger_name,
             structlog.processors.TimeStamper(fmt="iso", utc=True),
             redactor.processor,
+            *([structlog.processors.format_exc_info] if settings.log_json else []),
             renderer,
         ],
         wrapper_class=structlog.make_filtering_bound_logger(level),
