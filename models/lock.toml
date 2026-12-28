@@ -126,3 +126,24 @@ url = "https://huggingface.co/Systran/faster-whisper-tiny.en/resolve/main/vocabu
 timeout_s = 60
 version = "tiny.en"
 note = "Hashed on this host, 422309 bytes."
+
+# The test caller. A different voice from the agent's, with 904 speakers.
+[[model]]
+name = "piper_en_US_libritts_r_medium_onnx"
+group = "eval"
+path = "models/weights/eval/en_US-libritts_r-medium.onnx"
+sha256 = "10bb85e071d616fcf4071f369f1799d0491492ab3c5d552ec19fb548fac13195"
+url = "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/libritts_r/medium/en_US-libritts_r-medium.onnx?download=true"
+timeout_s = 300
+version = "en_US-libritts_r-medium"
+note = "78580914 bytes. Trained on LibriTTS-R, CC BY 4.0. Used only by evals/spoken."
+
+[[model]]
+name = "piper_en_US_libritts_r_medium_json"
+group = "eval"
+path = "models/weights/eval/en_US-libritts_r-medium.onnx.json"
+sha256 = "b471dc60d2d8335e819c393d196d6fbf792817f40051257b269878505bc9afb3"
+url = "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/libritts_r/medium/en_US-libritts_r-medium.onnx.json?download=true"
+timeout_s = 60
+version = "en_US-libritts_r-medium"
+note = "Voice config beside the ONNX."
