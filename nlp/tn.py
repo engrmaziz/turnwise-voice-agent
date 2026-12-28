@@ -6,7 +6,15 @@ import re
 
 from pydantic import BaseModel, ConfigDict
 
-_TIME = re.compile(r"\b([01]?\d|2[0-3]):([0-5]\d)\b")
+_TIME = re.compile(r"\b([01]?\d|2[0-3])(?::([0-5]\d))?(?:\s*([AaPp])\.?[Mm]\b\.?)")
+_TIME_24 = re.compile(r"\b([01]?\d|2[0-3]):([0-5]\d)\b")
+_MONTH_DAY = re.compile(
+    r"\b(January|February|March|April|May|June|July|August|September|October|November|December)"
+    r"\s+(\d{1,2})(?:,\s*(\d{4}))?\b"
+)
+_PHONE_DASHED = re.compile(r"\b(\d{3})-(\d{3})-(\d{4})\b")
+# 911 and 988 are said digit by digit, never as "nine hundred eleven".
+_SHORT_CODE = re.compile(r"\b(911|988|999|112)\b")
 _ISO_DATE = re.compile(r"\b(\d{4})-(\d{2})-(\d{2})\b")
 _PHONE = re.compile(r"\b(\d{7,10})\b")
 _TITLE = re.compile(r"\bDr\.?(?=\s|,|$)", re.IGNORECASE)
@@ -129,8 +137,12 @@ def normalize_for_tts(text: str, context: TnContext) -> str:
 def normalize_counted(text: str, context: TnContext) -> tuple[str, int]:
     unknown = 0
     out = _TIME.sub(_time_repl, text)
+    out = _TIME_24.sub(_time_repl, out)
+    out = _MONTH_DAY.sub(_month_day_repl, out)
+    out = _PHONE_DASHED.sub(_phone_dashed_repl, out)
     out = _ISO_DATE.sub(_date_repl, out)
     out = _PHONE.sub(_phone_repl, out)
+    out = _SHORT_CODE.sub(_phone_repl, out)
     out = _TITLE.sub("Doctor", out)
     if context.spell_name:
         out, unknown = _spell_names(out)
@@ -141,19 +153,30 @@ def normalize_counted(text: str, context: TnContext) -> tuple[str, int]:
 
 def _time_repl(match: re.Match[str]) -> str:
     hour = int(match.group(1))
-    minute = int(match.group(2))
-    meridiem = "a.m." if hour < 12 else "p.m."
-    hour12 = hour % 12
-    if hour12 == 0:
-        hour12 = 12
-    hour_word = _ONES[hour12]
+    minute = int(match.group(2) or 0)
+    written = match.group(3).lower() if match.re is _TIME else ""
+    meridiem = f"{written or ('a' if hour < 12 else 'p')}.m."
+    hour_word = _ONES[hour % 12 or 12]
     if minute == 0:
         return f"{hour_word} {meridiem}"
+    if minute < 10:
+        return f"{hour_word} oh {_ONES[minute]} {meridiem}"
     if minute < 20:
         return f"{hour_word} {_ONES[minute]} {meridiem}"
     tens, ones = divmod(minute, 10)
     minute_word = _TENS[tens] if ones == 0 else f"{_TENS[tens]} {_ONES[ones]}"
     return f"{hour_word} {minute_word} {meridiem}"
+
+
+def _month_day_repl(match: re.Match[str]) -> str:
+    day = _ORDINALS.get(int(match.group(2)), match.group(2))
+    year = f", {_year_words(int(match.group(3)))}" if match.group(3) else ""
+    return f"{match.group(1)} {day}{year}"
+
+
+def _phone_dashed_repl(match: re.Match[str]) -> str:
+    """Commas make the voice pause between groups, the way people read a number."""
+    return ", ".join(" ".join(_ONES[int(ch)] for ch in part) for part in match.groups())
 
 
 def _date_repl(match: re.Match[str]) -> str:
@@ -169,6 +192,8 @@ def _date_repl(match: re.Match[str]) -> str:
 
 
 def _year_words(year: int) -> str:
+    if 2010 <= year <= 2099:
+        return f"twenty {_ONES[year % 100]}" if year % 100 < 20 else _twenty_twenty(year % 100)
     thousands, rest = divmod(year, 1000)
     hundreds, tail = divmod(rest, 100)
     parts: list[str] = []
@@ -188,6 +213,12 @@ def _year_words(year: int) -> str:
     else:
         parts.append(tens_word)
     return " ".join(parts)
+
+
+def _twenty_twenty(tail: int) -> str:
+    tens, ones = divmod(tail, 10)
+    tens_word = _TENS[tens] if tens < len(_TENS) else str(tens * 10)
+    return f"twenty {tens_word}" + (f" {_ONES[ones]}" if ones else "")
 
 
 def _phone_repl(match: re.Match[str]) -> str:
