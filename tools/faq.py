@@ -6,7 +6,17 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
+from nlp.fold import fold_spoken
+
 _TOKEN = re.compile(r"[a-z0-9]+")
+_STOP = frozenset(
+    (
+        "a an and any are at be by can clinic could do doe doctor for from get have how i if in "
+        "is it just know like me my need of on or our please so some tell that the there thi to "
+        "um uh up want was we what when which who will with would you your turnwise hi hello "
+        "question ask asking wondering calling about im id"
+    ).split()
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -14,6 +24,8 @@ class FaqChunk:
     chunk_id: str
     heading: str
     text: str
+    # From a "Keywords:" line: how callers ask. Used to match, never spoken.
+    keywords: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -26,55 +38,46 @@ class FaqHit:
 def load_chunks(path: Path) -> list[FaqChunk]:
     if not path.is_file():
         return []
-    text = path.read_text(encoding="utf-8")
     chunks: list[FaqChunk] = []
-    current_id = ""
-    current_heading = ""
-    body: list[str] = []
-    index = 0
-    for line in text.splitlines():
-        if line.startswith("# "):
-            if current_id:
-                chunks.append(
-                    FaqChunk(
-                        chunk_id=current_id,
-                        heading=current_heading,
-                        text=" ".join(body).strip(),
-                    )
-                )
-            index += 1
-            current_heading = line[2:].strip()
-            current_id = f"faq-{index:02d}"
-            body = []
-            continue
-        if current_id:
-            body.append(line.strip())
-    if current_id:
+    for section in re.split(r"^# ", path.read_text(encoding="utf-8"), flags=re.MULTILINE)[1:]:
+        heading, *lines = section.splitlines()
+        keywords = [line[9:] for line in lines if line.startswith("Keywords:")]
+        body = [line.strip() for line in lines if not line.startswith("Keywords:")]
         chunks.append(
-            FaqChunk(chunk_id=current_id, heading=current_heading, text=" ".join(body).strip())
+            FaqChunk(
+                chunk_id=f"faq-{len(chunks) + 1:02d}",
+                heading=heading.strip(),
+                text=" ".join(body).strip(),
+                keywords=" ".join(keywords).strip(),
+            )
         )
     return chunks
 
 
 def token_overlap(query: str, document: str) -> float:
-    q = set(_TOKEN.findall(query.casefold()))
-    d = set(_TOKEN.findall(document.casefold()))
-    if not q:
+    """Share of the query's meaningful words that the document contains."""
+    asked = _content_words(query)
+    if not asked:
         return 0.0
-    return len(q & d) / len(q)
+    return len(asked & _content_words(document)) / len(asked)
 
 
 def retrieve(query: str, chunks: list[FaqChunk], *, min_score: float) -> FaqHit | None:
+    """Best chunk at or above ``min_score``. The answer is the chunk's own text, unchanged."""
     best: FaqHit | None = None
     for chunk in chunks:
-        blob = f"{chunk.heading} {chunk.text}"
-        score = token_overlap(query, blob)
+        # With keywords, the answer's own words do not count: "take" in "we take
+        # walk-ins" says nothing about "do you take my insurance".
+        topic = chunk.keywords or chunk.text
+        score = token_overlap(query, f"{chunk.heading} {topic}")
         if score < min_score:
             continue
         if best is None or score > best.score:
-            best = FaqHit(
-                chunk_id=chunk.chunk_id,
-                score=score,
-                reply=f"{chunk.text} [{chunk.chunk_id}]",
-            )
+            best = FaqHit(chunk_id=chunk.chunk_id, score=score, reply=chunk.text)
     return best
+
+
+def _content_words(text: str) -> set[str]:
+    """Drop words that say nothing about the topic, and fold plurals."""
+    words = _TOKEN.findall(fold_spoken(text).replace("'", ""))
+    return {word[:-1] if len(word) > 3 and word.endswith("s") else word for word in words} - _STOP
