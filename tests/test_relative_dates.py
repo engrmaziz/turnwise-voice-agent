@@ -47,3 +47,34 @@ def test_or_is_ambiguous() -> None:
 def test_unknown_timezone_fails_at_settings() -> None:
     with pytest.raises(ValidationError, match="unknown timezone"):
         Settings(clinic_timezone="Not/AZone")
+
+
+@pytest.mark.parametrize(
+    ("phrase", "expected"),
+    [
+        ("next tuesday", "2026-03-10"),
+        ("NEXT TUESDAY", "2026-03-10"),
+        ("tuesday", "2026-03-03"),
+        ("this friday", "2026-03-06"),
+        ("TO MORROW", "2026-03-03"),
+        ("TO DAY", "2026-03-02"),
+        ("march tenth", "2026-03-10"),
+        ("march ten", "2026-03-10"),
+        ("the tenth of march", "2026-03-10"),
+        ("March 21st", "2026-03-21"),
+        ("on the first", "2026-04-01"),
+        ("in two weeks", "2026-03-16"),
+        ("a week from today", "2026-03-09"),
+        ("monday march ninth", "2026-03-09"),
+        ("january fifth", "2027-01-05"),
+    ],
+)
+def test_phrases_said_on_a_monday(phrase: str, expected: str) -> None:
+    now = datetime(2026, 3, 2, 9, 0, tzinfo=_ZONE)
+    result = resolve(phrase, now, _ZONE)
+    assert [instant[:10] for instant in result.instants] == [expected]
+
+
+def test_the_second_one_is_a_choice_not_a_date() -> None:
+    now = datetime(2026, 3, 2, 9, 0, tzinfo=_ZONE)
+    assert resolve("the second one", now, _ZONE).unresolved is True

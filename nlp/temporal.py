@@ -7,6 +7,8 @@ from dataclasses import dataclass
 from datetime import datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
+from nlp.fold import fold_spoken
+
 _WEEKDAYS = {
     "monday": 0,
     "tuesday": 1,
@@ -74,7 +76,27 @@ _ORDINALS = {
     "thirty first": 31,
 }
 
+# "march ten" is as common as "march tenth" in ASR output.
+_CARDINAL_DAYS = {
+    word: number
+    for number, word in enumerate(
+        (
+            "one two three four five six seven eight nine ten eleven twelve thirteen fourteen "
+            "fifteen sixteen seventeen eighteen nineteen twenty"
+        ).split(),
+        start=1,
+    )
+} | {
+    f"twenty {word}": 20 + i
+    for i, word in enumerate("one two three four five six seven eight nine".split(), 1)
+}
+_CARDINAL_DAYS |= {"thirty": 30, "thirty one": 31}
+_COUNTS = {"a": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6}
+
 _WEEKDAY_RE = "|".join(_WEEKDAYS)
+_DAY_RE = r"\d{1,2}(?:st|nd|rd|th)?|" + "|".join(
+    re.escape(name) for name in sorted([*_ORDINALS, *_CARDINAL_DAYS], key=len, reverse=True)
+)
 _MONTH_RE = "|".join(_MONTHS)
 
 
@@ -96,14 +118,16 @@ def resolve_relatives(text: str, now: datetime, zone: ZoneInfo) -> tuple[str, li
 def resolve(text: str, now: datetime, zone: ZoneInfo) -> TemporalResult:
     """Ground relative phrases in ``zone``. Relative phrases stay in ``text``.
 
-    ``next WEEKDAY`` is the weekday of the following week, even when ``now``
-    already falls on that weekday. Bare weekday is the next occurrence and
-    may be today. Calendar arithmetic uses local midnights, not UTC hours.
+    ``next WEEKDAY`` is that weekday in the following Monday-to-Sunday week, so
+    on a Monday "next Tuesday" is eight days away, not tomorrow. Bare weekday is
+    the next occurrence and may be today. A date is always read back before it
+    is used, because callers do not agree on "next". Calendar arithmetic uses
+    local midnights, not UTC hours.
     """
     if now.tzinfo is None:
         raise ValueError("now must be timezone-aware")
     local = now.astimezone(zone)
-    lowered = text.lower()
+    lowered = fold_spoken(text)
     or_match = re.search(rf"\b({_WEEKDAY_RE})\s+or\s+({_WEEKDAY_RE})\b", lowered)
     if or_match is not None:
         first = _midnight(_next_or_today(local, _WEEKDAYS[or_match.group(1)]), zone)
@@ -124,6 +148,20 @@ def resolve(text: str, now: datetime, zone: ZoneInfo) -> TemporalResult:
     if this_match is not None:
         target = _this_week(local, _WEEKDAYS[this_match.group(1)])
         return _single(text, _midnight(target, zone))
+    offset = _offset_days(lowered)
+    if offset is not None:
+        when = local.date() + timedelta(days=offset)
+        return _single(text, datetime.combine(when, time.min, tzinfo=zone))
+    month_day = _month_day(lowered, local, zone)
+    if month_day is not None:
+        instant, needs_confirm = month_day
+        return TemporalResult(
+            text=text,
+            instants=(instant.isoformat(),),
+            ambiguous=False,
+            needs_confirm=needs_confirm,
+            unresolved=False,
+        )
     if re.search(r"\bday after tomorrow\b", lowered):
         when = local.date() + timedelta(days=2)
         return _single(text, datetime.combine(when, time.min, tzinfo=zone))
@@ -136,16 +174,9 @@ def resolve(text: str, now: datetime, zone: ZoneInfo) -> TemporalResult:
     if bare is not None:
         target = _next_or_today(local, _WEEKDAYS[bare.group(1)])
         return _single(text, _midnight(target, zone))
-    month_day = _month_day(lowered, local, zone)
-    if month_day is not None:
-        instant, needs_confirm = month_day
-        return TemporalResult(
-            text=text,
-            instants=(instant.isoformat(),),
-            ambiguous=False,
-            needs_confirm=needs_confirm,
-            unresolved=False,
-        )
+    day_only = _day_of_month(lowered, local, zone)
+    if day_only is not None:
+        return _single(text, day_only)
     return TemporalResult(
         text=text,
         instants=(),
@@ -170,10 +201,46 @@ def _midnight(when: datetime, zone: ZoneInfo) -> datetime:
 
 
 def _next_week(local: datetime, weekday: int) -> datetime:
-    delta = (weekday - local.weekday() + 7) % 7
-    if delta == 0:
-        delta = 7
-    return local + timedelta(days=delta)
+    monday = local - timedelta(days=local.weekday())
+    return monday + timedelta(days=7 + weekday)
+
+
+def _offset_days(lowered: str) -> int | None:
+    """ "in two weeks", "in 10 days", "a week from today"."""
+    match = re.search(r"\bin\s+(\w+)\s+(day|week)s?\b", lowered)
+    if match is not None:
+        count = _COUNTS.get(match.group(1))
+        if count is None and match.group(1).isdigit():
+            count = int(match.group(1))
+        if count is not None and count <= 60:
+            return count * (7 if match.group(2) == "week" else 1)
+    if re.search(r"\ba week from today\b", lowered):
+        return 7
+    if re.search(r"\ba week from tomorrow\b", lowered):
+        return 8
+    return None
+
+
+def _day_of_month(lowered: str, local: datetime, zone: ZoneInfo) -> datetime | None:
+    """ "on the tenth": the next month in which that day has not passed."""
+    match = re.search(
+        rf"\b(?:on\s+)?the\s+({_DAY_RE})\b(?!\s+(?:one|slot|time|option|available|appointment))",
+        lowered,
+    )
+    if match is None:
+        return None
+    day = _parse_day(match.group(1))
+    for ahead in range(3):
+        month_index = local.month - 1 + ahead
+        try:
+            candidate = datetime(
+                local.year + month_index // 12, month_index % 12 + 1, day, tzinfo=zone
+            )
+        except ValueError:
+            continue
+        if candidate.date() >= local.date():
+            return candidate
+    return None
 
 
 def _this_week(local: datetime, weekday: int) -> datetime:
@@ -187,13 +254,13 @@ def _next_or_today(local: datetime, weekday: int) -> datetime:
 
 
 def _month_day(lowered: str, local: datetime, zone: ZoneInfo) -> tuple[datetime, bool] | None:
-    ords = "|".join(re.escape(name) for name in sorted(_ORDINALS, key=len, reverse=True))
-    pattern = rf"\b({_MONTH_RE})\s+(?:the\s+)?(\d{{1,2}}|{ords})\b"
-    match = re.search(pattern, lowered)
+    match = re.search(rf"\b(?P<month>{_MONTH_RE})\s+(?:the\s+)?(?P<day>{_DAY_RE})\b", lowered)
+    if match is None:
+        match = re.search(rf"\b(?P<day>{_DAY_RE})\s+(?:of\s+)?(?P<month>{_MONTH_RE})\b", lowered)
     if match is None:
         return None
-    month = _MONTHS[match.group(1)]
-    day = _parse_day(match.group(2))
+    month = _MONTHS[match.group("month")]
+    day = _parse_day(match.group("day"))
     year = local.year
     try:
         candidate = datetime(year, month, day, tzinfo=zone)
@@ -209,9 +276,7 @@ def _month_day(lowered: str, local: datetime, zone: ZoneInfo) -> tuple[datetime,
 
 
 def _parse_day(raw: str) -> int:
-    if raw.isdigit():
-        return int(raw)
-    dashed = raw.replace(" ", "-")
-    if dashed in _ORDINALS:
-        return _ORDINALS[dashed]
-    return _ORDINALS[raw]
+    digits = re.match(r"\d{1,2}", raw)
+    if digits is not None:
+        return int(digits.group(0))
+    return _ORDINALS.get(raw.replace(" ", "-")) or _ORDINALS.get(raw) or _CARDINAL_DAYS[raw]

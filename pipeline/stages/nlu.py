@@ -1,4 +1,4 @@
-"""Spoken NLU stage. Reads FINAL.spoken, never normalized."""
+"""Spoken NLU stage: rules, then the small model for intent, then typed grounding for slots."""
 
 from __future__ import annotations
 
@@ -12,9 +12,10 @@ from opentelemetry.trace import get_current_span
 
 from models.nlu_pool import NluHypothesis, NluScorer, NluUnavailableError
 from nlp.disfluency import SlotSpan, apply_repairs
+from nlp.grounding import ground
 from nlp.hotwords import load_roster
+from nlp.intent_rules import rule_intent
 from nlp.nlu_features import tokenize
-from nlp.phonetic import resolve_entity
 from pipeline.event import Event, EventKind, JsonValue
 from pipeline.metrics import StageMetrics
 from pipeline.session import Session
@@ -26,7 +27,12 @@ Forward = Callable[[Event], Awaitable[None]]
 
 
 class NluHandler:
-    """One instance per call. Timeouts emit ``nlu_ok=0`` with no regex fallback."""
+    """One instance per call.
+
+    A missing or slow model costs the tagger's hints, not the turn: request
+    phrases and typed slot parsers need no weights. ``nlu_ok`` still says
+    whether the model answered.
+    """
 
     __slots__ = (
         "_forward",
@@ -101,25 +107,33 @@ class NluHandler:
         spans: tuple[SlotSpan, ...],
         repairs: int,
     ) -> None:
-        slots: dict[str, str] = {}
-        candidates: list[str] = []
-        for span in spans:
-            if span.slot == "doctor":
-                resolved = resolve_entity(span.text, list(self._roster), self._settings)
-                if resolved.entity_id is None:
-                    self._metrics.disambiguation.inc()
-                    candidates = list(resolved.candidates)
-                    continue
-                slots["doctor"] = resolved.entity_id
-                continue
-            slots[span.slot] = span.text
+        spoken = str(event.payload.get("spoken") or "")
+        tagged = {span.slot: span.text for span in spans}
+        grounded = ground(
+            spoken,
+            tagged=tagged,
+            expected_slot=self._session.expected_slot,
+            now=self._session.now,
+            zone=self._session.timezone,
+            roster=self._roster,
+            settings=self._settings,
+        )
+        if grounded.doctor_candidates:
+            self._metrics.disambiguation.inc()
+        intent, source, intent_p = self._intent(spoken, hypo)
+        self._metrics.intent_source.labels(source=source).inc()
         payload: dict[str, JsonValue] = {
-            "spoken": str(event.payload.get("spoken") or ""),
+            "spoken": spoken,
             "nlu_ok": nlu_ok,
-            "intent": hypo.intent if hypo is not None else "",
-            "intent_p": hypo.intent_confidence if hypo is not None else 0.0,
-            "slots": json.dumps(slots),
-            "doctor_candidates": json.dumps(candidates),
+            "asr_ok": event.payload.get("asr_ok", 1),
+            "asr_conf": event.payload.get("asr_conf"),
+            "intent": intent,
+            "intent_source": source,
+            "intent_p": intent_p,
+            "slots": json.dumps(grounded.values),
+            "doctor_candidates": json.dumps(grounded.doctor_candidates),
+            "date_choices": json.dumps(grounded.date_choices),
+            "phone_digits": grounded.phone_digits,
             "repairs": repairs,
         }
         tracer = self._session.tracer
@@ -135,3 +149,13 @@ class NluHandler:
         )
         if self._forward is not None:
             await self._forward(nlu)
+
+    def _intent(self, spoken: str, hypo: NluHypothesis | None) -> tuple[str, str, float]:
+        ruled = rule_intent(spoken)
+        if ruled:
+            return ruled, "rules", 1.0
+        if hypo is None:
+            return "", "none", 0.0
+        if hypo.intent_confidence < self._settings.nlu_min_intent_confidence:
+            return "", "low_confidence", hypo.intent_confidence
+        return hypo.intent, "model", hypo.intent_confidence

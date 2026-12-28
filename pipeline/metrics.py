@@ -58,6 +58,7 @@ class StageMetrics:
     asr_dropped_generation: Counter
     asr_timeouts: Counter
     no_input: Counter
+    intent_source: Counter
     asr_stable_lag: Histogram
     hotword_updates: Counter
     itn_errors: Counter
@@ -232,6 +233,12 @@ def build_stage_metrics(registry: CollectorRegistry) -> StageMetrics:
             "turnwise_asr_timeouts",
             "ASR calls that missed the deadline, by push or finish.",
             ["call"],
+            registry=registry,
+        ),
+        intent_source=Counter(
+            "turnwise_intent_source",
+            "Which layer named the caller's intent: rules, model, or none.",
+            ["source"],
             registry=registry,
         ),
         no_input=Counter(

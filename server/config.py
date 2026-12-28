@@ -93,6 +93,10 @@ class Settings(BaseSettings):
     clinic_timezone: str = "America/New_York"
     clinic_name: str = "Turnwise Clinic"
     doctor_roster_path: str = "data/doctors.txt"
+    clinic_open_hour: int = 9
+    clinic_close_hour: int = 17
+    clinic_slot_minutes: int = 30
+    clinic_schedule_days: int = 60
     itn_timeout_s: float = 0.5
     endpoint_digit_patience_ms: int = 1000
     endpoint_digit_hard_ms: int = 2000
@@ -117,6 +121,7 @@ class Settings(BaseSettings):
     nlu_ngram: int = 3
     phonetic_min_score: float = 0.75
     phonetic_margin: float = 0.03
+    phonetic_offer_score: float = 0.72
     repair_markers: str = "no,sorry,i mean,actually"
     repair_modality_after: int = 2
     repair_handoff_after: int = 3
@@ -246,6 +251,8 @@ class Settings(BaseSettings):
         "tool_filler_after_ms",
         "tool_hard_timeout_ms",
         "tool_retry_limit",
+        "clinic_slot_minutes",
+        "clinic_schedule_days",
         "paraphrase_max_chars",
         "llm_timeout_ms",
         "tts_first_chunk_min_words",
@@ -315,6 +322,7 @@ class Settings(BaseSettings):
         "nlu_min_intent_confidence",
         "phonetic_min_score",
         "phonetic_margin",
+        "phonetic_offer_score",
         "confirm_explicit_below",
         "faq_min_score",
         "frustration_threshold",

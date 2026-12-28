@@ -230,6 +230,7 @@ class AsrHandler:
             "asr_ok": 1 if asr_ok else 0,
             "instants": json.dumps(list(grounded.instants)),
             "slot_conf": json.dumps(conf),
+            "asr_conf": _mean_confidence(hypothesis),
             "ambiguous": 1 if grounded.ambiguous else 0,
             "needs_confirm": 1 if grounded.needs_confirm else 0,
         }
@@ -261,3 +262,12 @@ def _from_partial(text: str, generation: int) -> AsrHypothesis:
         generation=generation,
         is_final=True,
     )
+
+
+def _mean_confidence(hypothesis: AsrHypothesis) -> float | None:
+    """None when the backend has no scores. Unknown is not the same as bad."""
+    scores = [word.confidence for word in hypothesis.words]
+    known = [score for score in scores if score is not None]
+    if not known or len(known) < len(scores):
+        return None
+    return sum(known) / len(known)
