@@ -135,7 +135,8 @@ class Grounded:
     values: dict[str, str] = field(default_factory=dict)
     doctor_candidates: tuple[str, ...] = ()
     date_choices: tuple[str, ...] = ()
-    phone_digits: int = 0
+    # Fewer than ten digits, heard while asking for a number. People pause inside one.
+    phone_partial: str = ""
 
 
 def ground(
@@ -165,9 +166,11 @@ def ground(
     dates = parse_dates(scheduling, now, zone)
     if len(dates) == 1:
         values["date"] = dates[0]
+    # "Change it to eleven" names a time even when none was asked for.
+    moved_to = _MOVE.search(text) is not None and bool(scheduling)
     clock = parse_time(
         scheduling,
-        expected=expected_slot in {"date", "time"},
+        expected=expected_slot in {"date", "time"} or moved_to,
         opens=settings.clinic_open_hour,
     )
     if clock and expected_slot != "phone":
@@ -196,7 +199,7 @@ def ground(
         values=values,
         doctor_candidates=candidates,
         date_choices=dates if len(dates) > 1 else (),
-        phone_digits=len(digits) if expected_slot == "phone" and "phone" not in values else 0,
+        phone_partial=digits if expected_slot == "phone" and "phone" not in values else "",
     )
 
 

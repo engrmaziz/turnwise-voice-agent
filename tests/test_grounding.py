@@ -63,10 +63,10 @@ def test_phone_numbers(spoken: str) -> None:
     assert _ground(spoken, "phone").values == {"phone": "5550100123"}
 
 
-def test_a_short_phone_number_is_counted_not_stored() -> None:
+def test_a_short_phone_number_is_kept_apart() -> None:
     heard = _ground("FIVE FIVE ZERO ONE ZERO ZERO ONE TO THREE", "phone")
     assert heard.values == {}
-    assert heard.phone_digits == 9
+    assert heard.phone_partial == "550100123"
 
 
 @pytest.mark.parametrize(
@@ -190,8 +190,8 @@ def test_moving_a_visit_uses_the_new_day() -> None:
         ("WHEN IS MY APPOINTMENT", "check_appointment"),
         ("do I have an appointment tomorrow", "check_appointment"),
         ("CAN I SPEAK TO A PERSON", "speak_to_human"),
-        ("WHAT ARE YOUR OPENING HOURS", ""),
-        ("do you take walk ins", ""),
+        ("WHAT ARE YOUR OPENING HOURS", "faq"),
+        ("do you take walk ins", "faq"),
         ("yes", ""),
     ],
 )

@@ -57,6 +57,16 @@ _RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
             r"|^(?:book|booking|schedule|appointment)$"
         ),
     ),
+    (
+        "faq",
+        re.compile(
+            r"\b(?:your|clinic|office|opening) hours\b|\bhours (?:are|do) you\b"
+            r"|\b(?:are|when are) you (?:open|closed)\b|\bwhat time do you (?:open|close)\b"
+            r"|\b(?:where are you|your address|the address|directions|parking)\b"
+            r"|\b(?:where is|where's) (?:the|your) (?:clinic|office)\b"
+            r"|\b(?:insurance|medicare|medicaid|referral|walk[- ]ins?|copay|how much)\b"
+        ),
+    ),
 )
 
 

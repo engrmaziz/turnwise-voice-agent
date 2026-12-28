@@ -168,6 +168,11 @@ def resolve(text: str, now: datetime, zone: ZoneInfo) -> TemporalResult:
     if re.search(r"\btomorrow\b", lowered):
         when = local.date() + timedelta(days=1)
         return _single(text, datetime.combine(when, time.min, tzinfo=zone))
+    if re.search(r"\byesterday\b", lowered):
+        # Past on purpose: the caller hears why it cannot be used.
+        return _single(
+            text, datetime.combine(local.date() - timedelta(days=1), time.min, tzinfo=zone)
+        )
     if re.search(r"\btoday\b", lowered):
         return _single(text, datetime.combine(local.date(), time.min, tzinfo=zone))
     bare = re.search(rf"\b({_WEEKDAY_RE})\b", lowered)
