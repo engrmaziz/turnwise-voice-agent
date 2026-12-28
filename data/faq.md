@@ -1,11 +1,11 @@
 # Hours
 
-Keywords: hours open opening opens close closing closes closed time today weekend saturday sunday late early
+Keywords: hours open opening opens close closing closes closed weekend weekends saturday sunday late early
 Turnwise Clinic is open Monday through Friday, nine to five. We are closed on weekends.
 
 # Walk-ins
 
-Keywords: walk walkin walkins drop without appointment same day
+Keywords: walk walkin walkins drop dropin without
 We take walk-ins when a slot is free. Booked visits keep their slot.
 
 # Location

@@ -195,6 +195,7 @@ Generated from `dialogue/transitions.toml` by `python -m dialogue.diagram`. For 
 | `CONFIRM` | `yes` | `bind_played` | `execute` | `EXECUTE` |
 | `CONFIRM` | `yes` | `none` | `confirm` | `CONFIRM` |
 | `CONFIRM` | `no` | `repair_handoff` | `handoff` | `HANDOFF` |
+| `CONFIRM` | `no` | `names_detail` | `drop_slot` | `COLLECT_SLOTS` |
 | `CONFIRM` | `no` | `none` | `ask_change` | `COLLECT_SLOTS` |
 | `CONFIRM` | `nlu` | `repair_handoff` | `handoff` | `HANDOFF` |
 | `CONFIRM` | `nlu` | `faq_intent` | `faq_enter` | `FAQ` |

@@ -52,6 +52,19 @@ _REQUESTS = (
 )
 
 
+_HOURS = (
+    "nine",
+    "ten",
+    "eleven",
+    "twelve",
+    "one o'clock",
+    "two o'clock",
+    "three o'clock",
+    "four o'clock",
+    "four thirty",
+)
+
+
 def load_roster(path: Path) -> tuple[str, ...]:
     """Read invented doctor names. Empty lines are ignored."""
     if not path.is_file():
@@ -81,7 +94,7 @@ def hotwords_for(
     elif vocab_id == "date":
         words = [*_WEEKDAYS, *_MONTHS, "tomorrow", "next week"]
     elif vocab_id == "time":
-        words = ["o'clock", "thirty", "fifteen", "forty five", "in the morning", "noon"]
+        words = [*_HOURS, "thirty", "fifteen", "in the morning", "in the afternoon", "noon"]
     elif vocab_id == "phone":
         words = list(_DIGIT_WORDS)
     elif vocab_id == "confirm":

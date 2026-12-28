@@ -31,7 +31,10 @@ class StepContext:
     openings: tuple[Opening, ...] = ()
     doctor_candidates: tuple[str, ...] = ()
     date_choices: tuple[str, ...] = ()
+    # Digits kept so far, digits heard in this turn, and whether this turn added some.
     phone_digits: int = 0
+    phone_heard: int = 0
+    phone_progress: bool = False
     change_slot: str = ""
     urgency: str = ""
     offer_latched: bool = False

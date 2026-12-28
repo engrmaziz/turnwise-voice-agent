@@ -22,7 +22,7 @@ _NO = re.compile(
 _NO_PROBLEM = re.compile(r"\bno (?:problem|worries)\b")
 _DONE = re.compile(
     r"\b(?:goodbye|good bye|bye|that's all|that is all|that's everything|nothing else|"
-    r"i'm good|i'm all set|all set|all good|no thanks|no thank you|that'll be all|i'm done)\b"
+    r"thank you|thanks|i'm good|all set|all good|that'll be all|i'm done)\b"
 )
 _BYE = re.compile(r"\b(?:goodbye|good bye|bye|bye bye|hang up)\b")
 _ABANDON = re.compile(
@@ -40,6 +40,7 @@ def read_answer(spoken: str) -> Answer:
 
 
 def is_done(spoken: str) -> bool:
+    """An answer to "anything else?" that ends the call. Not used while a request is open."""
     return _DONE.search(fold_spoken(spoken)) is not None
 
 

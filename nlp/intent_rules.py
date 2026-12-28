@@ -23,9 +23,9 @@ _RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
     (
         "cancel",
         re.compile(
-            # "counsel" and "hansel" are how the ASR model writes "cancel".
+            # "counsel", "hansel", and "pencil" are how the ASR model writes "cancel".
             rf"\b(?:cancel|cancil|cancelled|canceled|canceling|cancelling)\b"
-            rf"|\b(?:counsel|council|hansel|handsel|castle)\b {_MY} {_VISIT}"
+            rf"|\b(?:counsel|council|hansel|handsel|castle|pencil)\b {_MY} {_VISIT}"
             r"|\bcall off\b|\bcan't make (?:it|my)\b|\bwon't be able to (?:make|come)\b"
         ),
     ),

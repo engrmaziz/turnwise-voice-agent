@@ -80,9 +80,37 @@ async def test_the_first_available_doctor_is_named_before_the_yes(db: Path) -> N
 async def test_a_phone_number_said_in_parts(db: Path) -> None:
     call = TextCall(db)
     await call.run("book an appointment", "ada lovelace", "five five five")
-    assert "3 digits so far" in call.last
+    assert call.last == "Got it. What are the next three digits?"
+    assert await call.say("zero one zero") == "And the last four?"
+    await call.say("zero one two three")
+    assert call.dialogue.machine.state.slots["phone"].value == "5550100123"
+
+
+async def test_a_number_missing_a_digit_is_taken_in_parts(db: Path) -> None:
+    call = TextCall(db)
+    await call.run("book an appointment", "ada lovelace")
+    said = await call.say("five five zero one zero zero one two three")
+    assert said == "Let's take the number in parts. What is the area code?"
+    await call.say("five five five")
+    # A part that did not come through is asked for again, not the whole number.
+    assert await call.say("zero one") == "Got it. What are the next three digits?"
     await call.say("zero one zero")
     await call.say("zero one two three")
+    assert call.dialogue.machine.state.slots["phone"].value == "5550100123"
+
+
+async def test_a_part_that_keeps_failing_reaches_a_person(db: Path) -> None:
+    call = TextCall(db)
+    await call.run("book an appointment", "ada lovelace", "five five zero one", "two five eight")
+    await call.say("five five five")
+    for _ in range(4):
+        await call.say("zero one")
+    assert call.state == "HANDOFF"
+
+
+async def test_the_whole_number_still_works_after_a_part(db: Path) -> None:
+    call = TextCall(db)
+    await call.run("book an appointment", "ada lovelace", "five five five", ADA[1])
     assert call.dialogue.machine.state.slots["phone"].value == "5550100123"
 
 
@@ -103,6 +131,28 @@ async def test_a_bare_no_costs_one_answer_not_all_of_them(db: Path) -> None:
     readback = await call.say("eleven")
     assert "11 AM" in readback
     assert "Dr. Chen on Tuesday, March 10" in readback
+
+
+async def test_a_no_that_names_the_detail_is_asked_for_it(db: Path) -> None:
+    call = TextCall(db)
+    await call.run(ONE_BREATH)
+    assert await call.say("no the time is wrong") == "What time would you like?"
+    assert "11 AM" in await call.say("eleven")
+
+
+async def test_a_corrected_number_misheard_at_its_start(db: Path) -> None:
+    call = TextCall(db)
+    await call.run(ONE_BREATH)
+    said = await call.say("no my number is too five eight five five five zero one two seven")
+    assert "258-555-0127" in said
+
+
+async def test_a_merged_repeat_is_filled_in_when_three_digits_were_asked(db: Path) -> None:
+    call = TextCall(db)
+    await call.run("book an appointment", "ada lovelace", "five five zero one", "two five eight")
+    assert await call.say("five five") == "And the last four?"
+    await call.say("zero one two seven")
+    assert call.dialogue.machine.state.slots["phone"].value == "2585550127"
 
 
 async def test_change_the_time_edits_this_booking(db: Path) -> None:
@@ -241,9 +291,20 @@ async def test_check_reads_every_upcoming_visit(db: Path) -> None:
     assert call.booked()[0][2] == "booked"
 
 
+async def test_a_misheard_name_gets_a_second_chance(db: Path) -> None:
+    await _booked(db)
+    call = TextCall(db, session_id="s2", seed=False)
+    await call.run("cancel my appointment", "my name is ferdy mahasan", ADA[1])
+    await call.say(ADA[0])
+    assert "Shall I cancel it?" in await call.say(ADA[1])
+
+
 async def test_an_unknown_visit_is_retried_once_then_goes_to_a_person(db: Path) -> None:
     call = TextCall(db)
-    assert "can't find" in await call.run("cancel my appointment", *ADA)
+    assert "can't find an upcoming visit under Ada Lovelace" in await call.run(
+        "cancel my appointment", *ADA
+    )
+    assert "phone number" in await call.say(ADA[0])
     assert "front desk" in await call.say(ADA[1])
     assert call.ended
     (row,) = list_handoffs(db)
@@ -297,9 +358,9 @@ async def test_a_person_needs_a_number_and_leaves_a_note(db: Path) -> None:
     assert (row["phone"], row["reason"]) == ("5550100123", "asked for a person")
 
 
-async def test_no_number_after_two_tries_ends_with_an_honest_line(db: Path) -> None:
+async def test_no_number_after_three_tries_ends_with_an_honest_line(db: Path) -> None:
     call = TextCall(db)
-    await call.run("i want to talk to a person", "uh", "well")
+    await call.run("i want to talk to a person", "uh", "well", "um")
     assert "call the front desk directly" in call.last
     assert call.ended
 
@@ -414,6 +475,11 @@ async def test_goodbye_in_the_middle_says_nothing_was_booked(db: Path) -> None:
     call = TextCall(db)
     assert "Nothing has been booked" in await call.run("book an appointment", *ADA, "bye")
     assert call.ended
+
+
+async def test_thank_you_ends_the_call_once_the_request_is_done(db: Path) -> None:
+    call = await _booked(db)
+    assert "Goodbye" in await call.say("thank you")
 
 
 async def test_a_second_request_starts_clean_but_knows_the_caller(db: Path) -> None:

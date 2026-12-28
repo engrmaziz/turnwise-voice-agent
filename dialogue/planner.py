@@ -133,7 +133,7 @@ def expected_answer(state: DialogueState) -> tuple[str, str]:
     if action == "ask_which":
         return "date", "date"
     if action == "not_found":
-        return "phone", "phone"
+        return "patient_name", "patient_name"
     if action == "ask_change":
         return "none", "date"
     if action == "say_greeting" or state.state_id in {"CLOSE", "URGENT"}:
@@ -158,7 +158,7 @@ def notice_text(state: DialogueState, catalog: TemplateCatalog, today: date) -> 
         return catalog.phrase[state.notice]
     kind, _, detail = state.notice.partition(":")
     if kind == "phone_digits":
-        return fill_template(catalog.phrase["heard_digits"], {"count": detail})
+        return catalog.phrase[f"phone_part_{detail}"]
     if kind in {"doctor_candidates", "date_choices"}:
         first, _, second = detail.partition("|")
         if kind == "doctor_candidates":
@@ -167,6 +167,8 @@ def notice_text(state: DialogueState, catalog: TemplateCatalog, today: date) -> 
             catalog.phrase["which_date"],
             {"first": say_date(first, today), "second": say_date(second, today)},
         )
+    if kind == "name":
+        return detail
     for prefix, phrase in _BAD_VALUE:
         if state.notice.startswith(prefix):
             return catalog.phrase[phrase]

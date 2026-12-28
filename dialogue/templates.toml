@@ -31,7 +31,7 @@ text = "One moment."
 
 [not_found]
 id = "not_found"
-text = "I can't find an upcoming visit under {patient_name} with that number. Let's try the number again. What phone number is the visit under?"
+text = "I can't find an upcoming visit under {notice} with that number. Let's try again. What is your first and last name?"
 
 [say_visits]
 id = "say_visits"
@@ -138,7 +138,7 @@ short = "Your full name?"
 
 [ask.phone]
 first = "What is your ten digit phone number?"
-again = "Please say all ten digits, one at a time."
+again = "Let's take the number in parts. What is the area code?"
 short = "Your ten digit number?"
 
 [ask.doctor]
@@ -200,7 +200,9 @@ unfinished = "Nothing has been booked or changed."
 why_repair = "I'm sorry, I'm not getting this right."
 why_visits_none = "I'm sorry, I still can't find that visit."
 why_tool_error = "I'm sorry, our booking system isn't answering."
-heard_digits = "I have {count} digits so far. What are the rest?"
+phone_part_0 = "Let's take the number in parts. What is the area code?"
+phone_part_3 = "Got it. What are the next three digits?"
+phone_part_6 = "And the last four?"
 which_doctor = "Did you say {first} or {second}?"
 which_date = "Did you mean {first} or {second}?"
 bad_date_past = "That day has already passed."

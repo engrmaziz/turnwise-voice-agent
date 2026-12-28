@@ -29,6 +29,9 @@ def ask_slot(state: DialogueState, ctx: StepContext) -> DialogueState:
     """Ask the next open question, worded for how often it has been asked."""
     merged = absorb(state, ctx)
     slot = open_question(merged)
+    if slot == "phone" and ctx.phone_progress:
+        # A part that was heard is an answer, not a failed try.
+        return _named(merged, "ask_slot", "ask_slot", notice=_heard_partly(slot, ctx))
     bumped = bump_attempt(merged, slot)
     template = template_for_attempts(bumped.attempts[slot], ctx.settings)
     return _named(bumped, "ask_slot", template, notice=_heard_partly(slot, ctx))
@@ -56,9 +59,12 @@ def lookup(state: DialogueState, ctx: StepContext) -> DialogueState:
 
 
 def not_found(state: DialogueState, _ctx: StepContext) -> DialogueState:
-    """Ask for the number again; it is the detail most often misheard."""
-    kept = {key: item for key, item in state.slots.items() if key != "phone"}
-    return _named(bump_attempt(state, "lookup"), "not_found", "not_found", slots=kept)
+    """Ask for both again. Saying which one was wrong would confirm the other."""
+    kept = {key: item for key, item in state.slots.items() if key not in {"patient_name", "phone"}}
+    name = _value(state, "patient_name")
+    return _named(
+        bump_attempt(state, "lookup"), "not_found", "not_found", slots=kept, notice=f"name:{name}"
+    )
 
 
 def say_visits(state: DialogueState, ctx: StepContext) -> DialogueState:
@@ -120,7 +126,7 @@ def handoff(state: DialogueState, ctx: StepContext) -> DialogueState:
     """A person takes over. Without a phone number there is nobody to call back."""
     merged = absorb(state, ctx)
     known = "phone" in merged.slots
-    bumped = merged if known else bump_attempt(merged, "callback")
+    bumped = merged if known or ctx.phone_progress else bump_attempt(merged, "callback")
     return _named(
         bumped,
         "handoff",
@@ -225,8 +231,12 @@ def ask_change(state: DialogueState, _ctx: StepContext) -> DialogueState:
 
 
 def drop_slot(state: DialogueState, ctx: StepContext) -> DialogueState:
+    """Ask for the one detail that is wrong. Several rounds of this end with a person."""
     kept = reopen(state.slots, drop=frozenset({ctx.change_slot}))
-    return _named(state, "drop_slot", "ask_slot", slots=kept, notice="")
+    bumped = bump_attempt(state, "confirm") if state.state_id == "CONFIRM" else state
+    return _named(
+        bumped, "drop_slot", "ask_slot", slots=kept, notice="", played_text="", played_slots={}
+    )
 
 
 def offer_human(state: DialogueState, _ctx: StepContext) -> DialogueState:
@@ -259,7 +269,7 @@ def _finish_request(state: DialogueState, action: str, visits: tuple[Visit, ...]
 
 def _heard_partly(slot: str, ctx: StepContext) -> str:
     """Tell the caller what was heard, so they know which part to repeat."""
-    if slot == "phone" and ctx.phone_digits:
+    if slot == "phone" and (ctx.phone_digits or ctx.phone_heard):
         return f"phone_digits:{ctx.phone_digits}"
     if slot == "doctor" and len(ctx.doctor_candidates) == 2:
         return "doctor_candidates:" + "|".join(ctx.doctor_candidates)

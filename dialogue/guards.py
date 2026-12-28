@@ -49,6 +49,8 @@ def guard_repair_handoff(state: DialogueState, ctx: StepContext) -> bool:
     counts = [after.attempts.get(open_question(after), 0), after.attempts.get("confirm", 0)]
     if after.intent not in BOOKING_INTENTS:
         counts.append(after.attempts.get("intent", 0))
+    if ctx.phone_progress and open_question(after) == "phone":
+        return False
     return max(counts) >= ctx.settings.repair_handoff_after
 
 
@@ -97,6 +99,10 @@ def guard_slot_invalid(_state: DialogueState, ctx: StepContext) -> bool:
     return bool(slot_errors(ctx))
 
 
+def guard_names_detail(_state: DialogueState, ctx: StepContext) -> bool:
+    return bool(ctx.change_slot)
+
+
 def guard_names_change(state: DialogueState, ctx: StepContext) -> bool:
     return state.last_action == "ask_change" and bool(ctx.change_slot) and not ctx.nlu_slots
 
@@ -136,8 +142,8 @@ def guard_has_phone(state: DialogueState, ctx: StepContext) -> bool:
     return "phone" in absorb(state, ctx).slots
 
 
-def guard_asked_twice(state: DialogueState, _ctx: StepContext) -> bool:
-    return state.attempts.get("callback", 0) >= 2
+def guard_asked_twice(state: DialogueState, ctx: StepContext) -> bool:
+    return state.attempts.get("callback", 0) >= 3 and not ctx.phone_progress
 
 
 def open_question(state: DialogueState) -> str:
@@ -173,6 +179,7 @@ GUARDS: dict[str, GuardFn] = {
     "one_visit": guard_one_visit,
     "slot_invalid": guard_slot_invalid,
     "names_change": guard_names_change,
+    "names_detail": guard_names_detail,
     "bind_played": guard_bind_played,
     "faq_hit": guard_faq_hit,
     "faq_hit_mid_request": guard_faq_hit_mid_request,

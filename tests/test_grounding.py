@@ -52,6 +52,7 @@ def test_a_phone_number_is_not_also_a_time() -> None:
     [
         "FIVE FIVE FIVE ZERO ONE ZERO ZERO ONE TWO THREE",
         "FIVE FIVE FIVE SIERO ONE ZERO SERRO ONE TWO THREE",
+        "BY FIVE FIVE CYRIL WON ZERO ZERO ONE TWO THREE",
         "FIVE HUNDRED FIFTY FIVE SIERRA TEN ZERO ONE TWO THREE",
         "triple five oh one oh oh one two three",
         "one five five five zero one zero zero one to three",
@@ -73,6 +74,7 @@ def test_a_short_phone_number_is_kept_apart() -> None:
     ("spoken", "expected"),
     [
         ("TWO THIRTY", "14:30"),
+        ("POOR THIRTY IN THE AFTERNOON", "16:30"),
         ("TEN A M", "10:00"),
         ("nine", "09:00"),
         ("at twelve", "12:00"),

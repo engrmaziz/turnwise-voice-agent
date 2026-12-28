@@ -59,6 +59,7 @@ Notify = Callable[[Mapping[str, str]], Awaitable[None]]
 # table has no cycle, and this bound keeps a bad edit from hanging a call.
 _MAX_CHAINED_STEPS = 8
 _PHONE_DIGITS = 10
+_PHONE_PARTS = frozenset({3, 6})
 
 # Sentences that may be swapped for "would you like a person?".
 _INTERRUPTIBLE = frozenset({"ask_slot", "set_intent", "ask_intent", "repair", "say_again"})
@@ -263,18 +264,33 @@ class DialogueHandler:
         return True
 
     def _join_phone(self, ctx: StepContext, partial: str) -> None:
-        """Callers pause inside a number, so its parts may arrive as separate turns."""
-        if "phone" in ctx.nlu_slots or not partial:
+        """Take a number in parts: area code, three digits, four digits.
+
+        A recognizer that drops a repeated digit gives nine, and nobody can tell
+        which one is missing. Three digits are heard whole far more often, so a
+        number that did not work in one piece is asked for in parts.
+        """
+        if "phone" in ctx.nlu_slots:
             self._phone_digits = ""
-            return
-        joined = self._phone_digits + partial
-        if len(joined) > _PHONE_DIGITS:
-            joined = partial
-        if len(joined) == _PHONE_DIGITS:
-            ctx.nlu_slots["phone"] = joined
-            joined = ""
-        self._phone_digits = joined
-        ctx.phone_digits = len(joined)
+        elif partial:
+            wanted = self._session.expected_digits
+            if len(partial) == wanted - 1 < _PHONE_DIGITS - 1 and len(set(partial)) == 1:
+                # "Five five five" often comes back one short: a streaming
+                # recognizer merges repeats. The readback catches a wrong guess.
+                partial += partial[0]
+            joined = self._phone_digits + partial
+            if len(joined) == _PHONE_DIGITS:
+                ctx.nlu_slots["phone"] = joined
+                self._phone_digits = ""
+            elif len(joined) in _PHONE_PARTS:
+                self._phone_digits = joined
+                ctx.phone_progress = True
+            elif len(joined) > _PHONE_DIGITS and len(partial) in _PHONE_PARTS:
+                # Too many digits: the caller started again.
+                self._phone_digits = partial
+                ctx.phone_progress = True
+        ctx.phone_digits = len(self._phone_digits)
+        ctx.phone_heard = len(partial)
 
     def _resolve_choice(self, ctx: StepContext, state: DialogueState) -> None:
         """Turn "the second one" or "the Tuesday one" into the choice it names."""
@@ -513,6 +529,7 @@ class DialogueHandler:
             session=self._session,
         )
         self._session.expected_slot, self._session.expected_vocab_id = expected_answer(state)
+        self._session.expected_digits = _digits_wanted(state)
         payload: dict[str, JsonValue] = {
             "template_id": template_id,
             "text": text,
@@ -541,6 +558,14 @@ class DialogueHandler:
         )
         if self._forward is not None:
             await self._forward(event)
+
+
+def _digits_wanted(state: DialogueState) -> int:
+    """A number is asked for whole first, then as area code, three, and four."""
+    kind, _, kept = state.notice.partition(":")
+    if kind != "phone_digits":
+        return 3 if state.attempts.get("phone", 0) >= 2 else _PHONE_DIGITS
+    return 4 if kept == "6" else 3
 
 
 def _on_transition(metrics: StageMetrics, src: str, dst: str) -> None:

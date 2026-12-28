@@ -34,8 +34,23 @@ _UNITS = {
     "nine": "9",
 }
 # Same sound, wrong word. Read as digits only inside a run of digits.
-_HOMOPHONES = {"to": "2", "too": "2", "tree": "3", "for": "4", "fore": "4", "ate": "8", "won": "1"}
-_HOMOPHONES["sierra"] = "0"
+_HOMOPHONES = {"to": "2", "too": "2", "tree": "3", "for": "4", "fore": "4", "ate": "8"}
+_HOMOPHONES |= {"won": "1", "sierra": "0", "nan": "9"}
+# The recognizer often mishears the first digit, before it has any context. These
+# count only when a phone number was asked for and more digits follow.
+_FIRST_DIGIT = {
+    "a": "8",
+    "by": "5",
+    "bye": "5",
+    "thy": "5",
+    "my": "5",
+    "fi": "5",
+    "fie": "5",
+    "fri": "3",
+    "free": "3",
+    "poor": "4",
+    "sir": "0",
+}
 _TEENS = {
     word: str(number)
     for number, word in enumerate(
@@ -49,6 +64,7 @@ _TENS = {
         "twenty thirty forty fifty sixty seventy eighty ninety".split(), start=2
     )
 }
+_ZERO_LIKE = re.compile(r"(?:z|s|c)[iey]+(?:r+|v)[aeiouy]*[lrs]?|ziero|z[ei]+ro+")
 _REPEATS = {"double": 2, "triple": 3}
 _PHONE_FILLERS = frozenset(
     "uh um er and dash area code hyphen then space so okay it's its is my number phone".split()
@@ -88,6 +104,13 @@ _RELATIVE_CLOCK = re.compile(
     r"\b(?P<rel>half past|quarter past|quarter after|quarter to|quarter of)"
     rf"\s+(?P<hour>{_HOUR_RE})\b"
     r"(?:\s*(?P<half>am|pm)\b)?"
+)
+
+_MY_NUMBER = re.compile(r"\b(?:phone|number|digits) (?:is|was|should be)\b")
+# "poor thirty in the afternoon", "for o'clock", "to p.m.": an hour, misheard.
+_HOUR_HOMOPHONES = {"poor": "four", "for": "four", "fore": "four", "to": "two", "too": "two"}
+_HOUR_HOMOPHONE = re.compile(
+    r"\b(poor|for|fore|to|too)(?=\s+(?:thirty|fifteen|o'clock|am|pm|in the (?:morning|afternoon)))"
 )
 
 _MARKERS = re.compile(
@@ -155,7 +178,8 @@ def ground(
         return Grounded()
     values: dict[str, str] = {}
 
-    digits, rest = split_phone(text)
+    asked = expected_slot == "phone" or _MY_NUMBER.search(text) is not None
+    digits, rest = split_phone(text, asked=asked)
     if len(digits) == 11 and digits.startswith("1"):
         digits = digits[1:]
     if len(digits) == 10:
@@ -166,6 +190,8 @@ def ground(
     dates = parse_dates(scheduling, now, zone)
     if len(dates) == 1:
         values["date"] = dates[0]
+    if expected_slot == "time":
+        scheduling = _HOUR_HOMOPHONE.sub(_hour_word, scheduling)
     # "Change it to eleven" names a time even when none was asked for.
     moved_to = _MOVE.search(text) is not None and bool(scheduling)
     clock = parse_time(
@@ -203,14 +229,19 @@ def ground(
     )
 
 
-def split_phone(text: str) -> tuple[str, str]:
+def split_phone(text: str, *, asked: bool = False) -> tuple[str, str]:
     """Longest run of spoken digits, and the sentence without it."""
     tokens = [tok.strip("-()") for tok in re.split(r"[\s\-]+", text) if tok.strip("-()")]
     best = ("", 0, 0)
     run = ""
     begin = index = 0
     while index < len(tokens):
-        piece, used = _digit_piece(tokens, index, inside=bool(run))
+        # When we asked for a number, "for seven three" starts with a four.
+        opening = asked and not run and _starts_digits(tokens, index)
+        piece, used = _digit_piece(tokens, index, inside=bool(run) or opening)
+        if not used and opening:
+            piece, used = _FIRST_DIGIT.get(tokens[index], ""), 1
+            used = used if piece else 0
         if used:
             if not run:
                 begin = index
@@ -224,6 +255,13 @@ def split_phone(text: str) -> tuple[str, str]:
         index += 1
     digits, first, last = best
     return digits, " ".join([*tokens[:first], *tokens[last:]])
+
+
+def _starts_digits(tokens: list[str], index: int) -> bool:
+    """Do two sure digits follow this word?"""
+    following = tokens[index + 1 : index + 3]
+    sure = {*_UNITS, "won", "tree", "ate"}
+    return len(following) == 2 and all(word in sure or word.isdigit() for word in following)
 
 
 def _digit_piece(tokens: list[str], index: int, *, inside: bool) -> tuple[str, int]:
@@ -262,13 +300,17 @@ def _unit(token: str, *, inside: bool) -> str:
         return ""
     if token in _HOMOPHONES:
         return _HOMOPHONES[token]
-    # "ziero", "serro", "sierra": this ASR model's versions of "zero".
-    if len(token) >= 4 and (
-        jaro_winkler(token, "zero") >= 0.78
-        or jaro_winkler(token.replace("s", "z", 1), "zero") >= 0.78
-    ):
+    return _misheard_digit(token)
+
+
+def _misheard_digit(token: str) -> str:
+    """ "siro", "cyru", "thra": this ASR model's versions of a digit inside a number."""
+    if len(token) < 4 or token in _PHONE_FILLERS or token in _NAME_STOPS:
+        return ""
+    if _ZERO_LIKE.fullmatch(token):
         return "0"
-    return ""
+    score, digit = max((jaro_winkler(token, word), value) for word, value in _UNITS.items())
+    return digit if score >= 0.82 else ""
 
 
 def parse_dates(text: str, now: datetime, zone: ZoneInfo) -> tuple[str, ...]:
@@ -328,6 +370,10 @@ def _clock_in(text: str, *, expected: bool, opens: int) -> str:
             best = _to_24h(_hour_number(match.group("hour")), minute, half, opens)
             best_strength = strength
     return best
+
+
+def _hour_word(match: re.Match[str]) -> str:
+    return _HOUR_HOMOPHONES[match.group(1)]
 
 
 def _is_date_number(text: str, match: re.Match[str]) -> bool:

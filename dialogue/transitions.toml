@@ -399,6 +399,13 @@ next_state = "HANDOFF"
 [[row]]
 state = "CONFIRM"
 event = "no"
+guard = "names_detail"
+action = "drop_slot"
+next_state = "COLLECT_SLOTS"
+
+[[row]]
+state = "CONFIRM"
+event = "no"
 guard = "none"
 action = "ask_change"
 next_state = "COLLECT_SLOTS"
