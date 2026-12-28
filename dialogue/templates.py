@@ -19,8 +19,16 @@ class Template(BaseModel):
     action: str
     id: str
     text: str
-    ask: str = ""
-    short: str = ""
+
+
+class Ask(BaseModel):
+    """One slot's question, from first try to short form."""
+
+    model_config = ConfigDict(frozen=True)
+
+    first: str
+    again: str
+    short: str
 
 
 class TemplateCatalog(BaseModel):
@@ -29,6 +37,8 @@ class TemplateCatalog(BaseModel):
     by_action: dict[str, Template]
     by_id: dict[str, str]
     warmup: dict[str, str] = Field(default_factory=dict)
+    ask: dict[str, Ask] = Field(default_factory=dict)
+    phrase: dict[str, str] = Field(default_factory=dict)
 
     def require_action(self, action: str) -> Template:
         found = self.by_action.get(action)
@@ -51,11 +61,9 @@ def load_templates(path: Path | None = None) -> TemplateCatalog:
     target = path if path is not None else CATALOG_PATH
     payload = tomllib.loads(target.read_text(encoding="utf-8"))
     warmup_raw = payload.pop("warmup", {})
-    warmup = (
-        {str(key): str(value) for key, value in warmup_raw.items()}
-        if isinstance(warmup_raw, dict)
-        else {}
-    )
+    warmup = _string_table(warmup_raw)
+    phrase = _string_table(payload.pop("phrase", {}))
+    ask = {str(slot): Ask.model_validate(raw) for slot, raw in payload.pop("ask", {}).items()}
     by_action: dict[str, Template] = {}
     by_id: dict[str, str] = dict(warmup)
     for action, raw in payload.items():
@@ -65,8 +73,6 @@ def load_templates(path: Path | None = None) -> TemplateCatalog:
             action=action,
             id=str(raw.get("id", action)),
             text=str(raw["text"]),
-            ask=str(raw.get("ask", "")),
-            short=str(raw.get("short", "")),
         )
         by_action[action] = tmpl
         by_id[tmpl.id] = tmpl.text
@@ -76,7 +82,15 @@ def load_templates(path: Path | None = None) -> TemplateCatalog:
     extra = sorted(set(by_action) - set(ACTIONS))
     if extra:
         raise ValueError(f"unknown template {extra[0]}")
-    catalog = TemplateCatalog(by_action=by_action, by_id=by_id, warmup=warmup)
+    catalog = TemplateCatalog(
+        by_action=by_action, by_id=by_id, warmup=warmup, ask=ask, phrase=phrase
+    )
     if path is None:
         _DEFAULT = catalog
     return catalog
+
+
+def _string_table(raw: object) -> dict[str, str]:
+    if not isinstance(raw, dict):
+        return {}
+    return {str(key): str(value) for key, value in raw.items()}

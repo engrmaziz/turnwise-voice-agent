@@ -49,7 +49,7 @@ def test_default_backchannel_list_excludes_yes(monkeypatch: pytest.MonkeyPatch) 
     assert settings.phonetic_margin == 0.03
     assert settings.hotword_score == 2.0
     assert settings.asr_zipformer_bpe_model_path == "models/weights/zipformer/bpe.model"
-    assert settings.regex_slots_enabled is False
+    assert settings.paraphrase_enabled is False
     assert settings.repair_handoff_after == 3
     assert settings.tool_filler_after_ms == 300
     assert settings.asr_backend == ""

@@ -22,12 +22,20 @@ QueueWait = Callable[[float], None]
 LlmFn = Callable[[str, type[BaseModel] | None], str]
 
 
-class LlmGrammarError(Exception):
+class LlmError(Exception):
+    """Any reason there is no usable answer. Callers fall back to code."""
+
+
+class LlmGrammarError(LlmError):
     """Model output was not valid JSON for the requested schema."""
 
 
-class LlmTimeoutError(Exception):
+class LlmTimeoutError(LlmError):
     """The client exceeded llm_timeout_ms."""
+
+
+class LlmBackendError(LlmError):
+    """The model server refused, dropped, or never answered the request."""
 
 
 class _Ping(BaseModel):
@@ -36,12 +44,11 @@ class _Ping(BaseModel):
 
 
 class ProposalSchema(BaseModel):
-    """Closed proposal object. Extra fields are rejected."""
+    """What the caller wants, and nothing else. Extra fields are rejected."""
 
     model_config = ConfigDict(extra="forbid")
 
     intent: str
-    slots: dict[str, str]
 
 
 _Job = tuple[int, int, asyncio.Future[str], str, float, type[BaseModel] | None]
@@ -61,6 +68,7 @@ class LlmClient:
     model_name: str = "unavailable"
     max_batch: int = 1
     queue_wait_observe: QueueWait | None = None
+    on_timeout: Callable[[], object] | None = None
     _hold: bool = False
     _queue: asyncio.PriorityQueue[_Job] | None = field(default=None, repr=False)
     _seq: int = 0
@@ -158,8 +166,13 @@ class LlmClient:
         except TimeoutError as exc:
             if not future.done():
                 future.cancel()
+            if self.on_timeout is not None:
+                self.on_timeout()
             _LOG.warning("llm_timeout", timeout_s=self.timeout_s)
             raise LlmTimeoutError("llm timeout") from exc
+        except (OllamaError, OSError) as exc:
+            _LOG.warning("llm_backend_failed", error=type(exc).__name__)
+            raise LlmBackendError(str(exc)) from exc
         return parse_grammar(raw, schema)
 
     def hold_dispatch(self) -> None:

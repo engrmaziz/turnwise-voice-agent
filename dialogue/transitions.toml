@@ -1,10 +1,13 @@
 # Appendix C is the spec. Guards and actions are named functions, not eval.
+# Rows are tried in order; the first whose guard passes wins. A next_state of "*"
+# on a wildcard row means the call stays where it is.
 
 states = [
   "GREET",
   "IDENTIFY_PATIENT",
   "COLLECT_INTENT",
   "COLLECT_SLOTS",
+  "LOOKUP",
   "CONFIRM",
   "EXECUTE",
   "CLOSE",
@@ -13,13 +16,38 @@ states = [
   "FAQ",
 ]
 
+# Any state: safety, a person, and a line that is hard to hear.
+
 [[row]]
 state = "*"
-except = ["URGENT"]
 event = "urgent_keyword"
 guard = "kw"
 action = "urgent_message"
 next_state = "URGENT"
+
+[[row]]
+state = "*"
+except = ["URGENT", "HANDOFF"]
+event = "urgent_intent"
+guard = "none"
+action = "ask_emergency"
+next_state = "*"
+
+[[row]]
+state = "*"
+except = ["URGENT", "HANDOFF"]
+event = "emergency_yes"
+guard = "none"
+action = "urgent_message"
+next_state = "URGENT"
+
+[[row]]
+state = "*"
+except = ["URGENT", "HANDOFF"]
+event = "emergency_no"
+guard = "none"
+action = "resume"
+next_state = "*"
 
 [[row]]
 state = "*"
@@ -31,7 +59,7 @@ next_state = "HANDOFF"
 
 [[row]]
 state = "*"
-except = ["HANDOFF", "URGENT"]
+except = ["URGENT", "HANDOFF"]
 event = "asr_collapse"
 guard = "none"
 action = "handoff_asr"
@@ -46,11 +74,62 @@ action = "handoff"
 next_state = "HANDOFF"
 
 [[row]]
+state = "*"
+except = ["URGENT", "HANDOFF"]
+event = "offer_human_no"
+guard = "none"
+action = "resume"
+next_state = "*"
+
+[[row]]
+state = "*"
+except = ["URGENT", "HANDOFF"]
+event = "goodbye"
+guard = "none"
+action = "say_goodbye"
+next_state = "CLOSE"
+
+[[row]]
+state = "*"
+except = ["URGENT"]
+event = "not_heard"
+guard = "none"
+action = "say_again"
+next_state = "*"
+
+[[row]]
+state = "*"
+except = ["URGENT"]
+event = "no_input"
+guard = "none"
+action = "still_there"
+next_state = "*"
+
+[[row]]
+state = "*"
+except = ["URGENT"]
+event = "no_input_end"
+guard = "none"
+action = "hang_up_quiet"
+next_state = "CLOSE"
+
+# Opening.
+
+[[row]]
 state = "GREET"
 event = "session_start"
 guard = "none"
 action = "say_greeting"
 next_state = "IDENTIFY_PATIENT"
+
+# Who is calling, and what for. Details given early are kept.
+
+[[row]]
+state = "IDENTIFY_PATIENT"
+event = "abandon"
+guard = "none"
+action = "abandon"
+next_state = "CLOSE"
 
 [[row]]
 state = "IDENTIFY_PATIENT"
@@ -62,9 +141,51 @@ next_state = "HANDOFF"
 [[row]]
 state = "IDENTIFY_PATIENT"
 event = "nlu"
+guard = "faq_intent"
+action = "faq_enter"
+next_state = "FAQ"
+
+[[row]]
+state = "IDENTIFY_PATIENT"
+event = "nlu"
+guard = "slot_invalid"
+action = "repair"
+next_state = "IDENTIFY_PATIENT"
+
+[[row]]
+state = "IDENTIFY_PATIENT"
+event = "nlu"
+guard = "ready_to_confirm"
+action = "confirm"
+next_state = "CONFIRM"
+
+[[row]]
+state = "IDENTIFY_PATIENT"
+event = "nlu"
+guard = "needs_lookup"
+action = "lookup"
+next_state = "LOOKUP"
+
+[[row]]
+state = "IDENTIFY_PATIENT"
+event = "nlu"
+guard = "identified_request"
+action = "ask_slot"
+next_state = "COLLECT_SLOTS"
+
+[[row]]
+state = "IDENTIFY_PATIENT"
+event = "nlu"
 guard = "valid_identity"
 action = "set_patient"
 next_state = "COLLECT_INTENT"
+
+[[row]]
+state = "IDENTIFY_PATIENT"
+event = "nlu"
+guard = "no_request"
+action = "ask_intent"
+next_state = "IDENTIFY_PATIENT"
 
 [[row]]
 state = "IDENTIFY_PATIENT"
@@ -76,9 +197,9 @@ next_state = "IDENTIFY_PATIENT"
 [[row]]
 state = "COLLECT_INTENT"
 event = "nlu"
-guard = "known_intent"
-action = "set_intent"
-next_state = "COLLECT_SLOTS"
+guard = "repair_handoff"
+action = "handoff"
+next_state = "HANDOFF"
 
 [[row]]
 state = "COLLECT_INTENT"
@@ -90,9 +211,60 @@ next_state = "FAQ"
 [[row]]
 state = "COLLECT_INTENT"
 event = "nlu"
+guard = "slot_invalid"
+action = "repair"
+next_state = "COLLECT_INTENT"
+
+[[row]]
+state = "COLLECT_INTENT"
+event = "nlu"
+guard = "ready_to_confirm"
+action = "confirm"
+next_state = "CONFIRM"
+
+[[row]]
+state = "COLLECT_INTENT"
+event = "nlu"
+guard = "needs_lookup"
+action = "lookup"
+next_state = "LOOKUP"
+
+[[row]]
+state = "COLLECT_INTENT"
+event = "nlu"
+guard = "known_intent"
+action = "set_intent"
+next_state = "COLLECT_SLOTS"
+
+[[row]]
+state = "COLLECT_INTENT"
+event = "nlu"
 guard = "none"
 action = "ask_intent"
 next_state = "COLLECT_INTENT"
+
+# The rest of the details.
+
+[[row]]
+state = "COLLECT_SLOTS"
+event = "abandon"
+guard = "none"
+action = "abandon"
+next_state = "CLOSE"
+
+[[row]]
+state = "COLLECT_SLOTS"
+event = "nlu"
+guard = "repair_handoff"
+action = "handoff"
+next_state = "HANDOFF"
+
+[[row]]
+state = "COLLECT_SLOTS"
+event = "nlu"
+guard = "faq_intent"
+action = "faq_enter"
+next_state = "FAQ"
 
 [[row]]
 state = "COLLECT_SLOTS"
@@ -104,16 +276,23 @@ next_state = "COLLECT_SLOTS"
 [[row]]
 state = "COLLECT_SLOTS"
 event = "nlu"
-guard = "schema_complete"
+guard = "names_change"
+action = "drop_slot"
+next_state = "COLLECT_SLOTS"
+
+[[row]]
+state = "COLLECT_SLOTS"
+event = "nlu"
+guard = "ready_to_confirm"
 action = "confirm"
 next_state = "CONFIRM"
 
 [[row]]
 state = "COLLECT_SLOTS"
 event = "nlu"
-guard = "schema_missing"
-action = "ask_slot"
-next_state = "COLLECT_SLOTS"
+guard = "needs_lookup"
+action = "lookup"
+next_state = "LOOKUP"
 
 [[row]]
 state = "COLLECT_SLOTS"
@@ -121,6 +300,80 @@ event = "nlu"
 guard = "none"
 action = "ask_slot"
 next_state = "COLLECT_SLOTS"
+
+# Find the visit a cancel, a move, or a check is about.
+
+[[row]]
+state = "LOOKUP"
+event = "visits_none"
+guard = "lookup_exhausted"
+action = "handoff"
+next_state = "HANDOFF"
+
+[[row]]
+state = "LOOKUP"
+event = "visits_none"
+guard = "none"
+action = "not_found"
+next_state = "COLLECT_SLOTS"
+
+[[row]]
+state = "LOOKUP"
+event = "visits_found"
+guard = "check_request"
+action = "say_visits"
+next_state = "CLOSE"
+
+[[row]]
+state = "LOOKUP"
+event = "visits_found"
+guard = "ready_to_confirm"
+action = "confirm"
+next_state = "CONFIRM"
+
+[[row]]
+state = "LOOKUP"
+event = "visits_found"
+guard = "one_visit"
+action = "ask_slot"
+next_state = "COLLECT_SLOTS"
+
+[[row]]
+state = "LOOKUP"
+event = "visits_found"
+guard = "none"
+action = "ask_which"
+next_state = "COLLECT_SLOTS"
+
+[[row]]
+state = "LOOKUP"
+event = "tool_error"
+guard = "none"
+action = "handoff"
+next_state = "HANDOFF"
+
+# Read everything back. Only a yes to what was played moves on.
+
+[[row]]
+state = "CONFIRM"
+event = "slot_taken"
+guard = "none"
+action = "reoffer"
+next_state = "COLLECT_SLOTS"
+
+[[row]]
+state = "CONFIRM"
+event = "tool_error"
+guard = "none"
+action = "handoff"
+next_state = "HANDOFF"
+
+[[row]]
+state = "CONFIRM"
+event = "abandon"
+guard = "none"
+action = "abandon"
+next_state = "CLOSE"
 
 [[row]]
 state = "CONFIRM"
@@ -139,9 +392,60 @@ next_state = "CONFIRM"
 [[row]]
 state = "CONFIRM"
 event = "no"
+guard = "repair_handoff"
+action = "handoff"
+next_state = "HANDOFF"
+
+[[row]]
+state = "CONFIRM"
+event = "no"
 guard = "none"
-action = "clear_pending"
+action = "ask_change"
 next_state = "COLLECT_SLOTS"
+
+[[row]]
+state = "CONFIRM"
+event = "nlu"
+guard = "repair_handoff"
+action = "handoff"
+next_state = "HANDOFF"
+
+[[row]]
+state = "CONFIRM"
+event = "nlu"
+guard = "faq_intent"
+action = "faq_enter"
+next_state = "FAQ"
+
+[[row]]
+state = "CONFIRM"
+event = "nlu"
+guard = "slot_invalid"
+action = "repair"
+next_state = "COLLECT_SLOTS"
+
+[[row]]
+state = "CONFIRM"
+event = "nlu"
+guard = "ready_to_confirm"
+action = "confirm"
+next_state = "CONFIRM"
+
+[[row]]
+state = "CONFIRM"
+event = "nlu"
+guard = "needs_lookup"
+action = "lookup"
+next_state = "LOOKUP"
+
+[[row]]
+state = "CONFIRM"
+event = "nlu"
+guard = "none"
+action = "ask_slot"
+next_state = "COLLECT_SLOTS"
+
+# Write once.
 
 [[row]]
 state = "EXECUTE"
@@ -171,6 +475,15 @@ guard = "none"
 action = "execute"
 next_state = "EXECUTE"
 
+# Answer from the clinic FAQ, then return to the request.
+
+[[row]]
+state = "FAQ"
+event = "faq_hit"
+guard = "faq_hit_mid_request"
+action = "say_faq"
+next_state = "COLLECT_SLOTS"
+
 [[row]]
 state = "FAQ"
 event = "faq_hit"
@@ -181,9 +494,46 @@ next_state = "COLLECT_INTENT"
 [[row]]
 state = "FAQ"
 event = "faq_miss"
+guard = "mid_request"
+action = "say_faq_refuse"
+next_state = "COLLECT_SLOTS"
+
+[[row]]
+state = "FAQ"
+event = "faq_miss"
 guard = "none"
 action = "say_faq_refuse"
 next_state = "COLLECT_INTENT"
+
+# Anything else?
+
+[[row]]
+state = "CLOSE"
+event = "nlu"
+guard = "faq_intent"
+action = "faq_enter"
+next_state = "FAQ"
+
+[[row]]
+state = "CLOSE"
+event = "nlu"
+guard = "slot_invalid"
+action = "repair"
+next_state = "COLLECT_SLOTS"
+
+[[row]]
+state = "CLOSE"
+event = "nlu"
+guard = "ready_to_confirm"
+action = "confirm"
+next_state = "CONFIRM"
+
+[[row]]
+state = "CLOSE"
+event = "nlu"
+guard = "needs_lookup"
+action = "lookup"
+next_state = "LOOKUP"
 
 [[row]]
 state = "CLOSE"
@@ -194,10 +544,19 @@ next_state = "COLLECT_SLOTS"
 
 [[row]]
 state = "CLOSE"
-event = "goodbye"
+event = "nlu"
 guard = "none"
-action = "say_goodbye"
+action = "ask_more"
 next_state = "CLOSE"
+
+# Safety states never fall back into booking on a guess.
+
+[[row]]
+state = "URGENT"
+event = "nlu"
+guard = "not_urgent"
+action = "resume"
+next_state = "COLLECT_INTENT"
 
 [[row]]
 state = "URGENT"
@@ -205,6 +564,20 @@ event = "any"
 guard = "none"
 action = "urgent_message"
 next_state = "URGENT"
+
+[[row]]
+state = "HANDOFF"
+event = "nlu"
+guard = "has_phone"
+action = "handoff"
+next_state = "HANDOFF"
+
+[[row]]
+state = "HANDOFF"
+event = "nlu"
+guard = "asked_twice"
+action = "handoff_no_phone"
+next_state = "CLOSE"
 
 [[row]]
 state = "HANDOFF"

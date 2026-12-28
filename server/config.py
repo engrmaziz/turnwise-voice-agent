@@ -130,12 +130,31 @@ class Settings(BaseSettings):
     tool_retry_limit: int = 1
     confirm_explicit_below: float = 0.8
     urgent_keywords: str = (
-        "chest pain,can't breathe,cannot breathe,cant breathe,"
-        "shortness of breath,passing out,fainted,stroke,suicidal"
+        "chest pain,chest pains,chest hurts,chest is hurting,chest is tight,chest tightness,"
+        "chest pressure,pain in my chest,pressure in my chest,heart attack,"
+        "can't breathe,cannot breathe,cant breathe,trouble breathing,difficulty breathing,"
+        "hard to breathe,struggling to breathe,not breathing,isn't breathing,"
+        "shortness of breath,short of breath,"
+        "passing out,passed out,fainted,fainting,unconscious,unresponsive,won't wake up,"
+        "stroke,face is drooping,slurred speech,slurring his words,slurring her words,"
+        "bleeding heavily,bleeding badly,won't stop bleeding,can't stop the bleeding,"
+        "coughing up blood,vomiting blood,throwing up blood,"
+        "severe allergic reaction,throat is closing,throat is swelling,anaphylaxis,"
+        "seizure,overdose,overdosed,took too many pills,poisoned,emergency"
     )
-    regex_slots_enabled: bool = False
+    crisis_keywords: str = (
+        "suicidal,suicide,kill myself,killing myself,end my life,take my own life,"
+        "want to die,hurt myself,hurting myself,harm myself"
+    )
+    emergency_number: str = "911"
+    crisis_number: str = "988"
+    # Callback requests are always saved in the database. Set this to also POST them.
+    handoff_webhook_url: str = ""
+    handoff_webhook_timeout_ms: int = 3000
+    # Let the LLM reword simple questions. Never readbacks, safety lines, or facts.
+    paraphrase_enabled: bool = False
     paraphrase_max_chars: int = 180
-    faq_min_score: float = 0.2
+    faq_min_score: float = 0.5
     faq_path: str = "data/faq.md"
     calendar_db_path: str = "data/turnwise.sqlite"
     llm_timeout_ms: int = 2000
@@ -155,9 +174,7 @@ class Settings(BaseSettings):
     tts_timeout_ms: int = 800
     tts_lead_ms: int = 300
     tts_abbrev: str = "dr.,mr.,mrs.,ms.,st.,e.g.,i.e.,p.m.,a.m."
-    tts_warmup_phrases: str = (
-        "greeting,one_moment,could_you_repeat,seek_emergency,cannot_book_now,cannot_speak,goodbye"
-    )
+    tts_cache_max_entries: int = 256
     emotion_model_path: str = ""
     emotion_model_enabled: bool = False
     emotion_timeout_ms: int = 80
@@ -229,6 +246,7 @@ class Settings(BaseSettings):
         "vad_max_utterance_ms",
         "vad_timeout_ms",
         "no_input_ms",
+        "handoff_webhook_timeout_ms",
         "no_input_max",
         "audio_clip_peak",
         "asr_pool_slots",
@@ -258,6 +276,7 @@ class Settings(BaseSettings):
         "tts_first_chunk_min_words",
         "tts_later_min_words",
         "tts_max_hold_ms",
+        "tts_cache_max_entries",
         "tts_timeout_ms",
         "tts_lead_ms",
         "emotion_timeout_ms",
@@ -373,7 +392,6 @@ class Settings(BaseSettings):
         "calendar_db_path",
         "tts_voice",
         "tts_abbrev",
-        "tts_warmup_phrases",
         "audio_retain_dir",
     )
     @classmethod
@@ -482,10 +500,6 @@ class Settings(BaseSettings):
         return frozenset(
             part.strip().casefold() for part in self.tts_abbrev.split(",") if part.strip()
         )
-
-    @property
-    def tts_warmup_list(self) -> tuple[str, ...]:
-        return tuple(part.strip() for part in self.tts_warmup_phrases.split(",") if part.strip())
 
     @property
     def tts_frame_samples(self) -> int:

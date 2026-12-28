@@ -86,9 +86,10 @@ class StageMetrics:
     confirm_explicit: Counter
     repair_total: Counter
     handoff_total: Counter
+    handoff_webhook_errors: Counter
     llm_seconds: Histogram
     llm_timeouts: Counter
-    faq_ungrounded: Counter
+    faq_total: Counter
     proposal_rejects: Counter
     calendar_seconds: Histogram
     calendar_conflicts: Counter
@@ -404,6 +405,11 @@ def build_stage_metrics(registry: CollectorRegistry) -> StageMetrics:
             labelnames=("slot",),
             registry=registry,
         ),
+        handoff_webhook_errors=Counter(
+            "turnwise_handoff_webhook_errors",
+            "Callback requests the webhook did not accept. The database row remains.",
+            registry=registry,
+        ),
         handoff_total=Counter(
             "turnwise_handoff",
             "Handoffs by reason.",
@@ -421,9 +427,10 @@ def build_stage_metrics(registry: CollectorRegistry) -> StageMetrics:
             "LLM client calls that exceeded llm_timeout_ms.",
             registry=registry,
         ),
-        faq_ungrounded=Counter(
-            "turnwise_faq_ungrounded",
-            "FAQ replies emitted with zero chunk ids.",
+        faq_total=Counter(
+            "turnwise_faq",
+            "FAQ questions, answered from a chunk or refused.",
+            labelnames=("outcome",),
             registry=registry,
         ),
         proposal_rejects=Counter(

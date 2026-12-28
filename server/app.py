@@ -100,12 +100,10 @@ def create_app(settings: Settings | None = None) -> TurnwiseApp:
     llm_client = _load_llm(resolved, metrics)
     load_templates()
     tts_pool = load_tts_pool(resolved)
-    phrases = warmup_texts(resolved)
     tts_cache = TtsCache(
-        warmup_ids=frozenset(resolved.tts_warmup_list),
-        warmup_texts=frozenset(phrases.values()),
+        warmup_texts=frozenset(warmup_texts(resolved)), max_entries=resolved.tts_cache_max_entries
     )
-    warmup_cache(tts_cache, tts_pool, resolved, metrics)
+    warmup_cache(tts_cache, tts_pool, resolved)
     container = AppContainer(
         settings=resolved,
         registry=registry,
@@ -240,6 +238,7 @@ def _load_llm(settings: Settings, metrics: StageMetrics) -> LlmClient:
             max_batch=settings.llm_max_batch,
         )
     client.queue_wait_observe = metrics.llm_queue_wait.observe
+    client.on_timeout = metrics.llm_timeouts.inc
     return client
 
 

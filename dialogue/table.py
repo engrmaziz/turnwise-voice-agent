@@ -12,9 +12,10 @@ from pydantic import BaseModel, ConfigDict
 
 from dialogue.actions import ACTIONS
 from dialogue.context import StepContext
-from dialogue.guards import BOOKING_INTENTS, GUARDS
-from dialogue.slots import DialogueState
+from dialogue.guards import GUARDS
+from dialogue.slots import BOOKING_INTENTS, DialogueState
 from nlp.urgent import keyword_list, spoken_has_urgent
+from nlp.yes_no import is_abandon, is_done, is_goodbye, read_answer
 from server.config import Settings
 
 RejectFn = Callable[[str], object]
@@ -22,9 +23,8 @@ TransitionFn = Callable[[str, str], object]
 
 TABLE_PATH = Path(__file__).resolve().parent / "transitions.toml"
 
-_YES = frozenset({"yes", "yeah", "yep", "correct", "that's right", "thats right"})
-_NO = frozenset({"no", "nope", "wrong", "incorrect"})
-_BYE = frozenset({"goodbye", "bye", "that's all", "thats all", "nothing else"})
+# In a row, "*" as next_state means the call stays where it is.
+STAY = "*"
 
 
 class Transition(BaseModel):
@@ -36,12 +36,16 @@ class Transition(BaseModel):
     action: str
     next_state: str
     except_states: tuple[str, ...] = ()
+    # Came from a "*" row.
+    shared: bool = False
 
 
 @dataclass(slots=True)
 class Table:
     states: tuple[str, ...]
     rows: tuple[Transition, ...]
+    # The rows as written, before "*" is expanded. For documentation.
+    source: tuple[Transition, ...] = ()
 
 
 def load_table(path: Path | None = None) -> Table:
@@ -50,6 +54,7 @@ def load_table(path: Path | None = None) -> Table:
     states = tuple(str(item) for item in payload["states"])
     state_set = set(states)
     rows: list[Transition] = []
+    source: list[Transition] = []
     for raw in payload["row"]:
         if not isinstance(raw, dict):
             raise ValueError("transition row must be a table")
@@ -58,6 +63,7 @@ def load_table(path: Path | None = None) -> Table:
             raise ValueError(f"unknown guard: {row.guard}")
         if row.action not in ACTIONS:
             raise ValueError(f"unknown action: {row.action}")
+        source.append(row)
         except_set = set(row.except_states)
         if row.state == "*":
             for state in states:
@@ -68,7 +74,8 @@ def load_table(path: Path | None = None) -> Table:
                     event=row.event,
                     guard=row.guard,
                     action=row.action,
-                    next_state=row.next_state,
+                    next_state=state if row.next_state == STAY else row.next_state,
+                    shared=True,
                 )
                 _check_next(expanded, state_set)
                 rows.append(expanded)
@@ -77,7 +84,7 @@ def load_table(path: Path | None = None) -> Table:
             raise ValueError(f"unknown state: {row.state}")
         _check_next(row, state_set)
         rows.append(row)
-    return Table(states=states, rows=tuple(rows))
+    return Table(states=states, rows=tuple(rows), source=tuple(source))
 
 
 def apply_event(
@@ -98,53 +105,56 @@ def apply_event(
             continue
         action = ACTIONS[row.action]
         updated = action(state, ctx)
-        next_state = updated.model_copy(
-            update={
-                "state_id": row.next_state,
-                "last_guard": row.guard,
-                "last_action": row.action,
-            }
-        )
         if on_transition is not None:
             on_transition(state.state_id, row.next_state)
-        return next_state
+        return updated.model_copy(
+            update={"state_id": row.next_state, "last_guard": row.guard, "last_action": row.action}
+        )
     if on_reject is not None:
         on_reject("no_row")
     return state
 
 
-def classify_event(
-    state: DialogueState,
-    *,
-    spoken: str,
-    intent: str,
-    settings: Settings,
-) -> str:
-    """Map an NLU payload onto a table event. Keywords win over intent."""
-    if state.state_id != "URGENT" and spoken_has_urgent(spoken, keyword_list(settings)):
+def classify_event(state: DialogueState, ctx: StepContext, settings: Settings) -> str:
+    """Name the table event for one caller turn. Urgent words win over everything."""
+    spoken = ctx.spoken
+    if spoken_has_urgent(spoken, keyword_list(settings)):
         return "urgent_keyword"
-    if state.state_id != "HANDOFF" and intent == "speak_to_human":
+    if state.state_id in {"URGENT", "HANDOFF"}:
+        return "nlu"
+    if ctx.intent == "speak_to_human":
         return "speak_to_human"
-    lowered = spoken.strip().casefold()
-    offering = state.last_template == "offer_human" or state.last_action == "offer_human"
-    if offering and lowered in _YES:
-        return "offer_human_yes"
-    if offering and lowered in _NO:
-        return "nlu"
-    if state.state_id == "CONFIRM" and lowered in _YES:
-        return "yes"
-    if state.state_id == "CONFIRM" and lowered in _NO:
-        return "no"
-    if intent in {"yes"} or (lowered in _YES and state.state_id == "CONFIRM"):
-        return "yes"
-    if lowered in _BYE and state.state_id == "CLOSE":
+    answer = read_answer(spoken)
+    if state.last_action == "ask_emergency" and answer:
+        return f"emergency_{answer}"
+    if state.last_action == "offer_human" and answer:
+        return f"offer_human_{answer}"
+    if ctx.intent == "urgent_symptom":
+        return "urgent_intent"
+    if is_goodbye(spoken):
         return "goodbye"
-    if intent in BOOKING_INTENTS or intent in {"faq", "out_of_scope"}:
+    if state.state_id == "CLOSE":
+        return _classify_closing(ctx, answer)
+    new_request = ctx.intent in BOOKING_INTENTS and ctx.intent != state.intent
+    if state.state_id == "CONFIRM":
+        # "Cancel that" gives up a booking, but may well approve a cancellation.
+        gives_up = is_abandon(spoken) and not (state.intent == "cancel" and "cancel" in spoken)
+        if gives_up and answer != "yes" and not ctx.nlu_slots:
+            return "abandon"
+        if answer and not ctx.nlu_slots and not (new_request and answer != "yes"):
+            return answer
         return "nlu"
-    if intent == "urgent_symptom":
-        return "urgent_keyword"
-    if lowered in _YES and state.state_id == "CONFIRM":
-        return "yes"
+    if is_abandon(spoken) and not ctx.nlu_slots and state.intent in BOOKING_INTENTS:
+        return "abandon"
+    return "nlu"
+
+
+def _classify_closing(ctx: StepContext, answer: str) -> str:
+    """After "is there anything else", a bare no means goodbye."""
+    if ctx.intent in BOOKING_INTENTS or ctx.intent == "faq":
+        return "nlu"
+    if is_done(ctx.spoken) or answer == "no":
+        return "goodbye"
     return "nlu"
 
 

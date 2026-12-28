@@ -133,7 +133,7 @@ class NluHandler:
             "slots": json.dumps(grounded.values),
             "doctor_candidates": json.dumps(grounded.doctor_candidates),
             "date_choices": json.dumps(grounded.date_choices),
-            "phone_digits": grounded.phone_digits,
+            "phone_partial": grounded.phone_partial,
             "repairs": repairs,
         }
         tracer = self._session.tracer

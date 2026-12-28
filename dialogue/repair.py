@@ -5,6 +5,7 @@ from __future__ import annotations
 from dialogue.slots import DialogueState, confirmed_only
 from server.config import Settings
 
+ASK_TEMPLATE = "ask_slot"
 SPELL_TEMPLATE = "spell_or_digits"
 HANDOFF_TEMPLATE = "handoff_summary"
 
@@ -14,7 +15,7 @@ def template_for_attempts(attempts: int, settings: Settings) -> str:
         return HANDOFF_TEMPLATE
     if attempts >= settings.repair_modality_after:
         return SPELL_TEMPLATE
-    return "ask_slot"
+    return ASK_TEMPLATE
 
 
 def handoff_summary(state: DialogueState) -> str:

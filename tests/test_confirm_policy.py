@@ -50,7 +50,7 @@ def test_implicit_confirm_does_not_mark_confirmed_immediately() -> None:
     assert phone.status == "pending"
 
 
-def test_no_clears_pending_and_increments_attempts() -> None:
+def test_no_withdraws_the_readback_and_keeps_the_values() -> None:
     state = DialogueState(
         state_id="CONFIRM",
         slots={
@@ -61,7 +61,7 @@ def test_no_clears_pending_and_increments_attempts() -> None:
         played_slots={"phone": "5550101234"},
     )
     nxt = apply_no(state)
-    assert "phone" not in nxt.slots
-    assert nxt.slots["patient_name"].status == "confirmed"
-    assert nxt.attempts["phone"] == 1
+    assert nxt.slots == state.slots
+    assert nxt.attempts["confirm"] == 1
     assert nxt.played_text == ""
+    assert nxt.played_slots == {}

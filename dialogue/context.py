@@ -7,6 +7,7 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 
 from server.config import Settings
+from tools.calendar import Opening, Visit
 
 
 @dataclass(slots=True)
@@ -14,6 +15,8 @@ class StepContext:
     event: str
     spoken: str = ""
     intent: str = ""
+    # "rules" may change a request that is under way. A model guess may only start one.
+    intent_source: str = ""
     nlu_slots: dict[str, str] = field(default_factory=dict)
     nlu_conf: dict[str, float] = field(default_factory=dict)
     settings: Settings = field(default_factory=Settings)
@@ -23,6 +26,13 @@ class StepContext:
     faq_chunk_id: str = ""
     faq_reply: str = ""
     appointment_id: str = ""
-    conflict_alts: tuple[str, ...] = ()
+    visits: tuple[Visit, ...] = ()
+    visit: Visit | None = None
+    openings: tuple[Opening, ...] = ()
+    doctor_candidates: tuple[str, ...] = ()
+    date_choices: tuple[str, ...] = ()
+    phone_digits: int = 0
+    change_slot: str = ""
+    urgency: str = ""
     offer_latched: bool = False
     source: str = "nlu"

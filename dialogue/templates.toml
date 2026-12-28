@@ -1,32 +1,45 @@
-# Keyed by FSM action name. Missing keys fail at load.
+# Everything the agent can say. Tables are keyed by FSM action name; a missing or
+# unknown action fails at load. {braces} are filled from confirmed or read-back values.
 
 [say_greeting]
 id = "greet"
-text = "Hello, this is Turnwise Clinic."
+text = "Hello, this is {clinic}. I'm the automated assistant. How can I help you today?"
 
 [ask_slot]
 id = "ask_slot"
-text = "I still need {slot}."
-ask = "I still need that detail."
-short = "What next?"
+text = "{question}"
 
 [set_patient]
 id = "ask_intent"
-text = "Are you calling to book, move, or cancel a visit?"
+text = "Thanks, {patient_name}. Would you like to book, move, cancel, or check a visit?"
 
 [set_intent]
 id = "ask_slot"
-text = "I still need that detail."
-ask = "I still need that detail."
+text = "{question}"
 
 [ask_intent]
 id = "ask_intent"
-text = "Are you calling to book, move, or cancel a visit?"
+text = "I can book, move, cancel, or check a visit, or answer a question about the clinic. What do you need?"
+
+[ask_which]
+id = "ask_which"
+text = "You have more than one visit coming up: {visits}. Which one do you mean?"
+
+[lookup]
+id = "one_moment"
+text = "One moment."
+
+[not_found]
+id = "not_found"
+text = "I can't find an upcoming visit under {patient_name} with that number. Let's try the number again. What phone number is the visit under?"
+
+[say_visits]
+id = "say_visits"
+text = "You have {visits}. Is there anything else I can help with?"
 
 [confirm]
 id = "confirm_readback"
-text = "I will book {doctor} on {date} at {time}. Is that right?"
-short = "Is that right?"
+text = "{readback}"
 
 [execute]
 id = "one_moment"
@@ -34,59 +47,172 @@ text = "One moment."
 
 [say_done]
 id = "booked"
-text = "Your visit is booked."
+text = "{done} Is there anything else I can help with?"
 
 [reoffer]
 id = "reoffer"
-text = "That time was just taken. I can offer another slot."
+text = "{openings}"
 
 [handoff]
 id = "handoff_summary"
-text = "I will put you through to the front desk."
+text = "{notice} I've asked our front desk to call you back at {phone}. Thank you for calling. Goodbye."
 
 [handoff_asr]
 id = "handoff_asr"
-text = "I am having trouble hearing you. I will put you through to the front desk."
+text = "I'm having trouble hearing you. {callback}"
+
+[handoff_no_phone]
+id = "handoff_no_phone"
+text = "I couldn't get a number to call back. Please call the front desk directly. Goodbye."
 
 [urgent_message]
 id = "seek_emergency"
-text = "If this is an emergency, hang up and call emergency services now."
+text = "This may be an emergency. Please hang up and call {emergency_number} now."
+
+[ask_emergency]
+id = "ask_emergency"
+text = "Are you having a medical emergency right now?"
+
+[resume]
+id = "resume"
+text = "Okay. {question}"
+
+[say_again]
+id = "say_again"
+text = "Sorry, I didn't catch that. {question}"
+
+[still_there]
+id = "still_there"
+text = "Are you still there? {question}"
+
+[hang_up_quiet]
+id = "hang_up_quiet"
+text = "I can't hear anyone, so I'll hang up now. Please call again. Goodbye."
 
 [faq_enter]
 id = "faq_search"
-text = "Let me check the clinic FAQ."
+text = "Let me check."
 
 [say_faq]
 id = "faq"
-text = "{faq}"
+text = "{faq} {question}"
 
 [say_faq_refuse]
 id = "faq_refuse"
-text = "I do not have that in the clinic FAQ."
+text = "I don't have that information. The front desk can help with it. {question}"
+
+[ask_more]
+id = "ask_more"
+text = "What else can I do for you? I can book, move, cancel, or check a visit."
+
+[abandon]
+id = "abandon"
+text = "Okay, I've left everything as it was. Is there anything else I can help with?"
 
 [say_goodbye]
 id = "goodbye"
-text = "Goodbye."
+text = "{unfinished} Thank you for calling. Goodbye."
 
 [repair]
-id = "spell_or_digits"
-text = "Please spell that, or say the digits one at a time."
-
-[clear_pending]
 id = "ask_slot"
-text = "I still need that detail."
-ask = "I still need that detail."
-short = "What next?"
+text = "{question}"
+
+[ask_change]
+id = "ask_change"
+text = "Okay. What should I change?"
+
+[drop_slot]
+id = "ask_slot"
+text = "{question}"
 
 [offer_human]
 id = "offer_human"
 text = "Would you like me to get a person?"
 
+# One question per slot. ``again`` is used from the second try, ``short`` for a
+# caller who sounds frustrated.
+[ask.patient_name]
+first = "What name is the visit under?"
+again = "Sorry, could you say your first and last name again?"
+short = "Your full name?"
+
+[ask.phone]
+first = "What is your ten digit phone number?"
+again = "Please say all ten digits, one at a time."
+short = "Your ten digit number?"
+
+[ask.doctor]
+first = "Which doctor would you like to see?"
+again = "Which doctor? You can also say first available."
+short = "Which doctor?"
+
+[ask.date]
+first = "What day works for you?"
+again = "Please say a day, like next Tuesday or March third."
+short = "Which day?"
+
+[ask.time]
+first = "What time would you like?"
+again = "Please say a time, like ten thirty in the morning."
+short = "What time?"
+
+[ask.intent]
+first = "Would you like to book, move, cancel, or check a visit?"
+again = "You can say book, move, cancel, or check a visit."
+short = "How can I help?"
+
+[ask.visit]
+first = "Which visit do you mean?"
+again = "Please say the day of the visit."
+short = "Which visit?"
+
+[ask.more]
+first = "Is there anything else I can help with?"
+again = "Is there anything else I can help with?"
+short = "Anything else?"
+
+[ask.confirm]
+first = "Shall I go ahead?"
+again = "Shall I go ahead? Please say yes or no."
+short = "Shall I go ahead?"
+
+[ask.continue]
+first = "Shall we carry on with your visit?"
+again = "Shall we carry on with your visit?"
+short = "Shall we carry on?"
+
+# Whole sentences chosen by the request or by what went wrong.
+[phrase]
+confirm_book = "Let me check that. {doctor} on {date} at {time}, for {patient_name}, phone number {phone}. Shall I book it?"
+confirm_reschedule = "I'll move your visit with {visit_doctor} from {visit_when} to {date} at {time}{new_doctor}. Shall I go ahead?"
+confirm_cancel = "I found your visit with {visit_doctor} on {visit_when}. Shall I cancel it?"
+booked = "You're booked with {visit_doctor} on {visit_when}."
+moved = "Your visit is now with {visit_doctor} on {visit_when}."
+cancelled = "Your visit with {visit_doctor} on {visit_when} is cancelled."
+no_visits = "no upcoming visits"
+openings = "I don't have that time{with_doctor}. The closest I have is {choices}. Which would you like?"
+no_openings = "I don't have anything open{with_doctor} around then. What other day would work?"
+callback_known = "Our front desk will call you back at {phone}. Goodbye."
+callback_ask = "I'll have our front desk call you back. What number should they use?"
+crisis_line = "I'm really glad you called. Please call or text {crisis_number} now to talk with someone, day or night. If you are in danger, call {emergency_number}."
+seek_emergency_again = "If this is an emergency, hang up and call {emergency_number} now. If it is not an emergency, say so and I'll continue."
+unfinished = "Nothing has been booked or changed."
+why_repair = "I'm sorry, I'm not getting this right."
+why_visits_none = "I'm sorry, I still can't find that visit."
+why_tool_error = "I'm sorry, our booking system isn't answering."
+heard_digits = "I have {count} digits so far. What are the rest?"
+which_doctor = "Did you say {first} or {second}?"
+which_date = "Did you mean {first} or {second}?"
+bad_date_past = "That day has already passed."
+bad_date = "I didn't get a day I can use."
+bad_time = "I didn't get a time I can use."
+bad_time_grid = "Visits start on the hour or every five minutes after it."
+bad_phone = "That wasn't a ten digit number."
+bad_doctor = "I don't have a doctor by that name."
+
 [warmup]
-greeting = "Hello, this is Turnwise Clinic."
 one_moment = "One moment."
-could_you_repeat = "Could you repeat that?"
-seek_emergency = "If this is an emergency, hang up and call emergency services now."
+could_you_repeat = "Sorry, I didn't catch that."
 cannot_book_now = "I cannot book that right now."
 cannot_speak = "I am having trouble speaking. Please hold."
 goodbye = "Goodbye."

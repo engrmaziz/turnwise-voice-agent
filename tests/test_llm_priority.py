@@ -9,7 +9,7 @@ from models.llm_client import LlmClient, ProposalSchema
 async def test_speaking_job_finishes_before_idle_when_queued_together() -> None:
     client = LlmClient.stub(
         timeout_ms=5000,
-        response='{"intent":"book","slots":{}}',
+        response='{"intent":"book"}',
         sleep_s=0.05,
         max_batch=1,
     )
