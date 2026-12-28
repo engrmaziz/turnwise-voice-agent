@@ -26,7 +26,7 @@ async def test_play_indexes_start_at_zero_not_capture_index(harness: Harness) ->
         sent.append(int.from_bytes(data[1:5], "little"))
 
     pool = TtsPool.stub(timeout_ms=800, frame_bytes=harness.settings.tts_pcm_bytes)
-    cache = TtsCache(warmup_ids=frozenset())
+    cache = TtsCache()
     playback = PlaybackCursor()
     handler = AudioOutHandler(
         session=harness.session,
@@ -63,7 +63,7 @@ async def test_timeout_plays_cached_cannot_speak(harness: Harness) -> None:
         sent.append(data)
 
     phrase = "I am having trouble speaking. Please hold."
-    cache = TtsCache(warmup_ids=frozenset({"cannot_speak"}), warmup_texts=frozenset({phrase}))
+    cache = TtsCache(warmup_texts=frozenset({phrase}))
     cache.store(
         phrase,
         harness.settings.tts_voice,

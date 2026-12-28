@@ -51,11 +51,10 @@ async def test_stub_cache_and_synth_latency_writes_json(harness: Harness, tmp_pa
     pool = TtsPool.stub(timeout_ms=800, frame_bytes=harness.settings.tts_pcm_bytes)
     phrases = warmup_texts(harness.settings)
     cache = TtsCache(
-        warmup_ids=frozenset(harness.settings.tts_warmup_list),
-        warmup_texts=frozenset(phrases.values()),
+        warmup_texts=frozenset(phrases),
     )
-    warmup_cache(cache, pool, harness.settings, harness.metrics)
-    greeting = phrases["greeting"]
+    warmup_cache(cache, pool, harness.settings)
+    greeting = phrases[0]
     job = TtsJob(
         session_id=harness.session.session_id,
         generation=0,
@@ -77,7 +76,7 @@ async def test_stub_cache_and_synth_latency_writes_json(harness: Harness, tmp_pa
     assert first_text.startswith("Dr. Khan")
     assert first_text != long_text
     synth_ms: list[float] = []
-    cold = TtsCache(warmup_ids=frozenset())
+    cold = TtsCache()
     for _ in range(20):
         started = time.perf_counter()
         await cached_synthesize(
@@ -95,7 +94,7 @@ async def test_stub_cache_and_synth_latency_writes_json(harness: Harness, tmp_pa
             metrics=harness.metrics,
         )
         synth_ms.append((time.perf_counter() - started) * 1000.0)
-        cold = TtsCache(warmup_ids=frozenset())
+        cold = TtsCache()
     pool.close()
     cache_p50 = round(_percentile(cache_ms, 50), 4)
     stub_p50 = round(_percentile(synth_ms, 50), 4)

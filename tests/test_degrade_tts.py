@@ -16,7 +16,7 @@ async def test_cached_cannot_speak_plays(harness: Harness) -> None:
         sent.append(data)
 
     phrase = "I am having trouble speaking. Please hold."
-    cache = TtsCache(warmup_ids=frozenset({"cannot_speak"}), warmup_texts=frozenset({phrase}))
+    cache = TtsCache(warmup_texts=frozenset({phrase}))
     cache.store(
         phrase,
         harness.settings.tts_voice,
@@ -54,7 +54,7 @@ async def test_empty_cache_closes_session(harness: Harness) -> None:
         settings=harness.settings,
         metrics=harness.metrics,
         pool=TtsPool.unavailable(timeout_ms=50),
-        cache=TtsCache(warmup_ids=frozenset()),
+        cache=TtsCache(),
         playback=PlaybackCursor(),
         send=send,
     )

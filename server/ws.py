@@ -249,7 +249,7 @@ def _build_call(
         metrics=metrics,
         pool=container.tts_pool
         or TtsPool.stub(timeout_ms=settings.tts_timeout_ms, frame_bytes=settings.tts_pcm_bytes),
-        cache=container.tts_cache or TtsCache(warmup_ids=frozenset(settings.tts_warmup_list)),
+        cache=container.tts_cache or TtsCache(),
         playback=playback,
         send=websocket.send_bytes,
         hangup=hangup,

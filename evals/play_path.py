@@ -45,7 +45,7 @@ async def run_scripted_play(
     migrate(db, names)
     session = Session(str(uuid4()), now=now, timezone=timezone)
     session.barge_in_enabled = True
-    phrases = cache if cache is not None else TtsCache(warmup_ids=frozenset())
+    phrases = cache if cache is not None else TtsCache()
     playback = PlaybackCursor()
     audio_out = AudioOutHandler(
         session=session,

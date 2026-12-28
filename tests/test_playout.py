@@ -29,7 +29,7 @@ class Line:
             settings=harness.settings,
             metrics=harness.metrics,
             pool=self.pool,
-            cache=TtsCache(warmup_ids=frozenset()),
+            cache=TtsCache(),
             playback=self.playback,
             send=self.send,
             hangup=self.hangup,

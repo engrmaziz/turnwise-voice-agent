@@ -3,11 +3,16 @@
 from __future__ import annotations
 
 import hashlib
+import re
+import threading
 import time
+from collections import OrderedDict
 from collections.abc import Callable
 
-from dialogue.templates import load_templates
+from dialogue.templates import TemplateCatalog, load_templates
 from models.tts_pool import TtsError, TtsJob, TtsPool, TtsResult
+from nlp.chunker import chunk_stream
+from nlp.tn import TnContext, normalize_for_tts
 from pipeline.metrics import StageMetrics
 from server.config import Settings
 
@@ -20,60 +25,107 @@ def cache_key(text: str, voice: str, speed: float) -> str:
 
 
 class TtsCache:
-    """Process-local PCM keyed by sha256(text|voice|speed)."""
+    """Process-local PCM keyed by sha256(text|voice|speed).
+
+    Warm phrases stay for the life of the process. Everything else is kept most
+    recently used first, up to ``max_entries``, so memory stays flat however
+    many callers say their names.
+    """
 
     def __init__(
-        self,
-        *,
-        warmup_ids: frozenset[str],
-        warmup_texts: frozenset[str] = frozenset(),
+        self, *, warmup_texts: frozenset[str] = frozenset(), max_entries: int = 256
     ) -> None:
-        self._pcm: dict[str, bytes] = {}
-        self._warmup_ids = warmup_ids
+        self._warm: dict[str, bytes] = {}
+        self._recent: OrderedDict[str, bytes] = OrderedDict()
         self._warmup_texts = warmup_texts
-        self._warmup_keys: set[str] = set()
+        self._max_entries = max(1, max_entries)
+
+    def __len__(self) -> int:
+        return len(self._warm) + len(self._recent)
 
     def lookup(self, text: str, voice: str, speed: float) -> bytes | None:
-        return self._pcm.get(cache_key(text, voice, speed))
+        key = cache_key(text, voice, speed)
+        if key in self._recent:
+            self._recent.move_to_end(key)
+            return self._recent[key]
+        return self._warm.get(key)
 
     def store(
         self, text: str, voice: str, speed: float, pcm: bytes, *, warmup: bool = False
     ) -> str:
         key = cache_key(text, voice, speed)
-        self._pcm[key] = pcm
         if warmup:
-            self._warmup_keys.add(key)
+            self._warm[key] = pcm
+            return key
+        self._recent[key] = pcm
+        self._recent.move_to_end(key)
+        while len(self._recent) > self._max_entries:
+            self._recent.popitem(last=False)
         return key
 
-    def is_warmup(self, *, phrase_id: str = "", text: str = "") -> bool:
-        if phrase_id and phrase_id in self._warmup_ids:
-            return True
-        return bool(text and text in self._warmup_texts)
+    def is_warmup(self, text: str) -> bool:
+        return text in self._warmup_texts
 
 
-def warmup_texts(settings: Settings) -> dict[str, str]:
-    catalog = load_templates()
-    out: dict[str, str] = {}
-    for phrase_id in settings.tts_warmup_list:
-        text = catalog.warmup.get(phrase_id, "")
-        if text:
-            out[phrase_id] = text
-    return out
+def warmup_texts(settings: Settings) -> tuple[str, ...]:
+    """Every fixed sentence, cut and normalized exactly as a live call would.
+
+    The cache is keyed by the text the voice receives. Warming the raw template
+    would fill it with phrases no call ever looks up.
+    """
+    known = {
+        "clinic": settings.clinic_name,
+        "emergency_number": settings.emergency_number,
+        "crisis_number": settings.crisis_number,
+    }
+    out: dict[str, None] = {}
+    for line in _fixed_lines(load_templates()):
+        for name, value in known.items():
+            line = line.replace("{" + name + "}", value)
+        for sentence in re.split(r"(?<=[.?!])\s+(?=[A-Z{])", line):
+            if "{" not in sentence:
+                for first in (True, False):
+                    out.update(dict.fromkeys(_spoken_pieces(sentence, first, settings)))
+    return tuple(out)
+
+
+def _fixed_lines(catalog: TemplateCatalog) -> list[str]:
+    lines = [*catalog.warmup.values(), *(item.text for item in catalog.by_action.values())]
+    for ask in catalog.ask.values():
+        lines += [ask.first, ask.again, ask.short]
+    return [*lines, *catalog.phrase.values()]
+
+
+def _spoken_pieces(sentence: str, first: bool, settings: Settings) -> list[str]:
+    pieces: list[str] = []
+    rest = sentence
+    while rest.strip():
+        flushed, remainder = chunk_stream(rest, first, settings)
+        if not flushed:
+            flushed, remainder = [rest.strip()], ""
+        pieces += [normalize_for_tts(piece, TnContext()) for piece in flushed]
+        rest, first = remainder, False
+    return pieces
 
 
 def warmup_cache(
     cache: TtsCache,
     pool: TtsPool,
     settings: Settings,
-    metrics: StageMetrics,
+    *,
+    stop: threading.Event | None = None,
 ) -> None:
-    """Fill greeting and filler phrases. Failures leave a hole counted at runtime."""
-    del metrics
+    """Fill the fixed phrases. Failures leave a hole counted at runtime.
+
+    Error phrases come first: they are needed exactly when synthesis fails.
+    """
     if not pool.available or pool.synth_sync is None:
         return
     voice = settings.tts_voice
     speed = settings.tts_speed
-    for _phrase_id, text in warmup_texts(settings).items():
+    for text in warmup_texts(settings):
+        if stop is not None and stop.is_set():
+            return
         try:
             pcm = pool.synth_sync(text, voice, speed)
         except TtsError:
@@ -90,7 +142,6 @@ async def cached_synthesize(
     *,
     live: Callable[[], int],
     metrics: StageMetrics,
-    warmup_id: str = "",
 ) -> TtsResult | None:
     started = time.perf_counter()
     hit = cache.lookup(job.text, job.voice, job.speed)
@@ -103,7 +154,7 @@ async def cached_synthesize(
             metrics.tts_first_chunk.observe(latency_ms / 1000.0)
         return TtsResult(pcm=hit, generation=job.generation, cache_hit=True, latency_ms=latency_ms)
     metrics.tts_cache_misses.inc()
-    if cache.is_warmup(phrase_id=warmup_id, text=job.text):
+    if cache.is_warmup(job.text):
         metrics.tts_cache_miss_warmup.inc()
     result = await pool.synthesize(job, live=live)
     if result is None:

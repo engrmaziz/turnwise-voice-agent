@@ -174,7 +174,6 @@ class AudioOutHandler:
             filler=int(event.payload.get("filler") or 0),
             first_chunk=int(event.payload.get("first_chunk") or 0) == 1,
         )
-        template_id = str(event.payload.get("template_id") or "")
         if job.first_chunk:
             self._playback.begin_utterance()
         try:
@@ -184,7 +183,6 @@ class AudioOutHandler:
                 job,
                 live=lambda: self._session.generation,
                 metrics=self._metrics,
-                warmup_id=template_id,
             )
         except TtsTimeoutError:
             await self._on_pool_error(event.generation)
