@@ -297,6 +297,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--first", type=int, default=0, help="index of the first call")
     parser.add_argument("--voice", type=Path, default=VOICE)
     parser.add_argument("--out", type=Path, default=None)
+    parser.add_argument(
+        "--min-success", type=float, default=0.0, help="exit 1 below this, or on any wrong write"
+    )
     parser.add_argument("--server-log", type=Path, default=None)
     args = parser.parse_args(argv)
     if not args.voice.is_file():
@@ -333,6 +336,12 @@ def main(argv: list[str] | None = None) -> int:
     if args.out is not None:
         args.out.parent.mkdir(parents=True, exist_ok=True)
         args.out.write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8")
+    if args.min_success > 0:
+        rate = sum(item.success for item in results) / len(results)
+        wrong = sum(item.wrong_write for item in results)
+        if rate < args.min_success or wrong:
+            print(f"gate failed: success {rate:.2f}, wrong writes {wrong}")
+            return 1
     return 0
 
 

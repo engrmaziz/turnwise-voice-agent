@@ -2,11 +2,20 @@ name: ci
 
 on:
   push:
+    branches: [main]
   pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
@@ -23,5 +32,64 @@ jobs:
         run: uv run mypy --strict server pipeline models dialogue nlp tools evals training tests scripts
       - name: Test
         run: uv run pytest
-      - name: Eval smoke
-        run: uv run python -m evals.smoke_gate --write-only --artifact docs/results/smoke_artifact.json
+      - name: Test the browser client
+        run: npm test
+        working-directory: client
+      - name: Scripted scenarios
+        run: uv run python -m evals.smoke_gate --artifact "$RUNNER_TEMP/smoke.json"
+
+  # Real speech in, real speech out, over the real socket. Judged by the database.
+  spoken-calls:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.11"
+          enable-cache: true
+      - uses: actions/cache@v4
+        with:
+          path: models/weights
+          key: weights-${{ hashFiles('models/lock.toml') }}
+      - name: Install
+        run: uv sync --frozen --all-groups --extra tts --extra asr
+      - name: Models, checked against the lock
+        run: uv run python scripts/download_models.py --group core --group eval
+      - name: Tests that need the models
+        run: uv run pytest
+      - name: Phone the server
+        run: >
+          uv run python -m evals.spoken.run --calls 8 --min-success 0.75
+          --out "$RUNNER_TEMP/spoken.json" --server-log "$RUNNER_TEMP/server.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: spoken-calls
+          path: |
+            ${{ runner.temp }}/spoken.json
+            ${{ runner.temp }}/server.log
+
+  # The way a new user starts it.
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Write secrets
+        run: python3 scripts/make_env.py
+      - name: Build and start
+        run: docker compose up --build --detach --wait --wait-timeout 120 app
+      - name: Ready with real models, and metrics locked
+        run: |
+          curl --fail --silent --show-error http://127.0.0.1:8010/ready
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8010/metrics)" = 401
+          docker compose exec -T app python -c "import os; assert os.getuid() != 0"
+      - name: The database survives a restart
+        run: |
+          docker compose restart app
+          docker compose up --detach --wait --wait-timeout 120 app
+          docker compose exec -T app test -s /data/turnwise.sqlite
+      - name: Logs
+        if: failure()
+        run: docker compose logs app
