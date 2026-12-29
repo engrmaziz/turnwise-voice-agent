@@ -76,8 +76,6 @@ def answer_complete(text: str, expected_slot: str, *, digits: int = 10) -> float
         return LIKELY if len(folded.split()) >= 2 else UNKNOWN
     if _FAREWELL.search(folded):
         return CLEAR
-    if read_answer(folded) and len(folded.split()) <= 3:
-        return LIKELY
     asks = rule_intent(folded)
     if asks == "book" and not _TIME.search(folded):
         return UNKNOWN  # Often followed by a doctor or a day, so there is no hurry.
