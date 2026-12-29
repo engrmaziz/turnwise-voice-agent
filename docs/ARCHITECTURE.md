@@ -66,11 +66,18 @@ question (`nlp/complete.py`, `pipeline/stages/endpoint.py`):
 
 | Heard | Wait |
 |---|---|
-| A complete answer: ten digits, "yes" | 200 ms |
-| Reads as an answer: "Tuesday at ten", two words of a name | 500 ms |
-| Nothing either way | 800 ms |
+| A complete answer: ten digits, "yes", "I can't breathe" | 200 ms |
+| Reads as an answer: "Tuesday at ten", "cancel my appointment" | 500 ms |
+| Nothing either way, or a detail may follow: "book an appointment" | 800 ms |
+| As many words as a number has digits, one of them misheard | 1000 ms |
 | Mid-sentence: "my name is" | 1200 ms |
 | Part of a phone number | 2000 ms |
+
+The recognizer works in 320 ms steps and holds back the last word until more sound comes.
+After 160 ms of quiet it is asked for everything at once, so the rules above judge the whole
+sentence and its text is ready when the turn ends. If the caller goes on, the recognizer
+starts over from the first sound of the sentence, because words after an early finish are
+misheard more often.
 
 ## From sounds to values
 
@@ -108,7 +115,10 @@ callback number first and can correct it.
 Emergency words are checked before anything else, in every state, by a list
 (`nlp/urgent.py`). The list errs on the safe side: "I had chest pain last year" also gets
 the emergency line, and the caller can say it is not an emergency. Talk of suicide gets
-the crisis line instead of 911.
+the crisis line instead of 911. Two nets sit behind the list. A sentence with a warning
+word in it, such as "numb" or "suddenly", and no request gets one question: "Are you having
+a medical emergency right now?" A first sentence that cannot be placed at all is answered
+with what to do in an emergency, and then the menu.
 
 ## The calendar
 

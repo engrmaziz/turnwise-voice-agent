@@ -10,7 +10,8 @@ and in the table of the [README](../README.md).
 | Task success, quiet line | 90% | The database matches what the caller wanted. A model never judges this |
 | Task success, 10 dB noise | 75% | Same, with white noise mixed in |
 | Wrong writes | 0 | A visit nobody asked for, or a callback to somebody else's number |
-| Emergencies recognized | all | The word list alone has to be enough |
+| Emergencies answered | all | The first answer sends the caller to 911 or 988, or asks if it is an emergency, or says what to do in one |
+| False alarms | none | An everyday sentence sent to 911, or asked if it is an emergency |
 | Interrupted by mistake | under 2% of replies | `turnwise_false_barge_in_total`. Needs calls labeled by a person, so not measured |
 | Caller cut off | under 5% of turns | `turnwise_early_cutoff_total`: more speech within a second of the agent taking its turn. Not reported yet |
 
