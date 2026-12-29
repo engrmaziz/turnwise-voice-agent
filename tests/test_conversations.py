@@ -7,10 +7,10 @@ from pathlib import Path
 
 import pytest
 
+from evals.text_call import NOW, TextCall
 from models.llm_client import LlmClient
 from server.config import Settings
 from tests.support import counter_value
-from tests.text_call import NOW, TextCall
 from tools.calendar import list_handoffs
 
 ADA = ("my name is ada lovelace", "five five five zero one zero zero one two three")

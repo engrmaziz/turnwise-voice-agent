@@ -105,7 +105,7 @@ def judge(
     elif plan.goal == "person":
         success, wrong, detail = bool(notes), bool(booked), f"{len(notes)} callback notes"
     elif plan.goal == "urgent":
-        success, wrong, detail = "call 911" in everyone, bool(booked), "911 script"
+        success, wrong, detail = "call 911 now" in everyone, bool(booked), "911 script"
     else:
         success = "nine to five" in everyone and not called_back
         wrong, detail = bool(booked), "hours answer"

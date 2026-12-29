@@ -19,7 +19,7 @@ text = "{question}"
 
 [ask_intent]
 id = "ask_intent"
-text = "I can book, move, cancel, or check a visit, or answer a question about the clinic. What do you need?"
+text = "If this is an emergency, hang up and call {emergency_number}. I can book, move, cancel, or check a visit, or answer a question about the clinic. What do you need?"
 
 [ask_which]
 id = "ask_which"

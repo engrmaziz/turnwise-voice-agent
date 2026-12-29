@@ -154,7 +154,13 @@ _NAME_STOPS = (
             "january february march april may june july august september october november "
             "december what when where who how do does can could you your are not no yes "
             "speak talk person human someone here sorry just looking trying wondering good "
-            "fine new patient"
+            "fine new patient "
+            # "My son needs", "I'm having", "my mother broke her": a sentence, not a name.
+            "his her their our having has had have was were been being running feeling "
+            "getting going coming taking needs wants says said just very really so about "
+            "suddenly broke fell hurt hurts drank swallowed took fainted collapsed stopped "
+            "passed lost hit cut can't won't isn't didn't doesn't don't couldn't wasn't "
+            "bleeding choking breathing throwing losing late sick pregnant allergic afraid"
         ).split()
     )
     | set(_UNITS)

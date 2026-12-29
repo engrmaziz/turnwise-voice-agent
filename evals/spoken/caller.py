@@ -125,7 +125,7 @@ class Caller:
     def _decide(self, agent: str) -> str | None:
         plan = self.plan
         text = agent.lower()
-        if "goodbye" in text or "call 911" in text:
+        if "goodbye" in text or "call 911 now" in text:
             return None
         if "what else can i do" in text:
             return "Nothing, thank you. Goodbye."

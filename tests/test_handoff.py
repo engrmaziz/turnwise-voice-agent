@@ -11,9 +11,9 @@ from pathlib import Path
 
 import pytest
 
+from evals.text_call import TextCall
 from server.config import Settings
 from tests.support import counter_value
-from tests.text_call import TextCall
 from tools.calendar import list_handoffs
 from tools.handoff import HandoffError, post_handoff
 

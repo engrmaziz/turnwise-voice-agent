@@ -161,14 +161,43 @@ _SAID_AS = tuple(
 
 # Words that are often an emergency and often are not. One question settles it.
 _RED_FLAG = re.compile(
-    r"\b(?:bleed\w*|blood(?! (?:pressure|tests?|work|draw|sugar|type|panel|drive|thinners?|count|"
-    r"samples?))|breath\w*|numb|dizzy|faint|unconscious|confused|paraly\w+|"
-    r"won't stop|can't (?:feel|move)|hi[dt] (?:my|his|her|their) head|(?:bad|nasty) fall|"
-    r"fell (?:down|off|from)|(?:bad|badly|seriously|really) (?:hurt|injured|burned)|"
-    r"heart (?:is )?(?:racing|pounding|beating|fluttering)|cut myself|wak(?:e|ing) up$|"
-    r"(?:terrible|severe|awful|horrible|worst|unbearable|extreme|so much|a lot of) pain|"
-    r"severe\w*|(?:face|eye|tongue|lips?) (?:is |are )?(?:swollen|swelling)|allergic reaction|"
-    r"(?:want|going) to (?:go|come|care|cure|call|cool|curl) myself|life anymore)\b"
+    r"\b(?:"
+    + "|".join(
+        (
+            # The body stopped doing something.
+            r"(?:can't|cannot|couldn't|won't|not able to|unable to|stopped) (?:\w+ )?(?:feel|move|"
+            r"speak|talk|see|stand|walk|swallow|stay awake|wake|stop)",
+            r"(?:can't|cannot) (?:keep|get) (?:him|her|them) (?:awake|up)|hard to wake|"
+            r"wak(?:e|ing) up$",
+            r"won't stop|unconscious|faint|dizzy|numb|paraly\w+|confused|delirious",
+            r"sudden(?:ly)?|all at once",
+            # Blood, breath, heart, skin.
+            r"bleed\w*|breath\w*|blood(?! (?:pressure|press your|tests?|work|draw|sugar|type|panel|"
+            r"drive|thinners?|count|samples?))",
+            r"heart (?:is )?(?:racing|pounding|beating|fluttering)|"
+            r"lips? (?:\w+ )?(?:look\w*|are|is) (?:blue|gr[ae]y|purple|pale)",
+            r"(?:face|eyes?|lips?|tongue|throat) (?:\w+ ){0,3}(?:swollen|swelling)|"
+            r"allergic reaction|stiff neck|very high fever",
+            r"(?:throw|threw|thrown)\w* up|vomit\w*",
+            # Pain that is more than an ache.
+            r"(?:terrible|severe|awful|horrible|worst|unbearable|extreme|excruciating|sharp|"
+            r"so much|really bad|a lot of) (?:\w+ )?pain|severe\w*|unbearable",
+            # Accidents and poison.
+            r"hi[dt] (?:my|his|her|their) head|bump\w* (?:my|his|her|their) head|"
+            r"(?:bad|nasty|deep) (?:fall|cut|wound|burn)|cut (?:myself|himself|herself)$|"
+            r"fell (?:down|off|from|and)|(?:car )?(?:crash|accident|wreck)$|(?:car|bike) "
+            r"(?:crash|accident|wreck)|smoke|under ?water|under the water|fire",
+            r"(?:bad|badly|seriously|really) (?:hurt|injured|burned)|stuck in (?:my|his|her|their) "
+            r"throat",
+            r"(?:drank|drunk|swallowed|overdos\w+)|having (?:a|an) (?:fit|attack|episode)",
+            # Despair.
+            r"(?:want|going) to (?:go|come|care|cure|call|cool|curl) myself|life anymore",
+            r"(?:wish|better if) i (?:were|was) dead|hopeless|a burden|feel (?:so )?trapped|"
+            r"(?:can't|cannot) (?:take|do|go on)(?: it| this)? any ?more|"
+            r"(?:no|a) reason to (?:live|go on)|hurt (?:someone|somebody|people)",
+        )
+    )
+    + r")\b"
 )
 
 Urgency = Literal["medical", "crisis", ""]

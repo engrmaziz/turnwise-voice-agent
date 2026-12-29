@@ -132,8 +132,11 @@ def classify_event(state: DialogueState, ctx: StepContext, settings: Settings) -
         return f"emergency_{answer}"
     if state.last_action == "offer_human" and answer:
         return f"offer_human_{answer}"
-    unread = not ctx.nlu_slots and ctx.intent_source != "rules" and not answer
-    if ctx.intent == "urgent_symptom" or (unread and ctx.ask_urgent and may_be_urgent(spoken)):
+    # "I'm having trouble breathing" can look like a name.
+    unread = not ctx.nlu_slots.keys() - {"patient_name"} and ctx.intent_source != "rules"
+    bare = bool(answer) and len(spoken.split()) <= 4
+    flagged = unread and not bare and ctx.ask_urgent and may_be_urgent(spoken)
+    if ctx.intent == "urgent_symptom" or flagged:
         return "urgent_intent"
     if is_goodbye(spoken):
         return "goodbye"

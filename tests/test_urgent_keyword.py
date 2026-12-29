@@ -1,8 +1,11 @@
 """Keyword hits escalate. NLU intent book cannot veto. Chest alone does not."""
 
+from pathlib import Path
+
 import pytest
 
 from dialogue.context import StepContext
+from evals.text_call import TextCall
 from nlp.urgent import may_be_urgent, spoken_has_urgent, urgency
 from tests.fsm_helpers import DOCTOR, identity_slots, make_machine
 
@@ -145,3 +148,21 @@ def test_a_request_with_a_red_flag_in_it_is_still_a_request() -> None:
         )
     )
     assert machine.state.last_action != "ask_emergency"
+
+
+async def test_what_cannot_be_placed_gets_the_emergency_line_first(tmp_path: Path) -> None:
+    """No list covers every way to say it, so not understanding is not the end of it."""
+    call = TextCall(tmp_path / "clinic.sqlite")
+    reply = await call.run("the stairs were wet and she is lying there")
+    assert reply.startswith("If this is an emergency, hang up and call 911.")
+
+
+@pytest.mark.parametrize(
+    "said", ["my father suddenly can't speak", "i'm having a hard time breathing"]
+)
+async def test_an_emergency_is_not_taken_for_a_name(tmp_path: Path, said: str) -> None:
+    call = TextCall(tmp_path / "clinic.sqlite")
+    assert "medical emergency right now" in await call.run(said)
+    # Said once is enough. The caller is not asked again after a no.
+    await call.say("no")
+    assert "medical emergency right now" not in await call.say("i'm having a hard time breathing")
