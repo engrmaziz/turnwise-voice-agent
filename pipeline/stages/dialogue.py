@@ -90,6 +90,7 @@ class DialogueHandler:
         "_machine",
         "_metrics",
         "_migrated",
+        "_not_urgent",
         "_notify",
         "_phone_asked",
         "_phone_digits",
@@ -147,6 +148,7 @@ class DialogueHandler:
         self._said: dict[str, JsonValue] = {}
         self._handoff_reason = ""
         self._handoff_posted = False
+        self._not_urgent = False
         self._handoff_waiting: dict[str, str | bool] | None = None
         self._tasks: set[asyncio.Task[None]] = set()
         self.emitted = 0
@@ -207,6 +209,7 @@ class DialogueHandler:
         if self._asks_to_repeat(ctx, before) and self._said:
             await self._emit_say(self._said)
             return
+        self._not_urgent = self._not_urgent or ctx.event == "emergency_no"
         state = await self._advance(self._machine.step(ctx), ctx.event)
         self._session.repeated_no = self._session.repeated_no + 1 if ctx.event == "no" else 0
         self._session.repair_count = max(state.attempts.values(), default=0)
@@ -236,6 +239,7 @@ class DialogueHandler:
             date_choices=_json_strings(payload.get("date_choices")),
             change_slot=named_detail(spoken),
             urgency=urgency(spoken, self._settings),
+            ask_urgent=not self._not_urgent,
             offer_latched=self._session.offer_human,
         )
         conf = payload.get("asr_conf")

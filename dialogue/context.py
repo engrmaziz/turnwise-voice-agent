@@ -39,5 +39,7 @@ class StepContext:
     phone_guess: str = ""
     change_slot: str = ""
     urgency: str = ""
+    # False once the caller has said that it is not an emergency.
+    ask_urgent: bool = True
     offer_latched: bool = False
     source: str = "nlu"

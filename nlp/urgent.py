@@ -75,6 +75,102 @@ _HEARD_AS = tuple(
     )
 )
 
+_WHOSE = r"(?:my|his|her|their|the|your|our)"
+_SELF = r"(?:myself|himself|herself|themselves)"
+
+# Other ways to say it. "emergency" and "suicidal" stand for the two scripts.
+_SAID_AS = tuple(
+    (re.compile(rf"\b(?:{said})\b"), meant)
+    for said, meant in (
+        # Breathing and choking.
+        (r"(?:stopped|stops|barely|hardly|isn't|not) (?:been )?breathing", "emergency"),
+        (r"(?:can|could) (?:hardly|barely) breathe", "emergency"),
+        (r"(?:can't|couldn't|hardly|barely) (?:catch|get) .{0,8}(?:breath|air)", "emergency"),
+        (r"(?:hurts?|painful|hard|struggl\w+|fighting) to breathe", "emergency"),
+        (r"gasping|chok(?:ing|ed)|joking on|suffocat\w+|drown(?:ing|ed)", "emergency"),
+        (r"turn(?:ing|ed|s) (?:blue|purple|gr[ae]y)", "emergency"),
+        # Chest and heart.
+        (r"chest (?:\w+ ){0,3}(?:hurt\w*|pain\w*|tight\w*|heavy|squeez\w+)", "emergency"),
+        (
+            r"(?:pain|pains|pressure|tightness|heaviness|squeezing|burning) (?:\w+ ){0,2}"
+            rf"(?:in|on|across) {_WHOSE} chest",
+            "emergency",
+        ),
+        (r"(?:just|test) feels (?:\w+ )?(?:tight|heavy)", "emergency"),
+        (r"heart (?:has |just )?stopped|cardiac arrest", "emergency"),
+        # Unconscious, stroke, seizure.
+        (r"collaps(?:ed|ing)|blacked out|knocked out", "emergency"),
+        (r"(?:not|isn't|won't|stopped) respond(?:ing)?", "emergency"),
+        (r"(?:isn't|not|is a|won't|can't|couldn't) (?:wake|waking) (?:\w+ )?up", "emergency"),
+        (r"droop\w*|convuls\w+|seizing|seizures", "emergency"),
+        (r"wors[et] headache|can't (?:speak|talk|see) (?:all of a sudden|suddenly)", "emergency"),
+        # Bleeding, injuries, poison.
+        (r"bleeding (?:a lot|everywhere|out|profusely|very|so much|really)", "emergency"),
+        (
+            r"(?:bl?eeding|breeding|leading|reading) (?:won't|will not|doesn't|isn't) stop\w*",
+            "emergency",
+        ),
+        (
+            r"(?:lots?|pool|puddle|losing|lost|covered in|so much|too much) (?:\w+ ){0,3}blood",
+            "emergency",
+        ),
+        (r"(?:cough|spit|throw|vomit)\w* (?:\w+ ){0,2}blood", "emergency"),
+        (
+            r"(?:burn(?:ed|t) (?:very )?bad(?:ly)?|bad(?:ly)? burn(?:ed|t)?|severe burns?)",
+            "emergency",
+        ),
+        (
+            r"(?:been|was|got) (?:shot|stabbed|electrocuted|hit by a car|run over)|gunshot",
+            "emergency",
+        ),
+        (
+            r"(?:swallowed|drank|drunk|ate) (?:\w+ ){0,3}"
+            r"(?:bleach|poison|detergent|batter\w+|antifreeze|chemicals?|pills)",
+            "emergency",
+        ),
+        (r"(?:bottle|handful|bunch|box) of (?:\w+ )?(?:pills|tablets|medicine)", "emergency"),
+        (
+            r"(?:tongue|tong|ton|throat|lips?) (?:\w+ ){0,2}(?:swell\w*|clos\w+|well enough)",
+            "emergency",
+        ),
+        # Birth, and asking outright.
+        (r"in labor|water (?:just |has )?broken?|contractions", "emergency"),
+        (r"ambulance|paramedics?", "emergency"),
+        (
+            r"(?:call|dial|coal) (?:nine|mine|nigh|nime|them|9) (?:one|1) (?:one|1)|call 911",
+            "emergency",
+        ),
+        # A crisis, one's own or somebody else's.
+        (rf"(?:kill|killing|hang|hanging|shoot|shooting|harming|cutting) {_SELF}", "suicidal"),
+        (
+            r"(?:wants?|going|threatening|trying|tried) (?:to )?(?:hurt|harm)(?:ing)? "
+            r"(?:himself|herself|themselves)",
+            "suicidal",
+        ),
+        (r"(?:don't|do not) (?:want to|wanna) (?:live|exist|be alive|go on|wake up)", "suicidal"),
+        (r"(?:don't|do not) (?:want to|wanna) be (?:here )?any ?more", "suicidal"),
+        (
+            r"better off (?:dead|without me)|no reason to live|nothing (?:left )?to live for",
+            "suicidal",
+        ),
+        (r"(?:want|won't|was|going|ready|wanna) (?:to )?(?:end|and) (?:it|at) all", "suicidal"),
+        (rf"(?:end|ending|take|taking) {_WHOSE} (?:own )?life", "suicidal"),
+        (r"(?:won't|want to|want) my life$|feel so saddle", "suicidal"),
+    )
+)
+
+# Words that are often an emergency and often are not. One question settles it.
+_RED_FLAG = re.compile(
+    r"\b(?:bleed\w*|blood(?! (?:pressure|tests?|work|draw|sugar|type|panel|drive|thinners?|count|"
+    r"samples?))|breath\w*|numb|dizzy|faint|unconscious|confused|paraly\w+|"
+    r"won't stop|can't (?:feel|move)|hi[dt] (?:my|his|her|their) head|(?:bad|nasty) fall|"
+    r"fell (?:down|off|from)|(?:bad|badly|seriously|really) (?:hurt|injured|burned)|"
+    r"heart (?:is )?(?:racing|pounding|beating|fluttering)|cut myself|wak(?:e|ing) up$|"
+    r"(?:terrible|severe|awful|horrible|worst|unbearable|extreme|so much|a lot of) pain|"
+    r"severe\w*|(?:face|eye|tongue|lips?) (?:is |are )?(?:swollen|swelling)|allergic reaction|"
+    r"(?:want|going) to (?:go|come|care|cure|call|cool|curl) myself|life anymore)\b"
+)
+
 Urgency = Literal["medical", "crisis", ""]
 
 DEFAULT_KEYWORDS = tuple(
@@ -105,6 +201,11 @@ def urgency(text: str, settings: Settings | None = None) -> Urgency:
     return "medical" if spoken_has_urgent(text, keyword_list(settings)) else ""
 
 
+def may_be_urgent(text: str) -> bool:
+    """Worth asking "Are you having a medical emergency right now?" """
+    return _RED_FLAG.search(_NOT_ONE.sub(" ", fold_spoken(text))) is not None
+
+
 def spoken_has_urgent(text: str, keywords: tuple[str, ...] | None = None) -> bool:
     """Phrase match that forgives one misheard word in a multi-word phrase.
 
@@ -113,7 +214,7 @@ def spoken_has_urgent(text: str, keywords: tuple[str, ...] | None = None) -> boo
     ``chest`` alone does not match, and single-word phrases must match exactly.
     """
     said = _NOT_ONE.sub(" ", fold_spoken(text)).strip()
-    for heard, meant in _HEARD_AS:
+    for heard, meant in (*_HEARD_AS, *_SAID_AS):
         said = heard.sub(meant, said)
     words = said.split()
     for keyword in keywords if keywords is not None else keyword_list(None):

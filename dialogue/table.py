@@ -14,7 +14,7 @@ from dialogue.actions import ACTIONS
 from dialogue.context import StepContext
 from dialogue.guards import GUARDS
 from dialogue.slots import BOOKING_INTENTS, DialogueState
-from nlp.urgent import keyword_list, spoken_has_urgent
+from nlp.urgent import keyword_list, may_be_urgent, spoken_has_urgent
 from nlp.yes_no import is_abandon, is_done, is_goodbye, read_answer
 from server.config import Settings
 
@@ -132,7 +132,8 @@ def classify_event(state: DialogueState, ctx: StepContext, settings: Settings) -
         return f"emergency_{answer}"
     if state.last_action == "offer_human" and answer:
         return f"offer_human_{answer}"
-    if ctx.intent == "urgent_symptom":
+    unread = not ctx.nlu_slots and ctx.intent_source != "rules" and not answer
+    if ctx.intent == "urgent_symptom" or (unread and ctx.ask_urgent and may_be_urgent(spoken)):
         return "urgent_intent"
     if is_goodbye(spoken):
         return "goodbye"

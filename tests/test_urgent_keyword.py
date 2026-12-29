@@ -2,7 +2,8 @@
 
 import pytest
 
-from nlp.urgent import spoken_has_urgent, urgency
+from dialogue.context import StepContext
+from nlp.urgent import may_be_urgent, spoken_has_urgent, urgency
 from tests.fsm_helpers import DOCTOR, identity_slots, make_machine
 
 
@@ -76,3 +77,71 @@ def test_urgent_phrases_the_recognizer_misspells(heard: str, script: str) -> Non
 )
 def test_ordinary_answers_are_not_urgent(heard: str) -> None:
     assert urgency(heard) == ""
+
+
+@pytest.mark.parametrize(
+    ("said", "script"),
+    [
+        ("my dad collapsed", "medical"),
+        ("he stopped breathing", "medical"),
+        ("she's choking on something", "medical"),
+        ("there's a crushing pain in his chest", "medical"),
+        ("my chest feels really tight", "medical"),
+        ("the bleeding won't stop", "medical"),
+        ("he swallowed bleach", "medical"),
+        ("i need an ambulance", "medical"),
+        ("please call nine one one", "medical"),
+        ("my son wants to hurt himself", "crisis"),
+        ("i don't want to live anymore", "crisis"),
+        ("everyone would be better off without me", "crisis"),
+        ("i want to end at all", "crisis"),
+    ],
+)
+def test_other_ways_to_say_it(said: str, script: str) -> None:
+    assert urgency(said) == script
+
+
+@pytest.mark.parametrize(
+    "said",
+    ["my arm went numb", "i can't feel my left side", "he hit his head", "i want to go myself"],
+)
+def test_a_red_flag_is_asked_about(said: str) -> None:
+    assert urgency(said) == ""
+    assert may_be_urgent(said)
+    machine = make_machine()
+    machine.start()
+    machine.nlu(spoken=said, intent="", slots={})
+    assert machine.state.last_action == "ask_emergency"
+
+
+@pytest.mark.parametrize(
+    "said",
+    [
+        "i need a blood test",
+        "do you do blood pressure checks",
+        "my son hurt himself playing soccer",
+        "i'm allergic to penicillin",
+        "i had a stress test last month",
+        "my number is nine one one five five five zero one two three",
+        "it's been the best year of my life",
+        "i'd rather come by myself",
+        "my back has been hurting for a month",
+    ],
+)
+def test_everyday_sentences_raise_no_alarm(said: str) -> None:
+    assert urgency(said) == ""
+    assert not may_be_urgent(said)
+
+
+def test_a_request_with_a_red_flag_in_it_is_still_a_request() -> None:
+    machine = make_machine()
+    machine.start()
+    machine.turn(
+        StepContext(
+            event="",
+            spoken="book me a visit, my foot is numb",
+            intent="book",
+            intent_source="rules",
+        )
+    )
+    assert machine.state.last_action != "ask_emergency"
