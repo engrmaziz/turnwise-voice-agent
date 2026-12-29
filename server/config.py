@@ -98,6 +98,9 @@ class Settings(BaseSettings):
     asr_whisper_model_path: str = "models/weights/whisper/tiny.en"
     asr_pool_slots: int = 1
     asr_finish_timeout_ms: int = 1000
+    # After this much silence the recognizer is asked for the whole text at once,
+    # so the endpointer judges the last word and not the one before it.
+    asr_settle_ms: int = 160
     asr_stub_transcript: str = "book tuesday at two thirty"
     hotword_score: float = 2.0
     clinic_timezone: str = "America/New_York"
@@ -264,6 +267,7 @@ class Settings(BaseSettings):
         "audio_clip_peak",
         "asr_pool_slots",
         "asr_finish_timeout_ms",
+        "asr_settle_ms",
         "endpoint_digit_patience_ms",
         "endpoint_digit_hard_ms",
         "endpoint_hard_silence_ms",

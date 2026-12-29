@@ -163,12 +163,29 @@ class ZipformerUtterance:
         text = str(self.recognizer.get_result(stream))
         return _hypothesis(text, self.generation, is_final=False)
 
+    def settle(self, silent_s: float) -> AsrHypothesis:
+        """The words so far, the last one included.
+
+        ``silent_s`` is the silence already heard. The rest of the pad is added at
+        once instead of waiting for it.
+        """
+        stream = self._ensure_stream()
+        pad_s = max(0.0, _TAIL_PAD_S - silent_s)
+        stream.accept_waveform(
+            self.sample_rate, np.zeros(int(pad_s * self.sample_rate), dtype=np.float32)
+        )
+        self._decode(stream)
+        return self._final(stream)
+
     def finish(self) -> AsrHypothesis:
         stream = self._ensure_stream()
         tail = np.zeros(int(_TAIL_PAD_S * self.sample_rate), dtype=np.float32)
         stream.accept_waveform(self.sample_rate, tail)
         stream.input_finished()
         self._decode(stream)
+        return self._final(stream)
+
+    def _final(self, stream: _SherpaStream) -> AsrHypothesis:
         text = str(self.recognizer.get_result(stream))
         scores = word_confidences(self.recognizer.tokens(stream), self.recognizer.ys_probs(stream))
         return _hypothesis(text, self.generation, is_final=True, scores=scores)

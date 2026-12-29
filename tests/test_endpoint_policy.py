@@ -95,6 +95,14 @@ def test_a_whole_phone_number_ends_at_once() -> None:
         ("doctor", "doctor", 0.0),
         ("doctor nia okonkwo", "doctor", 0.6),
         ("i'd like to", "none", 0.0),
+        ("i can't breathe and", "phone", 0.9),
+        ("no that's all thank you", "none", 0.9),
+        ("i want to cancel my appointment", "none", 0.6),
+        ("i'd like to see doctor khan on friday at ten in the morning", "none", 0.6),
+        # A doctor or a day often follows, so this one waits.
+        ("i'd like to book an appointment", "none", 0.3),
+        ("i need to see a doctor", "none", 0.3),
+        ("i need to see doctor", "none", 0.0),
         ("", "confirm", 0.0),
     ],
 )
@@ -212,3 +220,22 @@ async def test_words_right_after_a_turn_ended_count_as_cutting_in(
         await handler(_heard(harness, frame, speech=False))
     await handler(_heard(harness, 140 + pause, speech=True))
     assert counter_value(harness.metrics.early_cutoff) == cut_offs
+
+
+@pytest.mark.parametrize(
+    ("text", "digits", "ends"),
+    [
+        ("five five five zero one", 10, False),
+        ("my number is five five five zero one", 10, False),
+        ("two one six five five five one three eight", 10, True),
+        # Ten words, though not all of them can be read as digits.
+        ("he won six five by five your one three eight", 10, True),
+        ("three five", 3, True),
+        ("i want to speak to a person", 10, True),
+    ],
+)
+def test_a_misheard_number_does_not_wait_two_seconds(text: str, digits: int, ends: bool) -> None:
+    settings = Settings()
+    score = answer_complete(text, "phone", digits=digits)
+    assert not should_end_turn(990.0, text, score, "phone", settings) or score == 1.0
+    assert should_end_turn(1000.0, text, score, "phone", settings) is ends

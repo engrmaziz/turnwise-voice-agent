@@ -8,7 +8,8 @@ from pathlib import Path
 import pytest
 
 from models.asr_pool import AsrPool, AsrStream
-from pipeline.event import Event, EventKind
+from models.asr_types import AsrHypothesis
+from pipeline.event import Event, EventKind, JsonValue
 from pipeline.stages.asr import AsrHandler
 from tests.conftest import Harness
 from tests.support import counter_value
@@ -186,6 +187,64 @@ async def test_hotword_list_changes_with_vocab_id(harness: Harness) -> None:
     assert doctor != greet
     assert any("Lang" in item for item in doctor)
     assert handler.applied_hotwords == doctor
+
+
+def _listener(harness: Harness, seen: list[Event]) -> tuple[AsrPool, AsrHandler]:
+    async def forward(event: Event) -> None:
+        seen.append(event)
+
+    pool = AsrPool.stub(harness.settings, harness.metrics)
+    handler = AsrHandler(
+        session=harness.session,
+        settings=harness.settings,
+        engine=pool,
+        metrics=harness.metrics,
+        forward=forward,
+    )
+    return pool, handler
+
+
+async def _hear(harness: Harness, handler: AsrHandler, frames: range, *, speech: bool) -> None:
+    for index in frames:
+        harness.session.put_pcm(index, _PCM)
+        payload: dict[str, JsonValue] = {"speech": int(speech), "speech_start": 0}
+        await handler(harness.session.create_event(EventKind.AUDIO, payload, frame_index=index))
+
+
+async def test_a_short_pause_brings_out_the_last_word(harness: Harness) -> None:
+    seen: list[Event] = []
+    pool, handler = _listener(harness, seen)
+    await _hear(harness, handler, range(6), speech=True)
+    assert seen[-1].payload["spoken"] == "book"
+    # 160 ms. The words still inside the decoder come out now, not after the turn.
+    await _hear(harness, handler, range(6, 14), speech=False)
+    assert seen[-1].payload["spoken"] == harness.settings.asr_stub_transcript
+    heard = handler.partials
+    await _hear(harness, handler, range(14, 40), speech=False)
+    assert handler.partials == heard, "a settled pause is not decoded again"
+    await handler(harness.session.create_event(EventKind.TURN_END, {"reason": "endpoint"}))
+    pool.close()
+    assert [event.kind for event in seen].count(EventKind.FINAL) == 1
+
+
+async def test_a_caller_who_goes_on_after_a_pause_loses_no_sound(harness: Harness) -> None:
+    pool, handler = _listener(harness, [])
+    pushed: list[int] = []
+    real = AsrStream.push
+
+    async def counting(stream: AsrStream, pcm: bytes) -> AsrHypothesis | None:
+        pushed.append(len(pcm) // len(_PCM))
+        return await real(stream, pcm)
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(AsrStream, "push", counting)
+        await _hear(harness, handler, range(6), speech=True)
+        await _hear(harness, handler, range(6, 40), speech=False)
+        assert sum(pushed) == 14, "nothing is decoded while the caller is quiet"
+        await _hear(harness, handler, range(40, 42), speech=True)
+        # A new decoder hears the whole utterance as it was, pause included.
+        assert pushed[-2:] == [41, 1]
+    pool.close()
 
 
 def test_asr_stage_does_not_import_an_llm_client() -> None:

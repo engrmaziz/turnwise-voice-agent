@@ -100,6 +100,17 @@ class AsrStream:
             speaking=self._speaking(),
         )
 
+    async def settle(self, silent_s: float) -> AsrHypothesis | None:
+        """The whole text as of this pause, a moment after it began."""
+        if self._finished:
+            raise RuntimeError("settle after finish")
+        return await self._pool.submit(
+            lambda: self._settle_sync(silent_s),
+            generation=self.generation,
+            live=self._live,
+            speaking=self._speaking(),
+        )
+
     async def finish(self) -> AsrHypothesis | None:
         if self._finished:
             raise RuntimeError("finish called twice")
@@ -114,6 +125,10 @@ class AsrStream:
     def _push_sync(self, pcm: bytes) -> AsrHypothesis:
         with self._lock:
             return self._push_locked(pcm)
+
+    def _settle_sync(self, silent_s: float) -> AsrHypothesis:
+        with self._lock:
+            return self._zip.settle(silent_s) if self._zip is not None else self._stub_final()
 
     def _finish_sync(self) -> AsrHypothesis:
         with self._lock:
@@ -144,8 +159,9 @@ class AsrStream:
         )
 
     def _finish_locked(self) -> AsrHypothesis:
-        if self._zip is not None:
-            return self._zip.finish()
+        return self._zip.finish() if self._zip is not None else self._stub_final()
+
+    def _stub_final(self) -> AsrHypothesis:
         if self._sleep_s > 0:
             time.sleep(self._sleep_s)
         text = self._transcript

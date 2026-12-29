@@ -66,6 +66,7 @@ Generated from `server/config.py` by `python -m scripts.config_doc`.
 | `TURNWISE_ASR_WHISPER_MODEL_PATH` | `models/weights/whisper/tiny.en` |  |
 | `TURNWISE_ASR_POOL_SLOTS` | `1` |  |
 | `TURNWISE_ASR_FINISH_TIMEOUT_MS` | `1000` |  |
+| `TURNWISE_ASR_SETTLE_MS` | `160` | After this much silence the recognizer is asked for the whole text at once, so the endpointer judges the last word and not the one before it. |
 | `TURNWISE_ASR_STUB_TRANSCRIPT` | `book tuesday at two thirty` |  |
 | `TURNWISE_HOTWORD_SCORE` | `2.0` |  |
 | `TURNWISE_CLINIC_TIMEZONE` | `America/New_York` |  |

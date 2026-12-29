@@ -44,6 +44,8 @@ class AsrHandler:
         "_roster",
         "_session",
         "_settings",
+        "_settled",
+        "_silent_ms",
         "_stream",
         "_zone",
         "finals",
@@ -74,6 +76,9 @@ class AsrHandler:
         self._expected_vocab_id = session.expected_vocab_id
         self._stream: AsrStream | None = None
         self._last_partial = ""
+        self._silent_ms = 0
+        # The whole text of an utterance that has paused, until the caller goes on.
+        self._settled: AsrHypothesis | None = None
         self.partials = 0
         self.finals = 0
 
@@ -114,10 +119,25 @@ class AsrHandler:
             # VAD only starts from idle, so an open stream holds leftover silence.
             self._stream = None
             self._last_partial = ""
+            self._settled = None
+            self._silent_ms = 0
+        quiet = event.payload.get("speech") == 0
+        if self._settled is not None and self._settled.generation == self._session.generation:
+            if quiet:
+                return
+            # The caller goes on. The decoder was told the sentence is over, and a
+            # word after that is misheard more often, so it hears the original again.
+            self._stream = None
+            pcm = self._session.utterance_pcm(before=event.frame_index) + pcm
+        self._settled = None
+        self._silent_ms = self._silent_ms + self._settings.ws_frame_ms if quiet else 0
         self._sync_hotwords()
         stream = self._ensure_stream()
         try:
             hypothesis = await stream.push(pcm)
+            if quiet and self._silent_ms >= self._settings.asr_settle_ms:
+                hypothesis = await stream.settle(self._silent_ms / 1000.0)
+                self._settled = hypothesis
         except TimeoutError:
             # The frame is still queued for the decoder; only its partial is late.
             self._metrics.asr_timeouts.labels(call="push").inc()
@@ -173,11 +193,14 @@ class AsrHandler:
         stream = self._stream
         self._stream = None
         partial, self._last_partial = self._last_partial, ""
+        hypothesis, self._settled = self._settled, None
+        self._silent_ms = 0
         if stream is None:
             return
         started = time.perf_counter()
         try:
-            hypothesis = await stream.finish()
+            if hypothesis is None or hypothesis.generation != self._session.generation:
+                hypothesis = await stream.finish()
         except TimeoutError:
             # Late is not lost. The words decoded so far beat asking again.
             self._metrics.asr_timeouts.labels(call="finish").inc()
