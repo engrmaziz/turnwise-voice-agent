@@ -11,6 +11,7 @@ _REWRITES = (
     (r"\bo\s*['\u2019]?\s*clock\b", "o'clock"),
     (r"\bre\s+schedule\b", "reschedule"),
     (r"\bweek\s+end\b", "weekend"),
+    (r"\btwel(?:f|ft|ve th|v)\b", "twelfth"),
     (r"\bdr\b\.?", "doctor"),
     (r"\bcan\s?not\b", "can't"),
     (r"\u2019", "'"),

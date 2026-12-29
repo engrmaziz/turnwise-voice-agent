@@ -29,6 +29,10 @@ text = "You have more than one visit coming up: {visits}. Which one do you mean?
 id = "one_moment"
 text = "One moment."
 
+[book_instead]
+id = "one_moment"
+text = "One moment."
+
 [not_found]
 id = "not_found"
 text = "I can't find an upcoming visit under {notice}. Let's try again. What is your first and last name?"

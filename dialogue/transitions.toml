@@ -305,6 +305,13 @@ next_state = "COLLECT_SLOTS"
 
 [[row]]
 state = "LOOKUP"
+event = "visits_none_new"
+guard = "none"
+action = "book_instead"
+next_state = "COLLECT_SLOTS"
+
+[[row]]
+state = "LOOKUP"
 event = "visits_none"
 guard = "lookup_exhausted"
 action = "handoff"

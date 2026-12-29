@@ -45,7 +45,7 @@ _PAIRS = {
 # What this recognizer writes for each digit when it is unsure.
 _SOUNDS_LIKE = {
     "0": "hero year years era earl ear here sera cyra cyril cyrus shiro sirrah sierra throw sous "
-    "yo sea sear seer o you're",
+    "yo sea sear seer o you're theo thir dire dear dearer giro fero tyra tierra turrey",
     "1": "won want once",
     "2": "to too tooth do through",
     "3": "tree free sweep",

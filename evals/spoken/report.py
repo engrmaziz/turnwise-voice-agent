@@ -6,8 +6,11 @@ uv run python -m evals.spoken.report
 from __future__ import annotations
 
 import json
+from collections import Counter
 from pathlib import Path
 from typing import Any
+
+from evals.spoken.run import Judged, summarize
 
 FOLDER = Path("docs/results")
 RUNS = (
@@ -16,6 +19,13 @@ RUNS = (
     ("Loud room (10 dB), 2 calls at once", "spoken_10db.json"),
     ("Quiet line, 4 calls at once", "spoken_parallel_4.json"),
     ("Quiet line, 6 calls at once", "spoken_parallel_6.json"),
+    ("Quiet line, a 600 ms pause in every sentence", "spoken_pause.json"),
+)
+# The same callers and sentences, phoned to the version before and the version after.
+PAIRS = (
+    ("Quiet line", "spoken_before_clean.json", "spoken_clean.json"),
+    ("Loud room (10 dB)", "spoken_before_10db.json", "spoken_10db.json"),
+    ("A 600 ms pause in every sentence", "spoken_before_pause.json", "spoken_pause.json"),
 )
 KINDS = {
     "name": "Name, close enough to find the visit",
@@ -83,8 +93,12 @@ def main() -> int:
             f"| {found['response_ms']['p50']} ms | {found['response_ms']['p95']} ms "
             f"| {f'{cut} ms' if cut else 'none interrupted'} |\n"
         )
-    urgent = json.loads((FOLDER / "spoken_urgent.json").read_text("utf-8"))
-    text += EXPLAIN + _failures(runs) + _entities(entities) + _urgent(urgent) + LIMITS
+    before, after = (
+        json.loads((FOLDER / name).read_text("utf-8"))
+        for name in ("spoken_before_urgent.json", "spoken_urgent.json")
+    )
+    text += EXPLAIN + _pairs() + _failures(runs) + _entities(entities) + _urgent(before, after)
+    text += LIMITS
     (FOLDER / "spoken_calls.md").write_text(text, encoding="utf-8")
     return 0
 
@@ -110,24 +124,54 @@ def _entities(reports: list[dict[str, Any]]) -> str:
     return head + "\n".join(rows) + "\n"
 
 
-def _urgent(report: dict[str, Any]) -> str:
-    caught = report["caught"]
-    rows = "\n".join(
-        f"| {miss['said']} | {miss['heard'].lower()} | "
-        f"{'noisy' if miss['snr_db'] is not None else 'quiet'} |"
-        for miss in report["misses"]
-    )
+def _urgent(before: dict[str, Any], after: dict[str, Any]) -> str:
+    rows = ""
+    for group, label in (
+        ("listed", "24 sentences with phrases from the agent's own list"),
+        ("unseen", "28 sentences from public warning-sign lists, not used on the rules"),
+        ("everyday", "24 everyday sentences, where the right answer is no alarm"),
+    ):
+        for version, report in (("before", before), ("after", after)):
+            found = Counter(item["outcome"] for item in report["heard"] if item["group"] == group)
+            rows += (
+                f"| {label} | {version} | {found['script']} | {found['asked']} | {found['told']} "
+                f"| {found['nothing']} |\n"
+            )
     return (
-        "\n## Emergencies, one sentence each\n\n"
-        "Twenty-four urgent sentences in sixteen voices each. "
-        f"Recognized as urgent: {caught['quiet']} on a quiet line and "
-        f"{caught['15 dB']} in a noisy room, on the first try. The misses:\n\n"
-        f"| Said | Heard | Room |\n|---|---|---|\n{rows}\n\n"
-        "After a miss the agent asks what the caller needs, so they can say it again. These "
-        "misses are why a person has to stay reachable.\n\n"
-        "The rules behind this table were widened after the whole calls above were measured. "
-        "Nothing else in the agent changed in between. Some of the voices had been heard before.\n"
+        "\n## Emergencies, by what the agent says first\n\n"
+        "Each sentence opens a call, in eight voices, half of them in a noisy room (15 dB).\n\n"
+        "| Sentences | Version | Call 911 or 988 now | Asks if it is an emergency "
+        "| Says what to do in an emergency, then the menu | None of these |\n"
+        "|---|---|---|---|---|---|\n" + rows + "\n"
+        "No word list covers every way to describe an emergency: the unseen sentences are mostly "
+        "caught because the agent mentions 911 whenever it cannot place what was said. The price "
+        "is that many everyday sentences hear that one line too. A caller who gets it still has "
+        "to act on it, and in the middle of a booking an unplaced sentence only repeats the "
+        "question unless a warning word is in it.\n"
     )
+
+
+def _pairs() -> str:
+    text = (
+        "\n### Before and after, on the same calls\n\n"
+        "The earlier version is commit 3b6327d. Same callers, voices, and requests.\n\n"
+        "| Run | Version | Did what was asked | Wrong writes | Reply starts, median "
+        "| 95th percentile | Agent spoke before the caller was done |\n"
+        "|---|---|---|---|---|---|---|\n"
+    )
+    for label, *names in PAIRS:
+        reports = [json.loads((FOLDER / name).read_text("utf-8"))["calls"] for name in names]
+        count = min(map(len, reports))
+        for version, calls in zip(("before", "after"), reports, strict=True):
+            found = summarize([Judged(**call) for call in calls[:count]])
+            delay = found["response_ms"]
+            assert isinstance(delay, dict)
+            text += (
+                f"| {label} | {version} | {found['success']} of {count} | {found['wrong_writes']} "
+                f"| {delay['p50']} ms | {delay['p95']} ms "
+                f"| {found['talked_over']} of {found['caller_turns']} turns |\n"
+            )
+    return text
 
 
 if __name__ == "__main__":

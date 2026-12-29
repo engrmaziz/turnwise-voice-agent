@@ -558,3 +558,33 @@ async def test_another_question_after_a_question(db: Path) -> None:
     await call.run("what are your opening hours")
     assert "Example Street" in await call.say("where are you located")
     assert "What name" in await call.say("i'd like to book an appointment")
+
+
+# "Reschedule" heard as "schedule"
+
+
+async def test_schedule_my_appointment_moves_the_visit_that_exists(db: Path) -> None:
+    await _booked(db)
+    call = TextCall(db, session_id="s2")
+    await call.run("i need to schedule my appointment", *ADA, "wednesday")
+    readback = await call.say("two in the afternoon")
+    assert "I'll move your visit" in readback
+    await call.say("yes")
+    assert [status for *_, status in call.booked()].count("booked") == 1
+
+
+async def test_schedule_my_appointment_books_when_there_is_none(db: Path) -> None:
+    call = TextCall(db)
+    await call.run("i need to schedule my appointment", *ADA, "doctor chen", "tuesday")
+    assert "Shall I book it?" in await call.say("ten in the morning")
+
+
+async def test_schedule_my_appointment_in_one_breath(db: Path) -> None:
+    call = TextCall(db)
+    said = "schedule my appointment with doctor chen on tuesday at ten a m"
+    assert "Shall I book it?" in await call.run(said, *ADA)
+
+
+async def test_a_verb_that_was_not_understood_is_asked_about(db: Path) -> None:
+    call = TextCall(db)
+    assert "I can book, move, cancel" in await call.run("i need to escape on my appointment")

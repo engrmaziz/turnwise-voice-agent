@@ -182,6 +182,7 @@ Generated from `dialogue/transitions.toml` by `python -m dialogue.diagram`. For 
 | `COLLECT_SLOTS` | `nlu` | `ready_to_confirm` | `confirm` | `CONFIRM` |
 | `COLLECT_SLOTS` | `nlu` | `needs_lookup` | `lookup` | `LOOKUP` |
 | `COLLECT_SLOTS` | `nlu` | `none` | `ask_slot` | `COLLECT_SLOTS` |
+| `LOOKUP` | `visits_none_new` | `none` | `book_instead` | `COLLECT_SLOTS` |
 | `LOOKUP` | `visits_none` | `lookup_exhausted` | `handoff` | `HANDOFF` |
 | `LOOKUP` | `visits_none` | `none` | `not_found` | `COLLECT_SLOTS` |
 | `LOOKUP` | `visits_found` | `check_request` | `say_visits` | `CLOSE` |
@@ -252,8 +253,8 @@ stateDiagram-v2
   COLLECT_SLOTS --> COLLECT_SLOTS
   COLLECT_SLOTS --> CONFIRM
   COLLECT_SLOTS --> LOOKUP
-  LOOKUP --> HANDOFF
   LOOKUP --> COLLECT_SLOTS
+  LOOKUP --> HANDOFF
   LOOKUP --> CLOSE
   LOOKUP --> CONFIRM
   CONFIRM --> COLLECT_SLOTS

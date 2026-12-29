@@ -6,9 +6,11 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
+from nlp.fold import fold_spoken
 from nlp.grounding import Grounded, ground, parse_doctor
 from nlp.hotwords import load_heard_as, load_roster
 from nlp.intent_rules import rule_intent
+from nlp.phone_number import read_number
 from server.config import Settings
 
 _ZONE = ZoneInfo("America/New_York")
@@ -187,7 +189,7 @@ def test_moving_a_visit_uses_the_new_day() -> None:
         ("I'D LIKE TO BOOK AN APPOINTMENT", "book"),
         ("can I see doctor khan", "book"),
         ("I need to see a doctor", "book"),
-        ("I need to schedule my appointment", "book"),
+        ("I need to schedule my appointment", "reschedule"),
         ("AND I SCHED YOU A VISIT", "book"),
         ("COUNSEL MY APPOINTMENT", "cancel"),
         ("THESE CANDLE MY APPOINTMENT", "cancel"),
@@ -241,3 +243,14 @@ def test_a_doctor_is_found_by_what_the_recognizer_writes() -> None:
         heard_as=load_heard_as(roster),
     )
     assert doctor == "Dr. Lila Nguyen"
+
+
+def test_twelfth_without_its_last_sound() -> None:
+    assert fold_spoken("JANUARY TWELF") == "january twelfth"
+
+
+def test_other_spellings_of_zero() -> None:
+    for zero in ("theo", "thir", "dearer", "tierra"):
+        assert read_number(f"seven eight nine five five five {zero} one three three", 10) == (
+            "7895550133"
+        )

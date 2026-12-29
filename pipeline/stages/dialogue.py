@@ -39,6 +39,7 @@ from dialogue.slots import BOOKING_INTENTS, DialogueState, SlotValue
 from dialogue.table import classify_event
 from models.llm_client import LlmClient
 from nlp.hotwords import load_roster
+from nlp.intent_rules import may_be_new
 from nlp.phone_number import read_number
 from nlp.urgent import urgency
 from nlp.yes_no import is_repeat, read_answer
@@ -88,6 +89,7 @@ class DialogueHandler:
         "_handoff_waiting",
         "_llm",
         "_machine",
+        "_maybe_new",
         "_metrics",
         "_migrated",
         "_not_urgent",
@@ -149,6 +151,7 @@ class DialogueHandler:
         self._handoff_reason = ""
         self._handoff_posted = False
         self._not_urgent = False
+        self._maybe_new = False
         self._handoff_waiting: dict[str, str | bool] | None = None
         self._tasks: set[asyncio.Task[None]] = set()
         self.emitted = 0
@@ -256,6 +259,8 @@ class DialogueHandler:
             and read_answer(spoken) == "no"
         ):
             self._phone_rejected.add(state.slots["phone"].value)
+        if intent == "reschedule":
+            self._maybe_new = may_be_new(spoken)
         self._join_phone(ctx, str(payload.get("phone_partial") or ""))
         self._resolve_choice(ctx, state)
         if state.intent == "book" and intent == "reschedule" and _is_editing(state, spoken):
@@ -378,6 +383,8 @@ class DialogueHandler:
             action = state.last_action
             if action == "lookup":
                 state = await self._look_up(state)
+            elif action == "book_instead":
+                state = self._machine.step(StepContext(event="nlu"))
             elif action == "confirm" and state.intent != "cancel" and not state.offered_slot_id:
                 state = await self._offer(state)
             elif action == "execute":
@@ -396,6 +403,8 @@ class DialogueHandler:
         result = await self._calendar(look_up, state, self._machine.timezone, self._machine.now)
         if result is None:
             return self._machine.step(StepContext(event="tool_error"))
+        if not result.visits and self._maybe_new:
+            return self._machine.step(StepContext(event="visits_none_new"))
         if not result.visits:
             return self._machine.step(StepContext(event="visits_none"))
         day = state.slots.get("date")

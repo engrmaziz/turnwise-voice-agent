@@ -34,8 +34,7 @@ _RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
     (
         "reschedule",
         re.compile(
-            # "Schedule my appointment" is a new visit. "Rischedule my" is not.
-            rf"\b(?:rischedule|risked (?:you|all)|(?:a|your) schedule) my {_VISIT}\b"
+            rf"\b(?:schedule|rischedule|risked (?:you|all)) my {_VISIT}\b"
             r"|\breschedul\w*\b|\bpostpone\b|\bpush back\b"
             rf"|\b(?:move|change|switch|shift)\b.{{0,24}}\b(?:{_VISIT}|time|day|it)\b"
             r"|\b(?:different|another|new|later|earlier) (?:time|day|date)\b.{0,12}\bfor my\b"
@@ -56,8 +55,10 @@ _RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
     (
         "book",
         re.compile(
-            r"\b(?:book|schedule|make|set up|get|need|want|arrange|like)\b.{0,24}"
-            rf"\b{_VISIT}\b"
+            rf"\b(?:book|schedule|make|set up|arrange)\b.{{0,24}}\b{_VISIT}\b"
+            # "I need to escape on my appointment" is about a visit that exists. A verb
+            # that was not understood must not turn into a new booking.
+            rf"|\b(?:get|need|want|like)\b(?!.{{0,24}}\bmy {_VISIT}\b).{{0,24}}\b{_VISIT}\b"
             rf"|\b(?:sched|sked|scared) you a {_VISIT}\b"
             r"|\b(?:book|see|schedule)\b.{0,16}\bdoctor\b|\bbook me\b"
             r"|\bto (?:come in|be seen|see (?:a|the) doctor)\b"
@@ -75,6 +76,18 @@ _RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
         ),
     ),
 )
+
+
+# "Reschedule my appointment" often loses its first sound.
+_SCHEDULE_MY = re.compile(rf"\bschedule my {_VISIT}\b")
+
+
+def may_be_new(spoken: str) -> bool:
+    """A move, unless this caller turns out to have no visit to move.
+
+    Taken for a new booking, a misheard "reschedule" left the caller with two visits.
+    """
+    return _SCHEDULE_MY.search(fold_spoken(spoken)) is not None
 
 
 def rule_intent(spoken: str) -> str:

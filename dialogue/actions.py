@@ -69,6 +69,11 @@ def not_found(state: DialogueState, _ctx: StepContext) -> DialogueState:
     )
 
 
+def book_instead(state: DialogueState, _ctx: StepContext) -> DialogueState:
+    """ "Schedule my appointment", and there is none yet: a new visit after all."""
+    return _named(state, "book_instead", "one_moment").model_copy(update={"intent": "book"})
+
+
 def say_visits(state: DialogueState, ctx: StepContext) -> DialogueState:
     return _finish_request(state, "say_visits", ctx.visits)
 
@@ -326,6 +331,7 @@ ACTIONS: dict[str, ActionFn] = {
     "handoff_done": handoff_done,
     "urgent_message": urgent_message,
     "ask_emergency": ask_emergency,
+    "book_instead": book_instead,
     "resume": resume,
     "say_again": say_again,
     "still_there": still_there,
