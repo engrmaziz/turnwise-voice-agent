@@ -93,7 +93,7 @@ def judge(
         success, wrong = len(hits) == 1 and len(booked) == 1, len(booked) > len(hits)
         detail = f"{len(booked)} booked, {len(hits)} as asked"
     elif plan.goal == "move":
-        success = len(exact) == 1
+        success = len(exact) == 1 and len(booked) == 1
         wrong = not success and booked != [] and booked[0]["start_iso"] != old_start
         detail = booked[0]["start_iso"] if booked else "none"
     elif plan.goal == "cancel":
@@ -109,6 +109,13 @@ def judge(
     else:
         success = "nine to five" in everyone and not called_back
         wrong, detail = bool(booked), "hours answer"
+    # A visit under a misheard number is not among this caller's rows. The agent said so.
+    told_booked = "You're booked with" in everyone and not (
+        plan.goal.startswith("book") and success
+    )
+    told_moved = "Your visit is now with" in everyone and not (plan.goal == "move" and success)
+    told_cancelled = "is cancelled" in everyone and plan.goal != "cancel"
+    wrong = wrong or told_booked or told_moved or told_cancelled
     names = [name for row, name in rows if row["id"] != old]
     spoken = [turn for turn in result.turns if turn.who == "said"]
     return Judged(
