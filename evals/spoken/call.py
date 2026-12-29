@@ -7,6 +7,7 @@ import contextlib
 import json
 import math
 import random
+import re
 import time
 from collections import deque
 from dataclasses import dataclass, field
@@ -28,6 +29,8 @@ FRAME_S = FRAME / RATE
 THINK_S = 0.35
 # Quiet for this long after a caption means the agent has finished.
 AGENT_DONE_S = 0.35
+# Where people stop to think: after a comma, and before the day or the time.
+_BREATH = re.compile(r"(?<=,) | (?=(?:on|at) )")
 
 
 class Voice(Protocol):
@@ -71,6 +74,8 @@ class CallResult:
     duration_s: float = 0.0
     close_code: int = 0
     corrections: int = 0
+    # The agent began a reply while the caller was still in the middle of a sentence.
+    talked_over: int = 0
 
 
 class SpokenCall:
@@ -87,6 +92,7 @@ class SpokenCall:
         speaker: int,
         snr_db: float | None = None,
         interrupt_greeting: bool = False,
+        pause_ms: int = 0,
         limit_s: float = 180.0,
     ) -> None:
         self._url = url
@@ -97,6 +103,7 @@ class SpokenCall:
         self._speaker = speaker
         self._snr_db = snr_db
         self._interrupt = interrupt_greeting
+        self._pause = bytes(FRAME * 2 * (pause_ms // 20))
         self._limit_s = limit_s
         self._mic: deque[bytes] = deque()
         self._noise = random.Random(session_id)
@@ -167,6 +174,7 @@ class SpokenCall:
                         self.result.turns.append(Turn(info["who"], info["text"], now - started))
                         if info["who"] == "agent":
                             self._pending.append(info["text"])
+                            self.result.talked_over += bool(self._mic)
 
     def _hear(self, now: float) -> None:
         if self._waiting:
@@ -224,11 +232,15 @@ class SpokenCall:
             if answer is not None:
                 await self._speak(answer, started)
 
+    def _say(self, text: str) -> bytes:
+        """The sentence as sound, with a pause at each breath when asked for."""
+        parts = _BREATH.split(text) if self._pause else [text]
+        return self._pause.join(_trim(self._voice.speak(part, self._speaker)) for part in parts)
+
     async def _speak(self, text: str | None, started: float) -> None:
         if text is None:
             return
-        pcm = await asyncio.to_thread(self._voice.speak, text, self._speaker)
-        pcm = _trim(pcm)
+        pcm = await asyncio.to_thread(self._say, text)
         samples = np.frombuffer(pcm, dtype=np.int16).astype(np.float64)
         if self._snr_db is not None and not self._noise_rms:
             rms = math.sqrt(float(np.mean(samples**2)) or 1.0)

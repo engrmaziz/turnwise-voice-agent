@@ -66,6 +66,7 @@ class Judged:
     duration_s: float
     response_ms: list[float]
     interrupt_ms: list[float]
+    talked_over: int
     transcript: list[tuple[str, str]]
 
 
@@ -125,6 +126,7 @@ def judge(
         duration_s=round(result.duration_s, 1),
         response_ms=[round(value) for value in result.response_ms],
         interrupt_ms=[round(value) for value in result.interrupt_ms],
+        talked_over=result.talked_over,
         transcript=[(turn.who, turn.text) for turn in result.turns],
     )
 
@@ -167,6 +169,7 @@ async def run_calls(
     settings: Settings,
     goals: tuple[Goal, ...] = GOALS,
     first: int = 0,
+    pause_ms: int = 0,
 ) -> list[Judged]:
     zone = ZoneInfo(settings.clinic_timezone)
     today: date = datetime.now(zone).date()
@@ -188,6 +191,7 @@ async def run_calls(
                 speaker=speaker,
                 snr_db=snr_db,
                 interrupt_greeting=index % 4 == 3,
+                pause_ms=pause_ms,
             )
             result = await call.run()
             judged = await asyncio.to_thread(judge, plan, result, db, zone, seeded)
@@ -225,6 +229,8 @@ def summarize(results: list[Judged]) -> dict[str, object]:
         "duration_s_median": statistics.median(r.duration_s for r in results),
         "response_ms": _spread(latency),
         "interrupt_ms": _spread(cuts),
+        "talked_over": sum(item.talked_over for item in results),
+        "caller_turns": sum(item.caller_turns for item in results),
     }
 
 
@@ -303,6 +309,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--parallel", type=int, default=1)
     parser.add_argument("--slots", type=int, default=1, help="recognizer worker threads")
     parser.add_argument("--snr-db", type=float, default=None)
+    parser.add_argument(
+        "--pause-ms", type=int, default=0, help="stop this long at commas and before a day or time"
+    )
     parser.add_argument("--goal", choices=GOALS, action="append")
     parser.add_argument("--first", type=int, default=0, help="index of the first call")
     parser.add_argument("--voice", type=Path, default=VOICE)
@@ -331,6 +340,7 @@ def main(argv: list[str] | None = None) -> int:
                     settings=settings,
                     goals=tuple(args.goal) if args.goal else GOALS,
                     first=args.first,
+                    pause_ms=args.pause_ms,
                 )
             )
     report = {
@@ -339,6 +349,7 @@ def main(argv: list[str] | None = None) -> int:
         "caller_voice": args.voice.name,
         "snr_db": args.snr_db,
         "parallel": args.parallel,
+        "pause_ms": args.pause_ms,
         "summary": summarize(results),
         "calls": [asdict(item) for item in results],
     }
