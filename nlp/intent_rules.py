@@ -50,6 +50,8 @@ _RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
             # "What time is my appointment", without its first sounds.
             rf"|\b(?:time (?:is|of)|what is|what's|where is|where's) my {_VISIT}\b"
             rf"|^(?:is|was) my {_VISIT}$"
+            # "When is my appointment" over a phone line.
+            rf"|^one of my {_VISIT}$"
             rf"|\b(?:do|did) i have\b.{{0,16}}{_VISIT}"
             rf"|\b(?:check|look up|find|verify)\b.{{0,14}}\b(?:my|on)\b.{{0,14}}{_VISIT}"
             rf"|\bconfirm {_MY} {_VISIT}\b"
