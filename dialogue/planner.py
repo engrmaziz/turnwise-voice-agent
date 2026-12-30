@@ -155,6 +155,7 @@ def ends_call(state: DialogueState) -> bool:
         "say_goodbye",
         "hang_up_quiet",
         "handoff_done",
+        "handoff_unsure",
         "handoff_no_phone",
     }
 

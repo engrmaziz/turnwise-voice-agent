@@ -512,7 +512,8 @@ class DialogueHandler:
                 kind if urgent else _HANDOFF_REASONS.get(event, "could not finish the request")
             )
         phone = state.slots["phone"].value if "phone" in state.slots else ""
-        checked = state.last_action == "handoff_done" or urgent or not phone
+        confirmed = state.last_action == "handoff_done"
+        checked = confirmed or urgent or not phone
         name = state.slots["patient_name"].value if "patient_name" in state.slots else ""
         created = datetime.now(self._machine.timezone).isoformat(timespec="seconds")
         fields = {
@@ -532,8 +533,8 @@ class DialogueHandler:
             _LOG.error("handoff_not_saved", session_id=self._session.session_id)
         if self._handoff_posted or not (phone or urgent) or not self._settings.handoff_webhook_url:
             return
-        self._handoff_waiting = {**fields, "urgent": urgent}
-        if checked or state.last_action == "handoff_asr":
+        self._handoff_waiting = {**fields, "urgent": urgent, "phone_confirmed": confirmed}
+        if checked or state.last_action in {"handoff_asr", "handoff_unsure"}:
             await self.aclose()
 
     async def aclose(self) -> None:

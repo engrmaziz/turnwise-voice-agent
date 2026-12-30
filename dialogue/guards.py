@@ -146,8 +146,8 @@ def guard_asked_twice(state: DialogueState, ctx: StepContext) -> bool:
     return state.attempts.get("callback", 0) >= 3 and not ctx.phone_progress
 
 
-def guard_number_settled(state: DialogueState, ctx: StepContext) -> bool:
-    """Asked often enough. A number nobody confirmed still beats no number."""
+def guard_number_unsure(state: DialogueState, ctx: StepContext) -> bool:
+    """Asked often enough. A person can still try a number nobody confirmed."""
     fresh = "phone" in ctx.nlu_slots
     return "phone" in state.slots and not fresh and guard_asked_twice(state, ctx)
 
@@ -194,6 +194,6 @@ GUARDS: dict[str, GuardFn] = {
     "retry_exhausted": guard_retry_exhausted,
     "lookup_exhausted": guard_lookup_exhausted,
     "has_phone": guard_has_phone,
-    "number_settled": guard_number_settled,
+    "number_unsure": guard_number_unsure,
     "asked_twice": guard_asked_twice,
 }

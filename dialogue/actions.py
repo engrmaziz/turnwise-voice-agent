@@ -162,6 +162,18 @@ def handoff_done(state: DialogueState, ctx: StepContext) -> DialogueState:
     )
 
 
+def handoff_unsure(state: DialogueState, ctx: StepContext) -> DialogueState:
+    """Nobody said yes to the number. The caller is told so, and the note says so."""
+    merged = absorb(state, ctx)
+    return _named(
+        merged,
+        "handoff_unsure",
+        "handoff_unsure",
+        played_text=handoff_summary(merged),
+        notice="",
+    )
+
+
 def _why_handoff(state: DialogueState, ctx: StepContext) -> str:
     """Say why the plan changed, unless the caller asked for it."""
     if state.state_id == "HANDOFF":
@@ -329,6 +341,7 @@ ACTIONS: dict[str, ActionFn] = {
     "handoff_asr": handoff_asr,
     "handoff_no_phone": handoff_no_phone,
     "handoff_done": handoff_done,
+    "handoff_unsure": handoff_unsure,
     "urgent_message": urgent_message,
     "ask_emergency": ask_emergency,
     "book_instead": book_instead,

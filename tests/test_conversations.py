@@ -86,6 +86,16 @@ async def test_a_phone_number_said_in_parts(db: Path) -> None:
     assert call.dialogue.machine.state.slots["phone"].value == "5550100123"
 
 
+async def test_a_five_heard_as_bye_does_not_end_the_call(db: Path) -> None:
+    call = TextCall(db)
+    await call.run("book an appointment", "ada lovelace")
+    await call.say("four six bye five five five zero one four two")
+    assert call.dialogue.machine.state.slots["phone"].value == "4655550142"
+    assert not call.ended
+    await call.say("bye")
+    assert call.ended
+
+
 async def test_a_number_missing_a_digit_is_taken_in_parts(db: Path) -> None:
     call = TextCall(db)
     await call.run("book an appointment", "ada lovelace")
@@ -406,7 +416,10 @@ async def test_a_number_the_caller_refused_is_never_used(db: Path) -> None:
 async def test_an_unclear_answer_about_the_number_does_not_go_on_forever(db: Path) -> None:
     call = TextCall(db)
     await call.run("i want to talk to a person", ADA[1], "um", "uh", "hmm")
-    assert "asked our front desk to call you back at 555-010-0123" in call.last
+    assert "couldn't be sure of your number" in call.last
+    assert "please call us again" in call.last
+    (row,) = list_handoffs(db)
+    assert row["reason"] == "asked for a person, number not confirmed"
     assert call.ended
 
 

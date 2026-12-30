@@ -65,6 +65,10 @@ text = "{notice} I'll have our front desk call you back at {phone}. Is that righ
 id = "handoff_summary"
 text = "{notice} I've asked our front desk to call you back at {phone}. Thank you for calling. Goodbye."
 
+[handoff_unsure]
+id = "handoff_unsure"
+text = "I couldn't be sure of your number. {callback}"
+
 [handoff_asr]
 id = "handoff_asr"
 text = "I'm having trouble hearing you. {callback}"
@@ -200,7 +204,7 @@ cancelled = "Your visit with {visit_doctor} on {visit_when} is cancelled."
 no_visits = "no upcoming visits"
 openings = "I don't have that time{with_doctor}. The closest I have is {choices}. Which would you like?"
 no_openings = "I don't have anything open{with_doctor} around then. What other day would work?"
-callback_known = "Our front desk will call you back at {phone}. Goodbye."
+callback_known = "Our front desk will try you at {phone}. If that is not your number, please call us again. Goodbye."
 callback_ask = "I'll have our front desk call you back. What number should they use?"
 crisis_line = "I'm really glad you called. Please call or text {crisis_number} now to talk with someone, day or night. If you are in danger, call {emergency_number}."
 seek_emergency_again = "If this is an emergency, hang up and call {emergency_number} now. If it is not an emergency, say so and I'll continue."

@@ -330,6 +330,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--goal", choices=GOALS, action="append")
     parser.add_argument("--first", type=int, default=0, help="index of the first call")
     parser.add_argument("--voice", type=Path, default=VOICE)
+    parser.add_argument(
+        "--recorded", type=Path, help="Speech Commands folder: real people say digits, yes, and no"
+    )
     parser.add_argument("--out", type=Path, default=None)
     parser.add_argument(
         "--min-success", type=float, default=0.0, help="exit 1 below this, or on any wrong write"
@@ -341,6 +344,12 @@ def main(argv: list[str] | None = None) -> int:
     if args.snr_db is not None and (args.channel or args.rate != RATE):
         parser.error("--snr-db is for the clean microphone, without --channel or --rate")
     settings = Settings()
+    voice: Voice = PiperCaller(args.voice)
+    if args.recorded is not None:
+        # That module measures with this one's settings, so it cannot be imported above.
+        from evals.spoken.recorded import RecordedVoice
+
+        voice = RecordedVoice(args.recorded, voice)
     with tempfile.TemporaryDirectory(prefix="turnwise-spoken-") as folder:
         db = Path(folder) / "clinic.sqlite"
         log = args.server_log or Path(folder) / "server.log"
@@ -350,7 +359,7 @@ def main(argv: list[str] | None = None) -> int:
                 run_calls(
                     url=f"ws://127.0.0.1:{port}{settings.ws_path}",
                     db=db,
-                    voice=PiperCaller(args.voice),
+                    voice=voice,
                     count=args.calls,
                     parallel=args.parallel,
                     snr_db=args.snr_db,
@@ -366,6 +375,7 @@ def main(argv: list[str] | None = None) -> int:
         "date": datetime.now().date().isoformat(),
         "host": f"{platform.machine()}, {os.cpu_count()} CPUs, no GPU",
         "caller_voice": args.voice.name,
+        "recorded": args.recorded is not None,
         "snr_db": args.snr_db,
         "parallel": args.parallel,
         "pause_ms": args.pause_ms,

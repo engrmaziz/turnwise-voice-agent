@@ -222,7 +222,7 @@ Generated from `dialogue/transitions.toml` by `python -m dialogue.diagram`. For 
 | `URGENT` | `any` | `none` | `urgent_message` | `URGENT` |
 | `HANDOFF` | `yes` | `has_phone` | `handoff_done` | `HANDOFF` |
 | `HANDOFF` | `no` | `none` | `handoff` | `HANDOFF` |
-| `HANDOFF` | `nlu` | `number_settled` | `handoff_done` | `HANDOFF` |
+| `HANDOFF` | `nlu` | `number_unsure` | `handoff_unsure` | `HANDOFF` |
 | `HANDOFF` | `nlu` | `has_phone` | `handoff` | `HANDOFF` |
 | `HANDOFF` | `nlu` | `asked_twice` | `handoff_no_phone` | `CLOSE` |
 | `HANDOFF` | `any` | `none` | `handoff` | `HANDOFF` |

@@ -596,8 +596,8 @@ next_state = "HANDOFF"
 [[row]]
 state = "HANDOFF"
 event = "nlu"
-guard = "number_settled"
-action = "handoff_done"
+guard = "number_unsure"
+action = "handoff_unsure"
 next_state = "HANDOFF"
 
 [[row]]

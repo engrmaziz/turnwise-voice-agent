@@ -76,6 +76,7 @@ async def test_the_webhook_gets_one_post_once_there_is_a_number(
     assert body["phone"] == "5550100123"
     assert body["urgent"] is False
     assert body["reason"] == "asked for a person"
+    assert body["phone_confirmed"] is True
 
 
 async def test_hanging_up_before_the_yes_still_gets_a_callback(desk: _Desk, tmp_path: Path) -> None:
@@ -84,6 +85,15 @@ async def test_hanging_up_before_the_yes_still_gets_a_callback(desk: _Desk, tmp_
     await call.dialogue.aclose()
     await _until(lambda: desk.bodies)
     assert desk.bodies[0]["reason"] == "asked for a person, number not confirmed"
+    assert desk.bodies[0]["phone_confirmed"] is False
+
+
+async def test_a_number_nobody_confirmed_is_posted_as_such(desk: _Desk, tmp_path: Path) -> None:
+    call = TextCall(tmp_path / "db.sqlite", settings=Settings(handoff_webhook_url=desk.url))
+    await call.run("i want to talk to a person", "five five five zero one zero zero one two three")
+    await call.run("for paul", "for paul", "for paul")
+    await _until(lambda: desk.bodies)
+    assert desk.bodies[0]["phone_confirmed"] is False
 
 
 async def test_an_emergency_is_posted_without_waiting_for_a_number(
