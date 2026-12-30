@@ -323,7 +323,7 @@ class DialogueHandler:
             if len(joined) == _PHONE_DIGITS:
                 ctx.nlu_slots["phone"] = joined
                 self._phone_digits = ""
-            elif len(joined) in _PHONE_PARTS:
+            elif partial and len(joined) in _PHONE_PARTS:
                 self._phone_digits = joined
                 ctx.phone_progress = True
             elif len(joined) > _PHONE_DIGITS and len(partial) in _PHONE_PARTS:

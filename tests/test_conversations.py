@@ -117,6 +117,15 @@ async def test_a_number_missing_a_digit_is_taken_in_parts(db: Path) -> None:
     assert call.dialogue.machine.state.slots["phone"].value == "5550100123"
 
 
+async def test_a_later_part_that_keeps_failing_reaches_a_person_too(db: Path) -> None:
+    call = TextCall(db)
+    await call.run("book an appointment", "ada lovelace", "five five five")
+    for _ in range(3):
+        assert "next three digits" in call.last
+        await call.say("by and by farther")
+    assert call.state == "HANDOFF"
+
+
 async def test_a_part_that_keeps_failing_reaches_a_person(db: Path) -> None:
     call = TextCall(db)
     await call.run("book an appointment", "ada lovelace", "five five zero one", "two five eight")
