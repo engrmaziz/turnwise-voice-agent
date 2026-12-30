@@ -1,0 +1,152 @@
+[
+ {
+  "speakers": 60,
+  "snr_db": null,
+  "hotword_score": 2.0,
+  "exact": {
+   "phone": "53/60",
+   "name": "58/60",
+   "doctor": "57/60",
+   "date": "59/60",
+   "time": "57/60",
+   "yes": "57/60",
+   "no": "60/60",
+   "book": "60/60",
+   "cancel": "56/60",
+   "reschedule": "60/60",
+   "urgent": "60/60"
+  },
+  "rate": {
+   "phone": 0.883,
+   "name": 0.967,
+   "doctor": 0.95,
+   "date": 0.983,
+   "time": 0.95,
+   "yes": 0.95,
+   "no": 1.0,
+   "book": 1.0,
+   "cancel": 0.933,
+   "reschedule": 1.0,
+   "urgent": 1.0
+  },
+  "misses": [
+   {
+    "said": "At one thirty in the afternoon.",
+    "heard": "I WANT THIRTY IN THE AFTERNOON",
+    "got": ""
+   },
+   {
+    "said": "seven three nine, five five five, zero one seven two.",
+    "heard": "SEVENTY NINE FIVE FIVE FIVE SYRA ONE SEVEN TWO",
+    "got": "7095550172"
+   },
+   {
+    "said": "I want to cancel my appointment.",
+    "heard": "I WANT TO COUNT FOR MY APPOINTMENT",
+    "got": ""
+   },
+   {
+    "said": "At four in the afternoon.",
+    "heard": "A FRIEND IN THE AFTERNOON",
+    "got": ""
+   },
+   {
+    "said": "nine five five, five five five, zero one zero two.",
+    "heard": "NINE FIVE FIVE FIVE FIVE FIVE FEAR ONE ZERO TWO",
+    "got": ""
+   },
+   {
+    "said": "Tuesday.",
+    "heard": "DO THEY",
+    "got": ""
+   },
+   {
+    "said": "I want to cancel my appointment.",
+    "heard": "I WON'T KILL MY APPOINTMENT",
+    "got": ""
+   },
+   {
+    "said": "two six one, five five five, zero one six two.",
+    "heard": "TO SIX ONE FIVE FIVE CYRU ONE SIX TWO",
+    "got": ""
+   },
+   {
+    "said": "I want to cancel my appointment.",
+    "heard": "I WANT TO COUNT FOR MY APPOINTMENT",
+    "got": ""
+   },
+   {
+    "said": "My name is Ada Lovelace.",
+    "heard": "MY NAME IS IDA LOVELY",
+    "got": "Ida Lovely"
+   },
+   {
+    "said": "Yes, please.",
+    "heard": "IF PLEASE",
+    "got": ""
+   },
+   {
+    "said": "Doctor Samir Qadir, please.",
+    "heard": "DOCTOR SENT NADIER PLEASE",
+    "got": ""
+   },
+   {
+    "said": "three six six, five five five, zero one seven six.",
+    "heard": "THREE SIX FIVE FIVE SERE ONE SEVEN SIX",
+    "got": ""
+   },
+   {
+    "said": "Doctor Kofi Mensah, please.",
+    "heard": "DOCTOR COVEY MENTAL PLEASE",
+    "got": "Dr. Khan"
+   },
+   {
+    "said": "At four in the afternoon.",
+    "heard": "BEFORE IN THE AFTERNOON",
+    "got": ""
+   },
+   {
+    "said": "Yes, please.",
+    "heard": "THIS PLEASE",
+    "got": ""
+   },
+   {
+    "said": "five three eight, five five five, zero one two six.",
+    "heard": "FIVE FOR EIGHT FIVE FIVE FIVE THE ONE TWO SIX",
+    "got": ""
+   },
+   {
+    "said": "Yes, please.",
+    "heard": "HIST PLEASE",
+    "got": ""
+   },
+   {
+    "said": "I want to cancel my appointment.",
+    "heard": "I WANT TO KEN FOR MY APPOINTMENT",
+    "got": ""
+   },
+   {
+    "said": "eight three nine, five five five, zero one six zero.",
+    "heard": "EIGHT THREE NINE FIVE FIVE FIVE FERA ONE SIXTH SERO",
+    "got": ""
+   },
+   {
+    "said": "My name is Sofia Rossi.",
+    "heard": "MY NAME IS SYLVIE HORAPHY",
+    "got": "Sylvie Horaphy"
+   },
+   {
+    "said": "Doctor Khan, please.",
+    "heard": "DOCTOR COMPLETE",
+    "got": ""
+   },
+   {
+    "said": "eight two zero, five five five, zero one nine eight.",
+    "heard": "THE TWO ZERO FIVE FIVE FIVE ZERO ONE NINE EIGHT",
+    "got": ""
+   }
+  ],
+  "channel": "phone",
+  "sample_rate": 8000
+ }
+]

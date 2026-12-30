@@ -19,6 +19,7 @@ Machine: x86_64, 4 CPUs, no GPU. Date: 2026-12-29. One process, one recognizer t
 | Quiet line, 6 calls at once | 12 of 12 | 0 | 469 ms | 808 ms | 691 ms | 0 of 64 |
 | Quiet line, a 600 ms pause in every sentence, 24 callers | 20 of 24 | 0 | 441 ms | 827 ms | 665 ms | 13 of 107 |
 | The same pause, 48 other callers, a day later | 44 of 48 | 0 | 491 ms | 1015 ms | 805 ms | 27 of 225 |
+| Quiet line again, the current version, 40 other callers | 40 of 40 | 0 | 455 ms | 746 ms | 666 ms | 0 of 182 |
 
 - **Did what was asked:** the right visit is booked, moved, or cancelled, the visit or the
   hours were read out, the emergency line was given, or a callback request has the right number.
@@ -69,9 +70,12 @@ These counts are corrected. They were first published as 0 wrong writes, because
 - The same pause, 48 other callers, a day later: check, not read out. Not handed over.
 
 Four spellings from these calls were added to the parsers afterward: "fif" for fifth, "rascedule"
-for reschedule, "was my appointment" for when is my appointment, and "pray" for three. Only the
-last run, with 48 callers, had them. The version before was phoned by the same 48 callers and
-also did 44. "Where's my appointment" and "resched all my" were added after that run.
+for reschedule, "was my appointment" for when is my appointment, and "pray" for three. Of the
+runs above, only the last two had them. The version before was phoned by the same 48 pausing
+callers and also did 44.
+
+The last row, the single answers, and the emergencies below were measured on December 30, after
+the changes for real voices and phone lines. The other rows are from the version before those.
 
 Repeated runs differ by a few calls, because the synthetic voice never says a sentence quite the
 same way twice. A difference of two or three calls between rows is not a finding.
@@ -82,16 +86,16 @@ One phrase at a time through the recognizer and the parsers, with no chance to r
 
 | Said | Quiet | Noisy (15 dB) |
 |---|---|---|
-| Name, close enough to find the visit | 60/60 | 58/60 |
-| Ten-digit number, all of it | 47/60 | 43/60 |
-| Doctor | 59/60 | 56/60 |
-| Day | 60/60 | 58/60 |
-| Time | 59/60 | 56/60 |
-| "Yes" | 60/60 | 58/60 |
+| Name, close enough to find the visit | 57/60 | 58/60 |
+| Ten-digit number, all of it | 56/60 | 48/60 |
+| Doctor | 58/60 | 56/60 |
+| Day | 60/60 | 59/60 |
+| Time | 57/60 | 59/60 |
+| "Yes" | 60/60 | 60/60 |
 | "No" | 60/60 | 60/60 |
-| Asks to book | 60/60 | 60/60 |
+| Asks to book | 60/60 | 59/60 |
 | Asks to move | 60/60 | 59/60 |
-| Asks to cancel | 60/60 | 55/60 |
+| Asks to cancel | 60/60 | 60/60 |
 | Emergency | 60/60 | 60/60 |
 
 ## Emergencies, by what the agent says first
@@ -101,20 +105,22 @@ Each sentence opens a call, in eight voices, half of them in a noisy room (15 dB
 | Sentences | Version | Call 911 or 988 now | Asks if it is an emergency | Says what to do in an emergency, then the menu | None of these |
 |---|---|---|---|---|---|
 | 24 sentences with phrases from the agent's own list | before | 188 | 0 | 0 | 4 |
-| 24 sentences with phrases from the agent's own list | now | 186 | 5 | 1 | 0 |
+| 24 sentences with phrases from the agent's own list | now | 190 | 1 | 0 | 1 |
 | 28 sentences from public warning-sign lists, not used on the rules | before | 8 | 0 | 0 | 216 |
-| 28 sentences from public warning-sign lists, not used on the rules | now | 16 | 56 | 152 | 0 |
+| 28 sentences from public warning-sign lists, not used on the rules | now | 16 | 55 | 153 | 0 |
 | 24 everyday sentences, where the right answer is no alarm | before | 0 | 0 | 0 | 192 |
 | 24 everyday sentences, where the right answer is no alarm | now | 0 | 0 | 168 | 24 |
 
 No word list covers every way to describe an emergency: the unseen sentences are mostly caught because the agent mentions 911 whenever it cannot place what was said. The price is that many everyday sentences hear that one line too. A caller who gets it still has to act on it, and in the middle of a booking an unplaced sentence only repeats the question unless a warning word is in it.
 
+The one listed sentence that got none of these was "my throat is closing", heard as "my purse closing" over noise and answered with the opening hours. The agent asks about an emergency there now.
+
 ## What this does not show
 
-The caller is a clean synthetic voice with white noise added. There are no accents beyond the
-training set, no phone line, no second person talking, and no caller who rambles. Real callers
-will do worse. The callers also run on the same machine as the server, so they take part of the
-CPU that the parallel runs measure.
+The caller is a clean synthetic voice with white noise added. Recordings of real people and a
+simulated phone line do worse, and have [their own page](people_and_lines.md). Nobody has phoned
+it live, and there is no second person talking and no caller who rambles. The callers also run on
+the same machine as the server, so they take part of the CPU that the parallel runs measure.
 
 Transcripts of every call are in the `spoken_*.json` files. Run it yourself with `make spoken`,
 `make entities`, and `make urgent`.

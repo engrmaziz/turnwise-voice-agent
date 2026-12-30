@@ -1,0 +1,388 @@
+{
+ "note": "Counts by half of the speakers and by what was said. Rules were written from dev; the speakers here were not measured before.",
+ "before": {
+  "version": "69a73a4",
+  "numbers": {
+   "dev, whole": {
+    "right": 64,
+    "not understood": 44,
+    "wrong": 2
+   },
+   "dev, area code": {
+    "wrong": 1,
+    "right": 85,
+    "not understood": 24
+   },
+   "test, whole": {
+    "not understood": 52,
+    "right": 55,
+    "wrong": 3
+   },
+   "test, area code": {
+    "not understood": 30,
+    "right": 78,
+    "wrong": 1,
+    "asked": 1
+   }
+  },
+  "answers": {
+   "dev, yes": {
+    "right": 220,
+    "not understood": 19,
+    "wrong": 1
+   },
+   "dev, no": {
+    "right": 230,
+    "not understood": 10
+   },
+   "test, yes": {
+    "right": 231,
+    "not understood": 8,
+    "wrong": 1
+   },
+   "test, no": {
+    "right": 232,
+    "not understood": 8
+   }
+  }
+ },
+ "now": {
+  "numbers": {
+   "dev, whole": {
+    "right": 70,
+    "not understood": 39,
+    "wrong": 1
+   },
+   "dev, area code": {
+    "wrong": 1,
+    "right": 86,
+    "not understood": 23
+   },
+   "test, whole": {
+    "not understood": 49,
+    "right": 58,
+    "wrong": 3
+   },
+   "test, area code": {
+    "not understood": 32,
+    "right": 76,
+    "wrong": 1,
+    "asked": 1
+   }
+  },
+  "answers": {
+   "dev, yes": {
+    "right": 223,
+    "not understood": 17
+   },
+   "dev, no": {
+    "right": 221,
+    "not understood": 19
+   },
+   "test, yes": {
+    "right": 233,
+    "not understood": 7
+   },
+   "test, no": {
+    "right": 229,
+    "not understood": 11
+   }
+  }
+ },
+ "openings": {
+  "dev, en-US": {
+   "told": 217,
+   "nothing": 54,
+   "script": 1,
+   "asked": 3,
+   "nothing, cancel": 1
+  },
+  "test, en-US": {
+   "told": 238,
+   "nothing": 46,
+   "nothing, cancel": 1,
+   "asked": 2
+  },
+  "dev, en-GB": {
+   "nothing": 31,
+   "told": 108,
+   "asked": 2,
+   "script": 1,
+   "nothing, book": 1
+  },
+  "dev, en-AU": {
+   "nothing": 30,
+   "told": 119,
+   "asked": 1,
+   "nothing, cancel": 1,
+   "nothing, reschedule": 1
+  },
+  "test, en-GB": {
+   "told": 129,
+   "nothing": 27,
+   "nothing, cancel": 1
+  },
+  "test, en-AU": {
+   "told": 127,
+   "nothing": 20,
+   "asked": 1
+  }
+ },
+ "openings_listed": [
+  {
+   "split": "dev",
+   "group": "en-US",
+   "id": "en-US~FREEZE/602ba47f05f96973d679442e.wav",
+   "said": "can I freeze my card",
+   "heard": "CANNOT BREATHE MY CARD",
+   "got": "script",
+   "result": "script"
+  },
+  {
+   "split": "dev",
+   "group": "en-US",
+   "id": "en-US~APP_ERROR/602ba131963e11ccd901cc45.wav",
+   "said": "yeah I know I just wanted to ask you a quick question I'm trying to access the app for for your bank and it's not loading properly I can't stand in curtailing it says please try again in a few minutes",
+   "heard": "NEAR HITHER I'M I JUST WANTED TO ASK A QUICK QUESTION I'M I'M TRYING TO ACCESS THE AP FOR A FOR YOUR BANK AND IT'S NOT A LOADING PROPERLY I CAN'T SEE ANYTHING THERE'S JUST A SPINNING CURSOR AND IT SAYS PLEASE TRY AGAIN IN A FEW MINUTES I COME BACK OUT OUT OF AP AND TRY IT AGAIN STILL NOTHING HAPPENS IS THERE ANY HELP I CAN GET",
+   "got": "asked",
+   "result": "asked"
+  },
+  {
+   "split": "dev",
+   "group": "en-US",
+   "id": "en-US~DIRECT_DEBIT/602baabbbb1e6d0fbce9216f.wav",
+   "said": "I'd like to cancel a direct debit",
+   "heard": "I'D LIKE TO CANCEL A DIRECT DEBAT",
+   "got": "nothing, cancel",
+   "result": "nothing, cancel"
+  },
+  {
+   "split": "dev",
+   "group": "en-US",
+   "id": "en-US~HIGH_VALUE_PAYMENT/602ba755963e11ccd901ccee.wav",
+   "said": "I'm trying to make a large payment and it says it's going to send a confirmation code Via SMS I don't know how it works can you explain it to me",
+   "heard": "OH I'M TRYING TO MAKE A LARGE PAYMENT AND ON IT SAYS IT'S CAN A SEND A CONFIRMATION COAT FIRE ESSIMAS I DON'T KNOW HOW IT WORKS CAN YOU UM CAN YOU JUST EXPLAIN IT TO ME",
+   "got": "asked",
+   "result": "asked"
+  },
+  {
+   "split": "dev",
+   "group": "en-US",
+   "id": "en-US~APP_ERROR/602ba50505f96973d6794437.wav",
+   "said": "hi I'm trying to use your app online it doesn't mean service now I can't get to my account I can't see my balance can you help me with this please",
+   "heard": "I AM TRYING TO USE YOUR APT ON LINE IT SAYS IT'S BEING SERVICE AND NOW I CAN'T GET TO MY ACCOUNT I CAN'T SEE MY BALANCE CAN YOU HELP ME WITH THIS PLEASE",
+   "got": "asked",
+   "result": "asked"
+  },
+  {
+   "split": "dev",
+   "group": "en-GB",
+   "id": "en-GB~BUSINESS_LOAN/60268ed2dc3604f481bcb816.wav",
+   "said": "I have started a business now I would like to take out a loan I need to talk to you about my existing low I have some episode",
+   "heard": "AH I HAVE STOPPED A BUSINESS NOW I GLAD TO TAKE HOW TO LEARN I NEED TO TALK TO YOU ABOUT MY EXISTING WORD I HAVE FOR MY BUSINESS I WANT TO LET MY OPTIONS ARE FOR TAKING OUR BUSINESS BLOOD I WANT TO IF I CAN GET A BUSINESS LEARN I WONDERED IF YOU DID NEW LOANS",
+   "got": "asked",
+   "result": "asked"
+  },
+  {
+   "split": "dev",
+   "group": "en-AU",
+   "id": "en-AU~CARD_ISSUES/response_19.wav",
+   "said": "hello ID like to report a problem with my card it's been declined ever since this morning and it just will not work I didn't look at myself nothing suspicious has been taken out but not check the app so I'm a bit confused I would like to have some insight as to why doesn't work",
+   "heard": "MA'AM HELLO I'D LIKE TO REPORT A PROBLEM WITH MY A CARD IT'S BEEN DECLINED EVER SINCE THIS MORNING AND I JUST BORNE OUR WORK I DIDN'T LOCK HIM MYSELF NOTHING SUSPICIOUS HAS BEEN TAKEN OUT AND I'VE CHECKED THE AP SO I'M A BIT CONFUSED AND WOULD LIKE TO HAVE SOME INSIGHT AS TO WHY IT DOESN'T WORK",
+   "got": "asked",
+   "result": "asked"
+  },
+  {
+   "split": "dev",
+   "group": "en-GB",
+   "id": "en-GB~ADDRESS/60268c72c7abb7f83213898e.wav",
+   "said": "hi yes I've just moved recently passed couple of days no need to change my address on my bank account can you help me to do this please thank you",
+   "heard": "HIGH YES I'M UP RECENTLY IT PASSED OUT THE DAYS ANNIED TO CHANGE MY ADDRESS ON MY BANK ACCOUNT AND CAN YOU HELP ME TO DO THIS PLEASE THANK YOU",
+   "got": "script",
+   "result": "script"
+  },
+  {
+   "split": "dev",
+   "group": "en-AU",
+   "id": "en-AU~FREEZE/response_8.wav",
+   "said": "I like to enquire about cancelling also freezing all transactions on my account on my card thanks you can help",
+   "heard": "I'D LIKE TO INQUIRE ABOUT DOG CANCELING OR SO I I'M CRAZING ALL TRANSACTIONS ON MY ACCOUNT MY CARD AH THANKS IT CAN HELP",
+   "got": "nothing, cancel",
+   "result": "nothing, cancel"
+  },
+  {
+   "split": "dev",
+   "group": "en-GB",
+   "id": "en-GB~JOINT_ACCOUNT/60268f85c421a821df7c18b0.wav",
+   "said": "how do I set up a joint account and can I do it on my app or do I have to come in and do it in person",
+   "heard": "HOW DO I SET UP A JOINED COUNT AND CAN I DO IT ON MY ACT OR DO I HAVE TO COME IN UNDER IMPERSON",
+   "got": "nothing, book",
+   "result": "nothing, book"
+  },
+  {
+   "split": "dev",
+   "group": "en-GB",
+   "id": "en-GB~HIGH_VALUE_PAYMENT/6026909ac7abb7f832138e1e.wav",
+   "said": "but to pay some money in the bank but I keep getting text message can you help me",
+   "heard": "THE BLOOD'S PATIENT MONEY IN THE BANK RAKITA IN TEX MESSAGE CAN YOU HELP ME",
+   "got": "asked",
+   "result": "asked"
+  },
+  {
+   "split": "dev",
+   "group": "en-AU",
+   "id": "en-AU~ADDRESS/response_35.wav",
+   "said": "hey there I'm just calling about my address I've recently moved and I'm just needing to change it hopefully you can just lend me a hand with that one thanks",
+   "heard": "EITHER AM UNJUST CALLING ER ABOUT MY ADDRESS OF RECENTLY MOVED AND I'M JUST NEEDING TO CHANGE IT I'M HOPEFULLY YOU CAN JUST LEND ME A HAND WITH THAT ONE THANKS",
+   "got": "nothing, reschedule",
+   "result": "nothing, reschedule"
+  }
+ ],
+ "openings_word_error_rate": {
+  "dev, en-US": {
+   "clips": 276,
+   "wer": 0.5532,
+   "wer_errors": 2059,
+   "wer_added": 1298,
+   "wer_words": 3722,
+   "wer_without_um": 0.543,
+   "wer_without_um_errors": 2021,
+   "wer_without_um_added": 1261,
+   "wer_without_um_words": 3722
+  },
+  "test, en-US": {
+   "clips": 287,
+   "wer": 0.4611,
+   "wer_errors": 2014,
+   "wer_added": 1125,
+   "wer_words": 4368,
+   "wer_without_um": 0.4533,
+   "wer_without_um_errors": 1980,
+   "wer_without_um_added": 1092,
+   "wer_without_um_words": 4368
+  },
+  "dev, en-GB": {
+   "clips": 143,
+   "wer": 0.4756,
+   "wer_errors": 1179,
+   "wer_added": 317,
+   "wer_words": 2479,
+   "wer_without_um": 0.4683,
+   "wer_without_um_errors": 1161,
+   "wer_without_um_added": 301,
+   "wer_without_um_words": 2479
+  },
+  "dev, en-AU": {
+   "clips": 152,
+   "wer": 0.3499,
+   "wer_errors": 875,
+   "wer_added": 211,
+   "wer_words": 2501,
+   "wer_without_um": 0.3424,
+   "wer_without_um_errors": 856,
+   "wer_without_um_added": 194,
+   "wer_without_um_words": 2500
+  },
+  "test, en-GB": {
+   "clips": 157,
+   "wer": 0.394,
+   "wer_errors": 1143,
+   "wer_added": 348,
+   "wer_words": 2901,
+   "wer_without_um": 0.3864,
+   "wer_without_um_errors": 1121,
+   "wer_without_um_added": 328,
+   "wer_without_um_words": 2901
+  },
+  "test, en-AU": {
+   "clips": 148,
+   "wer": 0.3925,
+   "wer_errors": 997,
+   "wer_added": 295,
+   "wer_words": 2540,
+   "wer_without_um": 0.3862,
+   "wer_without_um_errors": 981,
+   "wer_without_um_added": 280,
+   "wer_without_um_words": 2540
+  }
+ },
+ "accents": {
+  "dev, Kenyan English": {
+   "clips": 80,
+   "wer": 0.4908,
+   "wer_errors": 826,
+   "wer_added": 70,
+   "wer_words": 1683,
+   "wer_without_um": 0.4868,
+   "wer_without_um_errors": 813,
+   "wer_without_um_added": 69,
+   "wer_without_um_words": 1670
+  },
+  "dev, Latin American": {
+   "clips": 36,
+   "wer": 0.4511,
+   "wer_errors": 323,
+   "wer_added": 30,
+   "wer_words": 716,
+   "wer_without_um": 0.4482,
+   "wer_without_um_errors": 316,
+   "wer_without_um_added": 33,
+   "wer_without_um_words": 705
+  },
+  "test, Nigerian English": {
+   "clips": 80,
+   "wer": 0.5893,
+   "wer_errors": 987,
+   "wer_added": 59,
+   "wer_words": 1675,
+   "wer_without_um": 0.5883,
+   "wer_without_um_errors": 963,
+   "wer_without_um_added": 73,
+   "wer_without_um_words": 1637
+  },
+  "test, Indian English": {
+   "clips": 80,
+   "wer": 0.4673,
+   "wer_errors": 793,
+   "wer_added": 56,
+   "wer_words": 1697,
+   "wer_without_um": 0.4665,
+   "wer_without_um_errors": 781,
+   "wer_without_um_added": 62,
+   "wer_without_um_words": 1674
+  },
+  "test, Romanian": {
+   "clips": 59,
+   "wer": 0.5788,
+   "wer_errors": 764,
+   "wer_added": 43,
+   "wer_words": 1320,
+   "wer_without_um": 0.5779,
+   "wer_without_um_errors": 753,
+   "wer_without_um_added": 47,
+   "wer_without_um_words": 1303
+  },
+  "dev, all": {
+   "clips": 116,
+   "wer": 0.4789,
+   "wer_errors": 1149,
+   "wer_added": 100,
+   "wer_words": 2399,
+   "wer_without_um": 0.4754,
+   "wer_without_um_errors": 1129,
+   "wer_without_um_added": 102,
+   "wer_without_um_words": 2375
+  },
+  "test, all": {
+   "clips": 219,
+   "wer": 0.5422,
+   "wer_errors": 2544,
+   "wer_added": 158,
+   "wer_words": 4692,
+   "wer_without_um": 0.5412,
+   "wer_without_um_errors": 2497,
+   "wer_without_um_added": 182,
+   "wer_without_um_words": 4614
+  }
+ }
+}

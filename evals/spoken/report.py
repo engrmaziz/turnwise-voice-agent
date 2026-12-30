@@ -19,6 +19,7 @@ RUNS = (
     ("Quiet line, 6 calls at once", "spoken_parallel_6.json"),
     ("Quiet line, a 600 ms pause in every sentence, 24 callers", "spoken_pause_first.json"),
     ("The same pause, 48 other callers, a day later", "spoken_pause.json"),
+    ("Quiet line again, the current version, 40 other callers", "spoken_final.json"),
 )
 KINDS = {
     "name": "Name, close enough to find the visit",
@@ -66,10 +67,10 @@ EXPLAIN = """
 LIMITS = """
 ## What this does not show
 
-The caller is a clean synthetic voice with white noise added. There are no accents beyond the
-training set, no phone line, no second person talking, and no caller who rambles. Real callers
-will do worse. The callers also run on the same machine as the server, so they take part of the
-CPU that the parallel runs measure.
+The caller is a clean synthetic voice with white noise added. Recordings of real people and a
+simulated phone line do worse, and have [their own page](people_and_lines.md). Nobody has phoned
+it live, and there is no second person talking and no caller who rambles. The callers also run on
+the same machine as the server, so they take part of the CPU that the parallel runs measure.
 
 Transcripts of every call are in the `spoken_*.json` files. Run it yourself with `make spoken`,
 `make entities`, and `make urgent`.
@@ -101,9 +102,12 @@ def main() -> int:
 
 AFTERWARD = """
 Four spellings from these calls were added to the parsers afterward: "fif" for fifth, "rascedule"
-for reschedule, "was my appointment" for when is my appointment, and "pray" for three. Only the
-last run, with 48 callers, had them. The version before was phoned by the same 48 callers and
-also did 44. "Where's my appointment" and "resched all my" were added after that run.
+for reschedule, "was my appointment" for when is my appointment, and "pray" for three. Of the
+runs above, only the last two had them. The version before was phoned by the same 48 pausing
+callers and also did 44.
+
+The last row, the single answers, and the emergencies below were measured on December 30, after
+the changes for real voices and phone lines. The other rows are from the version before those.
 
 Repeated runs differ by a few calls, because the synthetic voice never says a sentence quite the
 same way twice. A difference of two or three calls between rows is not a finding.
@@ -154,7 +158,10 @@ def _urgent(before: dict[str, Any], after: dict[str, Any]) -> str:
         "caught because the agent mentions 911 whenever it cannot place what was said. The price "
         "is that many everyday sentences hear that one line too. A caller who gets it still has "
         "to act on it, and in the middle of a booking an unplaced sentence only repeats the "
-        "question unless a warning word is in it.\n"
+        "question unless a warning word is in it.\n\n"
+        'The one listed sentence that got none of these was "my throat is closing", heard as '
+        '"my purse closing" over noise and answered with the opening hours. The agent asks about '
+        "an emergency there now.\n"
     )
 
 
