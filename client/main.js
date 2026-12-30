@@ -71,6 +71,8 @@ async function start() {
   };
   socket.onclose = (event) => {
     player.flush();
+    // A call that was hung up closes late. By then the next one may be open.
+    if (call === null || call.socket !== socket) return;
     cleanup(CLOSE_REASONS[event.code] || `Connection lost (${event.code}).`);
   };
   await new Promise((resolve, reject) => {
