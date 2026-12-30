@@ -177,7 +177,9 @@ _RED_FLAG = re.compile(
             r"heart (?:is )?(?:racing|pounding|beating|fluttering)|"
             r"lips? (?:\w+ )?(?:look\w*|are|is) (?:blue|gr[ae]y|purple|pale)",
             r"(?:face|eyes?|lips?|tongue|throat) (?:\w+ ){0,3}(?:swollen|swelling)|"
-            r"allergic reaction|stiff neck|very high fever",
+            r"allergic reaction|stiff neck|very high fever|"
+            # "My purse closing" was a throat, over noise.
+            r"my \w+ (?:is |was )?closing",
             r"(?:throw|threw|thrown)\w* up|vomit\w*",
             # Pain that is more than an ache.
             r"(?:terrible|severe|awful|horrible|worst|unbearable|extreme|excruciating|sharp|"

@@ -106,7 +106,13 @@ def test_other_ways_to_say_it(said: str, script: str) -> None:
 
 @pytest.mark.parametrize(
     "said",
-    ["my arm went numb", "i can't feel my left side", "he hit his head", "i want to go myself"],
+    [
+        "my arm went numb",
+        "i can't feel my left side",
+        "he hit his head",
+        "i want to go myself",
+        "my purse closing",
+    ],
 )
 def test_a_red_flag_is_asked_about(said: str) -> None:
     assert urgency(said) == ""
@@ -129,6 +135,7 @@ def test_a_red_flag_is_asked_about(said: str) -> None:
         "it's been the best year of my life",
         "i'd rather come by myself",
         "my back has been hurting for a month",
+        "when are you closing today",
     ],
 )
 def test_everyday_sentences_raise_no_alarm(said: str) -> None:
