@@ -204,7 +204,7 @@ def main(argv: list[str] | None = None) -> int:
             channel=channel_named(args.channel, args.noise_dir) if args.channel else None,
             rate=args.rate,
         )
-        | {"channel": args.channel, "rate": args.rate}
+        | {"channel": args.channel, "sample_rate": args.rate}
         for level in levels
     ]
     for report in reports:
