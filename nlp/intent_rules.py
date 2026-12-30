@@ -34,7 +34,7 @@ _RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
     (
         "reschedule",
         re.compile(
-            rf"\b(?:\w{{0,3}}sch?edule|risked (?:you|all)) my {_VISIT}\b"
+            rf"\b(?:\w{{0,3}}sch?edule|(?:risked|resched|escade) (?:you|all)) my {_VISIT}\b"
             r"|\breschedul\w*\b|\bpostpone\b|\bpush back\b"
             rf"|\b(?:move|change|switch|shift)\b.{{0,24}}\b(?:{_VISIT}|time|day|it)\b"
             r"|\b(?:different|another|new|later|earlier) (?:time|day|date)\b.{0,12}\bfor my\b"
@@ -46,7 +46,7 @@ _RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
             r"\b(?:when|what time|what day)\b.{0,12}\b(?:is|are|was)\b"
             rf".{{0,8}}\bmy\b.{{0,12}}{_VISIT}"
             # "What time is my appointment", without its first sounds.
-            rf"|\b(?:time (?:is|of)|what is|where is) my {_VISIT}\b"
+            rf"|\b(?:time (?:is|of)|what is|what's|where is|where's) my {_VISIT}\b"
             rf"|^(?:is|was) my {_VISIT}$"
             rf"|\b(?:do|did) i have\b.{{0,16}}{_VISIT}"
             rf"|\b(?:check|look up|find|verify)\b.{{0,14}}\b(?:my|on)\b.{{0,14}}{_VISIT}"

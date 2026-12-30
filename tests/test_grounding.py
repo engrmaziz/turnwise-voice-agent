@@ -192,6 +192,8 @@ def test_moving_a_visit_uses_the_new_day() -> None:
         ("I need to schedule my appointment", "reschedule"),
         ("I NEED TO RASCEDULE MY APPOINTMENT", "reschedule"),
         ("WAS MY APPOINTMENT", "check_appointment"),
+        ("WHERE'S MY APPOINTMENT", "check_appointment"),
+        ("I NEED TO RESCHED ALL MY APPOINTMENT", "reschedule"),
         ("AND I SCHED YOU A VISIT", "book"),
         ("COUNSEL MY APPOINTMENT", "cancel"),
         ("THESE CANDLE MY APPOINTMENT", "cancel"),
