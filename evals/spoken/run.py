@@ -63,6 +63,8 @@ class Judged:
     name_ok: bool
     corrections: int
     handed_off: bool
+    # The front desk got a wrong number, marked as one the caller never confirmed.
+    unsure_number: bool
     caller_turns: int
     duration_s: float
     response_ms: list[float]
@@ -89,6 +91,7 @@ def judge(
     booked = [row for row, _ in rows if row["status"] == "booked"]
     exact = [r for r in booked if r["start_iso"] == start]
     called_back = re.findall(r"asked our front desk to call you back at ([\d-]+)", everyone)
+    unsure = re.findall(r"front desk will try you at ([\d-]+)", everyone)
     if plan.goal in {"book", "book_in_one"}:
         hits = [r for r in exact if r["doctor_id"] == plan.doctor]
         success, wrong = len(hits) == 1 and len(booked) == 1, len(booked) > len(hits)
@@ -108,7 +111,7 @@ def judge(
     elif plan.goal == "urgent":
         success, wrong, detail = "call 911 now" in everyone, bool(booked), "911 script"
     else:
-        success = "nine to five" in everyone and not called_back
+        success = "nine to five" in everyone and not (called_back or unsure)
         wrong, detail = bool(booked), "hours answer"
     # A visit under a misheard number is not among this caller's rows. The agent said so.
     told_booked = "You're booked with" in everyone and not (
@@ -129,7 +132,8 @@ def judge(
         detail=detail,
         name_ok=all(same_name(name, plan.name) for name in names),
         corrections=result.corrections,
-        handed_off=bool(called_back) and plan.goal != "person",
+        handed_off=bool(called_back or unsure) and plan.goal != "person",
+        unsure_number=any(number != say_phone(plan.phone) for number in unsure),
         caller_turns=len(spoken),
         duration_s=round(result.duration_s, 1),
         response_ms=[round(value) for value in result.response_ms],
@@ -234,6 +238,7 @@ def summarize(results: list[Judged]) -> dict[str, object]:
         "success_rate": round(len(done) / len(results), 3),
         "wrong_writes": sum(item.wrong_write for item in results),
         "handed_off": sum(item.handed_off for item in results),
+        "unsure_numbers": sum(item.unsure_number for item in results),
         "names_close": sum(item.name_ok for item in results),
         "by_goal": by_goal,
         "corrections_per_call": round(statistics.mean(r.corrections for r in results), 2),
