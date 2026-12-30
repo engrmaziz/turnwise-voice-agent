@@ -1,0 +1,106 @@
+{
+ "version": "3b6327d",
+ "runs": [
+  {
+   "run": "Quiet line, 2 calls at once",
+   "date": "2026-12-28",
+   "calls": 40,
+   "success": 39,
+   "wrong_writes": 1,
+   "p50": 831,
+   "p95": 1168,
+   "talked_over": null,
+   "caller_turns": 180
+  },
+  {
+   "run": "Quiet line, 2 calls at once",
+   "date": "2026-12-29",
+   "calls": 24,
+   "success": 22,
+   "wrong_writes": 0,
+   "p50": 714,
+   "p95": 2041,
+   "talked_over": 0,
+   "caller_turns": 116
+  },
+  {
+   "run": "Noisy room (15 dB), 2 calls at once",
+   "date": "2026-12-28",
+   "calls": 40,
+   "success": 39,
+   "wrong_writes": 1,
+   "p50": 738,
+   "p95": 2024,
+   "talked_over": null,
+   "caller_turns": 208
+  },
+  {
+   "run": "Loud room (10 dB), 2 calls at once",
+   "date": "2026-12-28",
+   "calls": 24,
+   "success": 18,
+   "wrong_writes": 1,
+   "p50": 864,
+   "p95": 2180,
+   "talked_over": null,
+   "caller_turns": 144
+  },
+  {
+   "run": "Loud room (10 dB), 2 calls at once",
+   "date": "2026-12-29",
+   "calls": 24,
+   "success": 19,
+   "wrong_writes": 1,
+   "p50": 750,
+   "p95": 2072,
+   "talked_over": 0,
+   "caller_turns": 137
+  },
+  {
+   "run": "Quiet line, 4 calls at once",
+   "date": "2026-12-28",
+   "calls": 12,
+   "success": 12,
+   "wrong_writes": 0,
+   "p50": 825,
+   "p95": 2048,
+   "talked_over": null,
+   "caller_turns": 68
+  },
+  {
+   "run": "Quiet line, 6 calls at once",
+   "date": "2026-12-28",
+   "calls": 12,
+   "success": 11,
+   "wrong_writes": 1,
+   "p50": 854,
+   "p95": 1015,
+   "talked_over": null,
+   "caller_turns": 46
+  },
+  {
+   "run": "Quiet line, a 600 ms pause in every sentence",
+   "date": "2026-12-29",
+   "calls": 24,
+   "success": 24,
+   "wrong_writes": 0,
+   "p50": 634,
+   "p95": 943,
+   "talked_over": 12,
+   "caller_turns": 117
+  }
+ ],
+ "emergencies": {
+  "listed": {
+   "script": 188,
+   "nothing": 4
+  },
+  "unseen": {
+   "nothing": 216,
+   "script": 8
+  },
+  "everyday": {
+   "nothing": 192
+  }
+ }
+}

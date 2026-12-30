@@ -10,8 +10,6 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
-from evals.spoken.run import Judged, summarize
-
 FOLDER = Path("docs/results")
 RUNS = (
     ("Quiet line, 2 calls at once", "spoken_clean.json"),
@@ -20,12 +18,6 @@ RUNS = (
     ("Quiet line, 4 calls at once", "spoken_parallel_4.json"),
     ("Quiet line, 6 calls at once", "spoken_parallel_6.json"),
     ("Quiet line, a 600 ms pause in every sentence", "spoken_pause.json"),
-)
-# The same callers and sentences, phoned to the version before and the version after.
-PAIRS = (
-    ("Quiet line", "spoken_before_clean.json", "spoken_clean.json"),
-    ("Loud room (10 dB)", "spoken_before_10db.json", "spoken_10db.json"),
-    ("A 600 ms pause in every sentence", "spoken_before_pause.json", "spoken_pause.json"),
 )
 KINDS = {
     "name": "Name, close enough to find the visit",
@@ -46,14 +38,15 @@ INTRO = """# Spoken calls
 A synthetic caller phones the real server over the real socket, listens, answers, and corrects
 wrong readbacks. The database decides whether the call did what the caller wanted. Each call
 has another voice, out of 904, and another name, number, doctor, day, and time. None of these
-calls was used to fix the agent, though some of the voices had been heard in earlier ones.
+calls was used to fix the agent before it was phoned, though some of the voices had been heard in
+earlier ones.
 
 Machine: {host}. Date: {date}. One process, one recognizer thread.
 
 ## Whole calls
 
-| Run | Did what was asked | Wrong writes | Reply starts, median | 95th percentile | Stops |
-|---|---|---|---|---|---|
+| Run | Did what was asked | Wrong writes | Reply, median | 95th percentile | Stops | Too soon |
+|---|---|---|---|---|---|---|
 """
 
 EXPLAIN = """
@@ -61,10 +54,12 @@ EXPLAIN = """
   hours were read out, the emergency line was given, or a callback request has the right number.
 - **Wrong write:** a visit nobody asked for, or a callback promised to a number that is not the
   caller's.
-- **Reply starts** counts from the last sound the caller made. It includes the
+- **Reply** counts from the last sound the caller made. It includes the
   200 to 2000 ms the agent waits to be sure the caller has finished.
 - **Stops** is how long the agent keeps talking when it is interrupted, median. It wants
   250 ms of speech and a recognized word first, so a cough does not silence it.
+- **Too soon:** the agent began while the caller was still in a sentence. With a pause in
+  every sentence these are nearly all "Yes, ... please" and "No, ... that's all".
 """
 
 LIMITS = """
@@ -91,16 +86,23 @@ def main() -> int:
         text += (
             f"| {label} | {found['success']} of {found['calls']} | {found['wrong_writes']} "
             f"| {found['response_ms']['p50']} ms | {found['response_ms']['p95']} ms "
-            f"| {f'{cut} ms' if cut else 'none interrupted'} |\n"
+            f"| {f'{cut} ms' if cut else 'none interrupted'} "
+            f"| {found['talked_over']} of {found['caller_turns']} |\n"
         )
-    before, after = (
-        json.loads((FOLDER / name).read_text("utf-8"))
-        for name in ("spoken_before_urgent.json", "spoken_urgent.json")
-    )
-    text += EXPLAIN + _pairs() + _failures(runs) + _entities(entities) + _urgent(before, after)
+    before = json.loads((FOLDER / "spoken_before.json").read_text("utf-8"))
+    after = json.loads((FOLDER / "spoken_urgent.json").read_text("utf-8"))
+    text += EXPLAIN + _earlier(before) + _failures(runs) + AFTERWARD + _entities(entities)
+    text += _urgent(before["emergencies"], after)
     text += LIMITS
     (FOLDER / "spoken_calls.md").write_text(text, encoding="utf-8")
     return 0
+
+
+AFTERWARD = """
+Four spellings from these calls were added to the parsers afterward: "fif" for fifth, "rascedule"
+for reschedule, "was my appointment" for when is my appointment, and "pray" for three. They have
+tests. The calls were not phoned again, so the counts above do not include them.
+"""
 
 
 def _failures(runs: list[tuple[str, dict[str, Any]]]) -> str:
@@ -131,8 +133,8 @@ def _urgent(before: dict[str, Any], after: dict[str, Any]) -> str:
         ("unseen", "28 sentences from public warning-sign lists, not used on the rules"),
         ("everyday", "24 everyday sentences, where the right answer is no alarm"),
     ):
-        for version, report in (("before", before), ("after", after)):
-            found = Counter(item["outcome"] for item in report["heard"] if item["group"] == group)
+        now = Counter(item["outcome"] for item in after["heard"] if item["group"] == group)
+        for version, found in (("before", Counter(before[group])), ("now", now)):
             rows += (
                 f"| {label} | {version} | {found['script']} | {found['asked']} | {found['told']} "
                 f"| {found['nothing']} |\n"
@@ -151,27 +153,22 @@ def _urgent(before: dict[str, Any], after: dict[str, Any]) -> str:
     )
 
 
-def _pairs() -> str:
-    text = (
-        "\n### Before and after, on the same calls\n\n"
-        "The earlier version is commit 3b6327d. Same callers, voices, and requests.\n\n"
-        "| Run | Version | Did what was asked | Wrong writes | Reply starts, median "
-        "| 95th percentile | Agent spoke before the caller was done |\n"
-        "|---|---|---|---|---|---|---|\n"
+def _earlier(before: dict[str, Any]) -> str:
+    rows = "".join(
+        f"| {run['run']} | {run['date']} | {run['success']} of {run['calls']} "
+        f"| {run['wrong_writes']} | {run['p50']} ms | {run['p95']} ms |\n"
+        for run in before["runs"]
     )
-    for label, *names in PAIRS:
-        reports = [json.loads((FOLDER / name).read_text("utf-8"))["calls"] for name in names]
-        count = min(map(len, reports))
-        for version, calls in zip(("before", "after"), reports, strict=True):
-            found = summarize([Judged(**call) for call in calls[:count]])
-            delay = found["response_ms"]
-            assert isinstance(delay, dict)
-            text += (
-                f"| {label} | {version} | {found['success']} of {count} | {found['wrong_writes']} "
-                f"| {delay['p50']} ms | {delay['p95']} ms "
-                f"| {found['talked_over']} of {found['caller_turns']} turns |\n"
-            )
-    return text
+    return (
+        "\n### The version before\n\n"
+        f"Commit {before['version']}, phoned the same way by other callers. It waited for the "
+        "recognizer to let go of the last word before it judged the pause.\n\n"
+        "| Run | Date | Did what was asked | Wrong writes | Reply starts, median "
+        "| 95th percentile |\n|---|---|---|---|---|---|\n" + rows + "\n"
+        "These counts are corrected. They were first published as 0 wrong writes, because a visit "
+        'booked under a misheard request was not looked for. In four calls "reschedule" was heard '
+        'as "schedule", and the caller ended up with a second visit.\n'
+    )
 
 
 if __name__ == "__main__":

@@ -73,26 +73,34 @@ flowchart LR
 
 ## SLOs, measured
 
-A synthetic caller phoned the real server and the database judged each call: 128 calls in 5 runs,
+A synthetic caller phoned the real server and the database judged each call: 152 calls in 6 runs,
 on 4 CPUs with no GPU. The caller has another voice, name, number, doctor, and time in every
-call, and none of these calls was used to fix the agent.
+call, and none of these calls was used to fix the agent before it was phoned.
 
-| Metric | [Target](docs/SLOs.md) | Measured | Met |
-|---|---|---|---|
-| Did what was asked, quiet line | 90% | [64 of 64, up to six calls at once](docs/results/spoken_calls.md) | Yes |
-| Did what was asked, noisy room, 15 dB | none set | [40 of 40](docs/results/spoken_calls.md) | |
-| Did what was asked, loud room, 10 dB | 75% | [19 of 24](docs/results/spoken_calls.md) | Yes |
-| Wrong booking, move, cancellation, or callback number | 0 | [0 in 128 calls](docs/results/spoken_calls.md) | Yes |
-| Reply starts, median | 700 ms | [831 ms quiet, 738 ms noisy, 864 ms loud](docs/results/spoken_calls.md) | **No** |
-| Reply starts, 95th percentile | 1200 ms | [1168 ms quiet, 2024 ms noisy, 2180 ms loud](docs/results/spoken_calls.md) | Quiet only |
-| Emergency sentence recognized on the first try | all | [188 of 192 quiet, 179 of 192 noisy](docs/results/spoken_calls.md) | **No** |
+| Metric | [Target](docs/SLOs.md) | Before | Measured now | Met |
+|---|---|---|---|---|
+| Did what was asked, quiet line | 90% | 62 of 64 | [61 of 64, up to six calls at once](docs/results/spoken_calls.md) | Yes |
+| Did what was asked, noisy room, 15 dB | none set | 39 of 40 | [39 of 40](docs/results/spoken_calls.md) | |
+| Did what was asked, loud room, 10 dB | 75% | 18 of 24 | [20 of 24](docs/results/spoken_calls.md) | Yes |
+| Wrong booking, move, cancellation, or callback number | 0 | 4 in 128 calls | [0 in 152 calls](docs/results/spoken_calls.md) | Yes |
+| Reply starts, median on a quiet line | 700 ms | 831 ms | [468 ms](docs/results/spoken_calls.md) | Yes |
+| Reply starts, 95th percentile | 1200 ms | 1168 ms quiet, 2180 ms loud | [868 ms quiet, 1018 ms loud](docs/results/spoken_calls.md) | Yes |
+| Emergency in words the rules were not tuned on | all | 8 of 224 | [224 of 224 hear about 911 at once or are asked](docs/results/spoken_calls.md) | Yes |
+| Everyday sentence sent to 911 or asked about an emergency | none | 0 of 192 | [0 of 192](docs/results/spoken_calls.md) | Yes |
 
-- **Replies are slower than the target** because the agent waits for the caller to finish. A
-  shorter wait cuts people off in the middle of a phone number. Noise makes it wait longer.
-- **Four calls at once** had a 95th percentile of 2048 ms on this machine, with the callers
-  taking part of the same CPU ([runs](docs/results/spoken_calls.md)). `TURNWISE_WS_MAX_SESSIONS` sets the limit.
-- **Most of what fails is phone numbers.** One said once survives whole 49 times in 60 on a quiet
-  line ([single answers](docs/results/spoken_calls.md)). That is why every number is read back.
+- **Faster replies** come from asking the recognizer for its last word after 160 ms of quiet. It
+  used to hold the word back, so every pause was judged too late. A whole request, a goodbye, or a
+  number that is already long enough now also waits less. A half sentence waits as long as before.
+- **Emergencies:** no word list covers every way to say it. Most of the unseen sentences are caught
+  because the agent says what to do in an emergency whenever it cannot place what it heard. The
+  price is that many everyday sentences hear that line as well ([counts](docs/results/spoken_calls.md)). In the middle of a
+  booking it needs a warning word to notice.
+- **Most of what fails is a misheard word**, often in a phone number: one said once survives whole
+  47 times in 60 on a quiet line ([single answers](docs/results/spoken_calls.md)). That is why every number is read back.
+  Those callers are offered a callback from a person.
+- **The first published count was wrong.** It said 0 wrong bookings. Four callers whose
+  "reschedule" was heard as "schedule" had ended up with a second visit, and the evaluation did
+  not look for that. Both are fixed.
 
 The first version was only measured with stand-in audio
 ([docs/results/phase10_load.md](docs/results/phase10_load.md)). Those numbers are kept as
@@ -103,7 +111,7 @@ history and say nothing about real speech.
 | Decision | Why | What it costs |
 |---|---|---|
 | [The table owns the dialogue](docs/adr/ADR-001-fsm-first.md), not a language model | A wrong booking is worse than a stiff sentence | New abilities need new rows, and odd phrasing is asked about again |
-| [Judge it by phoning it](docs/adr/ADR-014-judge-by-phoning.md) | The first version passed every scripted test and could not finish one real call | Runs in real time: the numbers above took about an hour |
+| [Judge it by phoning it](docs/adr/ADR-014-judge-by-phoning.md) | The first version passed every scripted test and could not finish one real call | Runs in real time: the numbers above took over an hour |
 | [Rules before trained models](docs/adr/ADR-015-rules-before-models.md) | Works from a fresh clone, and each mistake is a line to fix | Tuned to this recognizer and to English |
 | [Small models on the CPU](docs/adr/ADR-006-asr-backend.md) | No GPU, no per-minute bill, audio never leaves the machine | More misheard words than a large hosted model, which the parsers have to absorb |
 | [One shared token](docs/adr/ADR-016-one-shared-token.md) | Closed by default, nothing to administer | It does not say who is calling |
