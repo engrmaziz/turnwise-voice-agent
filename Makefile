@@ -1,4 +1,4 @@
-.PHONY: setup run test check spoken entities urgent
+.PHONY: setup run test check spoken entities urgent page
 
 setup: ## Libraries, models, and a .env with fresh secrets
 	uv sync --all-groups --extra tts --extra asr
@@ -28,3 +28,7 @@ entities: ## How often each spoken value survives recognition
 urgent: ## How many spoken emergencies are recognized
 	uv run python scripts/download_models.py --group eval
 	uv run python -m evals.spoken.urgent
+
+page: ## make page PEOPLE=folder: calls through the page, real people saying yes, no, and digits
+	uv run python scripts/download_models.py --group eval
+	uv run python -m evals.page.run --people $(PEOPLE)

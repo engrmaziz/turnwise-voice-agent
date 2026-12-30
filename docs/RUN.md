@@ -77,4 +77,5 @@ make test      # Python and browser client
 make spoken    # phones the real server and judges the calls by the database
 make entities  # how often names, dates, times, and numbers survive recognition
 make urgent    # how many spoken emergencies are recognized
+make page PEOPLE=folder  # calls through the page's own code; folder is Google Speech Commands v2 (needs Node 22)
 ```
