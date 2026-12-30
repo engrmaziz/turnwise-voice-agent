@@ -3,11 +3,18 @@
 import importlib.util
 import wave
 from pathlib import Path
+from typing import cast
 
+import numpy as np
 import pytest
 
 from models.asr_pool import AsrPool
-from models.asr_zipformer import join_hotword_phrases
+from models.asr_zipformer import (
+    ZipformerRecognizer,
+    ZipformerUtterance,
+    join_hotword_phrases,
+    quiet_gain,
+)
 from pipeline.audio.format import resample_mono_pcm16
 from tests.conftest import Harness
 
@@ -21,6 +28,69 @@ def _zipformer_ready() -> bool:
 
 def test_join_hotword_phrases_uppercases_roster() -> None:
     assert join_hotword_phrases(("Dr. Khan", "Dr. Avery Lang")) == "KHAN/AVERY LANG"
+
+
+def _hum(level: float, seconds: float = 0.5) -> np.ndarray:
+    at = np.arange(int(16000 * seconds)) / 16000
+    hum = level * np.sqrt(2.0) * np.sin(2 * np.pi * 400 * at)
+    return np.asarray(hum, dtype=np.float32)
+
+
+def test_only_a_quiet_voice_is_made_louder() -> None:
+    assert quiet_gain(_hum(0.15), 16000) == 1.0
+    assert quiet_gain(_hum(0.06), 16000) == 1.0
+    assert quiet_gain(_hum(0.02), 16000) == pytest.approx(6.0, rel=0.02)
+    # A floor with no voice in it, silence, and too little sound to judge.
+    assert quiet_gain(_hum(0.0001), 16000) == 16.0
+    assert quiet_gain(np.zeros(8000, dtype=np.float32), 16000) == 1.0
+    assert quiet_gain(_hum(0.02, seconds=0.02), 16000) == 1.0
+
+
+class _Ear:
+    """A recognizer that only keeps what it is given."""
+
+    def __init__(self) -> None:
+        self.heard: list[np.ndarray] = []
+
+    def create_stream(self, hotwords: str | None = None) -> "_Ear":
+        return self
+
+    def accept_waveform(self, sample_rate: int, samples: np.ndarray) -> None:
+        self.heard.append(samples)
+
+    def input_finished(self) -> None:
+        return None
+
+    def is_ready(self, stream: "_Ear") -> bool:
+        return False
+
+    def decode_stream(self, stream: "_Ear") -> None:
+        return None
+
+    def get_result(self, stream: "_Ear") -> str:
+        return ""
+
+    def tokens(self, stream: "_Ear") -> list[str]:
+        return []
+
+    def ys_probs(self, stream: "_Ear") -> list[float]:
+        return []
+
+
+def test_one_gain_for_the_whole_utterance_and_no_clipping() -> None:
+    ear = _Ear()
+    utterance = ZipformerUtterance(
+        recognizer=cast(ZipformerRecognizer, ear), generation=0, sample_rate=16000
+    )
+    parts = [_hum(0.02), _hum(0.001, 0.02), _hum(0.5, 0.02), _hum(0.02, 0.02)]
+    for part in parts:
+        utterance.push((part * 32767).astype("<i2").tobytes())
+    start, pause, shout, after = (float(np.max(np.abs(item))) for item in ear.heard)
+    assert start == pytest.approx(0.12 * 2**0.5, rel=0.02)
+    # The pause is raised by the same six, not up to the level of a voice.
+    assert pause == pytest.approx(0.006 * 2**0.5, rel=0.05)
+    assert shout == pytest.approx(1.0, rel=0.01)
+    assert after < start
 
 
 def test_zipformer_missing_encoder_raises(tmp_path: Path, harness: Harness) -> None:

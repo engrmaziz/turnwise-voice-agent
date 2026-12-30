@@ -19,6 +19,13 @@ _LOG = structlog.get_logger("models.asr_zipformer")
 # The encoder works in 320 ms chunks plus right context. A shorter tail leaves the
 # last word in the buffer: "two thirty" came back as "TWO THIR" with 0.5 s.
 _TAIL_PAD_S = 0.8
+# The model does not level its input. A quiet voice with line hiss came back empty, and
+# the same sound made louder came back right. Loudness is the root mean square of full
+# scale. A voice below the first number is brought up to the second, by 24 dB at most.
+_QUIET = 0.05
+_USUAL = 0.12
+_MAX_GAIN = 16.0
+_LEVEL_FRAME_S = 0.02
 
 
 class _SherpaStream(Protocol):
@@ -45,6 +52,21 @@ def pcm16_to_float32(pcm: bytes) -> NDArray[np.float32]:
     if len(pcm) % 2 != 0:
         raise ValueError("asr pcm length must be even")
     return np.frombuffer(pcm, dtype=np.int16).astype(np.float32) / 32768.0
+
+
+def quiet_gain(samples: NDArray[np.float32], sample_rate: int) -> float:
+    """How much louder to play an utterance, from the sound around its start.
+
+    One gain for the whole utterance, so the pauses inside it do not swell. A voice of
+    ordinary loudness is left as it is.
+    """
+    size = int(sample_rate * _LEVEL_FRAME_S)
+    frames = samples[: samples.size // size * size].reshape(-1, size)
+    # Loudest 100 ms. One frame alone may be a click.
+    if len(frames) < 5:
+        return 1.0
+    loud = float(np.mean(np.sort(np.sqrt(np.mean(frames**2, axis=1)))[-5:]))
+    return min(_MAX_GAIN, _USUAL / loud) if 0.0 < loud < _QUIET else 1.0
 
 
 def write_bpe_vocab(model: Path, dest: Path) -> None:
@@ -150,6 +172,8 @@ class ZipformerUtterance:
     sample_rate: int
     hotwords: tuple[str, ...] = ()
     _stream: _SherpaStream | None = field(default=None, repr=False)
+    # Set by the first sound pushed: the pre-roll and the start of the voice.
+    _gain: float = field(default=0.0, repr=False)
 
     def set_hotwords(self, words: tuple[str, ...]) -> None:
         self.hotwords = words
@@ -158,6 +182,13 @@ class ZipformerUtterance:
     def push(self, pcm: bytes) -> AsrHypothesis:
         stream = self._ensure_stream()
         samples = pcm16_to_float32(pcm)
+        if not self._gain:
+            self._gain = quiet_gain(samples, self.sample_rate)
+        if self._gain > 1.0:
+            # A soft start and a loud middle: turn down rather than clip.
+            peak = float(np.max(np.abs(samples), initial=0.0))
+            self._gain = max(1.0, min(self._gain, 1.0 / max(peak, 1e-6)))
+            samples = samples * np.float32(self._gain)
         stream.accept_waveform(self.sample_rate, samples)
         self._decode(stream)
         text = str(self.recognizer.get_result(stream))
