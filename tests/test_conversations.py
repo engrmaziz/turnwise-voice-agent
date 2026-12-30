@@ -86,6 +86,14 @@ async def test_a_phone_number_said_in_parts(db: Path) -> None:
     assert call.dialogue.machine.state.slots["phone"].value == "5550100123"
 
 
+async def test_one_repeat_too_many_is_dropped(db: Path) -> None:
+    call = TextCall(db)
+    await call.run("i want to talk to a person", "two one", "uh", "two one nine")
+    assert call.last == "Got it. What are the next three digits?"
+    assert await call.say("five five five five") == "And the last four?"
+    assert "219-555-0174" in await call.say("zero one seven four")
+
+
 async def test_a_five_heard_as_bye_does_not_end_the_call(db: Path) -> None:
     call = TextCall(db)
     await call.run("book an appointment", "ada lovelace")

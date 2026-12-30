@@ -641,6 +641,9 @@ def _part_of_number(spoken: str, heard: str, wanted: int) -> str:
         return heard if read_number(spoken, len(heard)) == heard else ""
     if len(heard) in {wanted, _PHONE_DIGITS}:
         return heard
+    if len(heard) == wanted + 1 and len(set(heard)) == 1:
+        # Real voices saying "five five five" came back as four of them.
+        return heard[:wanted]
     whole = read_number(spoken, wanted)
     if whole:
         return whole
