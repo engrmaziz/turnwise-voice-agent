@@ -79,3 +79,8 @@ make entities  # how often names, dates, times, and numbers survive recognition
 make urgent    # how many spoken emergencies are recognized
 make page PEOPLE=folder  # calls through the page's own code; folder is Google Speech Commands v2 (needs Node 22)
 ```
+
+Over a simulated line: `uv run python -m evals.spoken.run --channel phone --rate 8000` (or
+`phone_bad`, `room`, `handset_clip`). With real people saying the digits, yes, and no: add
+`--recorded folder`, where folder is [Speech Commands v2](https://storage.googleapis.com/download.tensorflow.org/data/speech_commands_v0.02.tar.gz)
+unpacked (2.4 GB). `python -m evals.spoken.recorded --help` lists the other recordings.
