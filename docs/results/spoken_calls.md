@@ -17,7 +17,8 @@ Machine: x86_64, 4 CPUs, no GPU. Date: 2026-12-29. One process, one recognizer t
 | Loud room (10 dB), 2 calls at once | 20 of 24 | 0 | 411 ms | 1018 ms | 693 ms | 1 of 144 |
 | Quiet line, 4 calls at once | 12 of 12 | 0 | 456 ms | 825 ms | 665 ms | 0 of 49 |
 | Quiet line, 6 calls at once | 12 of 12 | 0 | 469 ms | 808 ms | 691 ms | 0 of 64 |
-| Quiet line, a 600 ms pause in every sentence | 20 of 24 | 0 | 441 ms | 827 ms | 665 ms | 13 of 107 |
+| Quiet line, a 600 ms pause in every sentence, 24 callers | 20 of 24 | 0 | 441 ms | 827 ms | 665 ms | 13 of 107 |
+| The same pause, 48 other callers, a day later | 44 of 48 | 0 | 491 ms | 1015 ms | 805 ms | 27 of 225 |
 
 - **Did what was asked:** the right visit is booked, moved, or cancelled, the visit or the
   hours were read out, the emergency line was given, or a callback request has the right number.
@@ -43,7 +44,8 @@ Commit 3b6327d, phoned the same way by other callers. It waited for the recogniz
 | Loud room (10 dB), 2 calls at once | 2026-12-29 | 19 of 24 | 1 | 750 ms | 2072 ms |
 | Quiet line, 4 calls at once | 2026-12-28 | 12 of 12 | 0 | 825 ms | 2048 ms |
 | Quiet line, 6 calls at once | 2026-12-28 | 11 of 12 | 1 | 854 ms | 1015 ms |
-| Quiet line, a 600 ms pause in every sentence | 2026-12-29 | 24 of 24 | 0 | 634 ms | 943 ms |
+| Quiet line, a 600 ms pause in every sentence, 24 callers | 2026-12-29 | 24 of 24 | 0 | 634 ms | 943 ms |
+| Quiet line, a 600 ms pause in every sentence, 48 other callers | 2026-12-30 | 44 of 48 | 1 | 867 ms | 1309 ms |
 
 These counts are corrected. They were first published as 0 wrong writes, because a visit booked under a misheard request was not looked for. In four calls "reschedule" was heard as "schedule", and the caller ended up with a second visit.
 
@@ -57,14 +59,22 @@ These counts are corrected. They were first published as 0 wrong writes, because
 - Loud room (10 dB), 2 calls at once: check, not read out. The caller was handed to a person.
 - Loud room (10 dB), 2 calls at once: person, 0 callback notes. Not handed over.
 - Loud room (10 dB), 2 calls at once: book, 0 booked, 0 as asked. Not handed over.
-- Quiet line, a 600 ms pause in every sentence: check, not read out. The caller was handed to a person.
-- Quiet line, a 600 ms pause in every sentence: person, 0 callback notes. Not handed over.
-- Quiet line, a 600 ms pause in every sentence: move, 2027-01-22T12:00:00-05:00. The caller was handed to a person.
-- Quiet line, a 600 ms pause in every sentence: book, 0 booked, 0 as asked. The caller was handed to a person.
+- Quiet line, a 600 ms pause in every sentence, 24 callers: check, not read out. The caller was handed to a person.
+- Quiet line, a 600 ms pause in every sentence, 24 callers: person, 0 callback notes. Not handed over.
+- Quiet line, a 600 ms pause in every sentence, 24 callers: move, 2027-01-22T12:00:00-05:00. The caller was handed to a person.
+- Quiet line, a 600 ms pause in every sentence, 24 callers: book, 0 booked, 0 as asked. The caller was handed to a person.
+- The same pause, 48 other callers, a day later: book, 0 booked, 0 as asked. The caller was handed to a person.
+- The same pause, 48 other callers, a day later: book, 0 booked, 0 as asked. Not handed over.
+- The same pause, 48 other callers, a day later: move, 2027-01-08T12:00:00-05:00. The caller was handed to a person.
+- The same pause, 48 other callers, a day later: check, not read out. Not handed over.
 
 Four spellings from these calls were added to the parsers afterward: "fif" for fifth, "rascedule"
-for reschedule, "was my appointment" for when is my appointment, and "pray" for three. They have
-tests. The calls were not phoned again, so the counts above do not include them.
+for reschedule, "was my appointment" for when is my appointment, and "pray" for three. Only the
+last run, with 48 callers, had them. The version before was phoned by the same 48 callers and
+also did 44. "Where's my appointment" and "resched all my" were added after that run.
+
+Repeated runs differ by a few calls, because the synthetic voice never says a sentence quite the
+same way twice. A difference of two or three calls between rows is not a finding.
 
 ## Single answers
 

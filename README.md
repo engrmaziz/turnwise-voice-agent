@@ -73,7 +73,7 @@ flowchart LR
 
 ## SLOs, measured
 
-A synthetic caller phoned the real server and the database judged each call: 152 calls in 6 runs,
+A synthetic caller phoned the real server and the database judged each call: 200 calls in 7 runs,
 on 4 CPUs with no GPU. The caller has another voice, name, number, doctor, and time in every
 call, and none of these calls was used to fix the agent before it was phoned.
 
@@ -82,7 +82,8 @@ call, and none of these calls was used to fix the agent before it was phoned.
 | Did what was asked, quiet line | 90% | 62 of 64 | [61 of 64, up to six calls at once](docs/results/spoken_calls.md) | Yes |
 | Did what was asked, noisy room, 15 dB | none set | 39 of 40 | [39 of 40](docs/results/spoken_calls.md) | |
 | Did what was asked, loud room, 10 dB | 75% | 18 of 24 | [20 of 24](docs/results/spoken_calls.md) | Yes |
-| Wrong booking, move, cancellation, or callback number | 0 | 4 in 128 calls | [0 in 152 calls](docs/results/spoken_calls.md) | Yes |
+| Did what was asked, caller stops for 600 ms in every sentence | none set | 44 of 48 | [44 of 48, the same callers](docs/results/spoken_calls.md) | |
+| Wrong booking, move, cancellation, or callback number | 0 | 4 in 128 calls | [0 in 200 calls](docs/results/spoken_calls.md) | Yes |
 | Reply starts, median on a quiet line | 700 ms | 831 ms | [468 ms](docs/results/spoken_calls.md) | Yes |
 | Reply starts, 95th percentile | 1200 ms | 1168 ms quiet, 2180 ms loud | [868 ms quiet, 1018 ms loud](docs/results/spoken_calls.md) | Yes |
 | Emergency in words the rules were not tuned on | all | 8 of 224 | [224 of 224 hear about 911 at once or are asked](docs/results/spoken_calls.md) | Yes |
@@ -91,6 +92,8 @@ call, and none of these calls was used to fix the agent before it was phoned.
 - **Faster replies** come from asking the recognizer for its last word after 160 ms of quiet. It
   used to hold the word back, so every pause was judged too late. A whole request, a goodbye, or a
   number that is already long enough now also waits less. A half sentence waits as long as before.
+- **Callers who pause** get the same results as before, not better ones. A first run of 24 looked
+  worse, 20 against 24, so 48 more callers phoned both versions ([both runs](docs/results/spoken_calls.md)).
 - **Emergencies:** no word list covers every way to say it. Most of the unseen sentences are caught
   because the agent says what to do in an emergency whenever it cannot place what it heard. The
   price is that many everyday sentences hear that line as well ([counts](docs/results/spoken_calls.md)). In the middle of a

@@ -17,7 +17,8 @@ RUNS = (
     ("Loud room (10 dB), 2 calls at once", "spoken_10db.json"),
     ("Quiet line, 4 calls at once", "spoken_parallel_4.json"),
     ("Quiet line, 6 calls at once", "spoken_parallel_6.json"),
-    ("Quiet line, a 600 ms pause in every sentence", "spoken_pause.json"),
+    ("Quiet line, a 600 ms pause in every sentence, 24 callers", "spoken_pause_first.json"),
+    ("The same pause, 48 other callers, a day later", "spoken_pause.json"),
 )
 KINDS = {
     "name": "Name, close enough to find the visit",
@@ -100,8 +101,12 @@ def main() -> int:
 
 AFTERWARD = """
 Four spellings from these calls were added to the parsers afterward: "fif" for fifth, "rascedule"
-for reschedule, "was my appointment" for when is my appointment, and "pray" for three. They have
-tests. The calls were not phoned again, so the counts above do not include them.
+for reschedule, "was my appointment" for when is my appointment, and "pray" for three. Only the
+last run, with 48 callers, had them. The version before was phoned by the same 48 callers and
+also did 44. "Where's my appointment" and "resched all my" were added after that run.
+
+Repeated runs differ by a few calls, because the synthetic voice never says a sentence quite the
+same way twice. A difference of two or three calls between rows is not a finding.
 """
 
 

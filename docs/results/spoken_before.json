@@ -79,7 +79,7 @@
    "caller_turns": 46
   },
   {
-   "run": "Quiet line, a 600 ms pause in every sentence",
+   "run": "Quiet line, a 600 ms pause in every sentence, 24 callers",
    "date": "2026-12-29",
    "calls": 24,
    "success": 24,
@@ -88,6 +88,17 @@
    "p95": 943,
    "talked_over": 12,
    "caller_turns": 117
+  },
+  {
+   "run": "Quiet line, a 600 ms pause in every sentence, 48 other callers",
+   "date": "2026-12-30",
+   "calls": 48,
+   "success": 44,
+   "wrong_writes": 1,
+   "p50": 867,
+   "p95": 1309,
+   "talked_over": 23,
+   "caller_turns": 232
   }
  ],
  "emergencies": {
