@@ -33,9 +33,9 @@ pools, because loading one per call would not fit in memory.
 
 | Stage | Does | Model |
 |---|---|---|
-| `audio_in` | Resamples 8, 16, or 48 kHz to 16 kHz once | none |
+| `audio_in` | Brings 8, 16, or 48 kHz to 16 kHz once | none |
 | `vad` | Marks speech, keeps 500 ms from before it, notices a silent line | Silero VAD, ONNX |
-| `asr` | Streams words, pulled toward names and phrases that fit the open question | Zipformer, sherpa-onnx |
+| `asr` | Turns up quiet voices, streams words, pulled toward names and phrases that fit the open question | Zipformer, sherpa-onnx |
 | `endpoint` | Decides the caller has finished | rules; a small classifier is optional |
 | `barge` | Decides the caller is interrupting | rules |
 | `nlu` | Turns words into a request and typed values | rules; a small student model is optional |
@@ -110,7 +110,8 @@ when a time is taken, writes, and records requests for a person.
 Three failed tries at one question hand the call to a person. So does a broken
 calendar, three turns that could not be heard, or asking for one. A request for a
 person is a row in the database, and a webhook post if one is set. The caller hears the
-callback number first and can correct it.
+callback number first and can correct it. A number nobody said yes to is kept, but the
+note, the webhook, and the agent all say that it is not confirmed.
 
 Emergency words are checked before anything else, in every state, by a list
 (`nlp/urgent.py`). The list errs on the safe side: "I had chest pain last year" also gets

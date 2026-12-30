@@ -25,8 +25,9 @@ CI phones the server on every pull request and fails on any wrong write.
 ## Consequences
 
 - Calls run in real time, so CI holds eight and the published numbers take about an hour.
-- The caller's voice is a model too. Accents, crosstalk, phone codecs, and people who
-  change their mind are still missing, so the result is an upper bound for real callers.
+- The caller's voice is a model too, so its result is an upper bound for real callers.
+  Recordings of real people and a simulated phone line are measured apart and do worse.
+  Crosstalk and people who change their mind are still missing.
 - The scripted scenarios stay. They are fast and cover states that speech reaches rarely.
 - The recognizer's real mistakes, found this way, are test cases in `tests/test_grounding.py`
   and `tests/test_phone_number.py`.
