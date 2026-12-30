@@ -24,6 +24,7 @@ import structlog
 
 from evals.spoken.call import FRAME, RATE, PiperCaller
 from evals.spoken.caller import Plan, make_plan, phone_words
+from evals.spoken.channel import CHANNELS, LINE_RATE, MOMENTS, Channel, channel_named, to_line
 from evals.spoken.run import SPEAKERS, VOICE
 from models.asr_zipformer import ZipformerRecognizer, ZipformerUtterance, load_zipformer_recognizer
 from nlp.grounding import ground
@@ -31,6 +32,7 @@ from nlp.hotwords import hotwords_for, load_heard_as, load_roster
 from nlp.intent_rules import rule_intent
 from nlp.urgent import keyword_list, urgency
 from nlp.yes_no import read_answer
+from pipeline.audio.format import PhoneUpsampler
 from server.config import Settings
 from tools.calendar import same_name
 
@@ -98,6 +100,15 @@ def with_room(pcm: bytes, snr_db: float | None, seed: int) -> bytes:
     return np.clip(noisy, -32768, 32767).astype("<i2").tobytes()
 
 
+def received(pcm: bytes, channel: Channel | None, rate: int, seed: int) -> bytes:
+    """What the recognizer gets once the sound has crossed the channel and the socket."""
+    if channel is not None:
+        pcm = channel(pcm, seed)
+    if rate == RATE:
+        return pcm
+    return PhoneUpsampler().push(to_line(pcm))
+
+
 def recognizer_from(settings: Settings) -> ZipformerRecognizer:
     return load_zipformer_recognizer(
         encoder=Path(settings.asr_zipformer_encoder_path),
@@ -114,13 +125,23 @@ def transcribe(recognizer: ZipformerRecognizer, pcm: bytes, hotwords: tuple[str,
         recognizer=recognizer, generation=0, sample_rate=RATE, hotwords=hotwords
     )
     size = FRAME * 2
-    for at in range(0, len(pcm), size):
+    # As in a call: the pre-roll and the first 200 ms of the voice arrive together.
+    start = 35 * size
+    stream.push(pcm[:start])
+    for at in range(start, len(pcm), size):
         stream.push(pcm[at : at + size].ljust(size, b"\x00"))
     return stream.finish().text
 
 
 def measure(
-    speakers: int, snr_db: float | None, settings: Settings, voice: Path, *, first: int = 0
+    speakers: int,
+    snr_db: float | None,
+    settings: Settings,
+    voice: Path,
+    *,
+    first: int = 0,
+    channel: Channel | None = None,
+    rate: int = RATE,
 ) -> dict[str, object]:
     zone = ZoneInfo(settings.clinic_timezone)
     roster = load_roster(Path(settings.doctor_roster_path))
@@ -132,7 +153,7 @@ def measure(
     for index in range(first, first + speakers):
         plan = make_plan("book", index, datetime.now(zone).date(), roster)
         speaker = (index * 37 + 11) % SPEAKERS
-        for phrase in phrases(plan):
+        for row, phrase in enumerate(phrases(plan)):
             hot = hotwords_for(
                 phrase.slot,
                 clinic_name=settings.clinic_name,
@@ -140,6 +161,7 @@ def measure(
                 always=keyword_list(settings),
             )
             pcm = with_room(mouth.speak(phrase.text, speaker), snr_db, index)
+            pcm = received(pcm, channel, rate, index * MOMENTS + row)
             heard = transcribe(recognizer, pcm, tuple(hot))
             got = understood(phrase, heard, settings, roster)
             total[phrase.kind] += 1
@@ -162,6 +184,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--speakers", type=int, default=40)
     parser.add_argument("--first", type=int, default=0, help="index of the first speaker")
     parser.add_argument("--snr-db", type=float, action="append", default=None)
+    parser.add_argument("--channel", choices=CHANNELS, help="simulated line or microphone")
+    parser.add_argument("--rate", type=int, choices=(RATE, LINE_RATE), default=RATE)
+    parser.add_argument("--noise-dir", type=Path, help="recorded noise for --channel room")
     parser.add_argument("--voice", type=Path, default=VOICE)
     parser.add_argument("--out", type=Path, default=None)
     args = parser.parse_args(argv)
@@ -170,7 +195,17 @@ def main(argv: list[str] | None = None) -> int:
     settings = Settings()
     levels: list[float | None] = [None, *(args.snr_db or [])]
     reports = [
-        measure(args.speakers, level, settings, args.voice, first=args.first) for level in levels
+        measure(
+            args.speakers,
+            level,
+            settings,
+            args.voice,
+            first=args.first,
+            channel=channel_named(args.channel, args.noise_dir) if args.channel else None,
+            rate=args.rate,
+        )
+        | {"channel": args.channel, "rate": args.rate}
+        for level in levels
     ]
     for report in reports:
         print(json.dumps({"snr_db": report["snr_db"], "exact": report["exact"]}))

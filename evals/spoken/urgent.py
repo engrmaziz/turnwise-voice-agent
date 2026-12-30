@@ -23,7 +23,8 @@ from pathlib import Path
 import structlog
 
 from evals.spoken.call import PiperCaller
-from evals.spoken.entities import recognizer_from, transcribe, with_room
+from evals.spoken.channel import CHANNELS, LINE_RATE, MOMENTS, RATE, channel_named
+from evals.spoken.entities import received, recognizer_from, transcribe, with_room
 from evals.spoken.run import SPEAKERS, VOICE
 from evals.text_call import TextCall
 from nlp.hotwords import hotwords_for, load_roster
@@ -151,10 +152,14 @@ def main() -> None:
     parser.add_argument("--voices", type=int, default=8, help="voices per sentence")
     parser.add_argument("--first", type=int, default=0)
     parser.add_argument("--group", choices=GROUPS, action="append")
+    parser.add_argument("--channel", choices=CHANNELS, help="simulated line or microphone")
+    parser.add_argument("--rate", type=int, choices=(RATE, LINE_RATE), default=RATE)
+    parser.add_argument("--noise-dir", type=Path, help="recorded noise for --channel room")
     parser.add_argument("--out", type=Path, default=None)
     args = parser.parse_args()
     structlog.configure(wrapper_class=structlog.make_filtering_bound_logger(logging.WARNING))
     settings = Settings()
+    channel = channel_named(args.channel, args.noise_dir) if args.channel else None
     voice = PiperCaller(VOICE)
     recognizer = recognizer_from(settings)
     hotwords = tuple(
@@ -177,6 +182,7 @@ def main() -> None:
                         NOISE_SNR_DB if noisy else None,
                         index,
                     )
+                    pcm = received(pcm, channel, args.rate, index * MOMENTS + row)
                     heard = transcribe(recognizer, pcm, hotwords)
                     kind = outcome(asyncio.run(first_reply(heard, db)))
                     results.append(Heard(group, sentence, heard, noisy, kind))

@@ -34,6 +34,7 @@ from zoneinfo import ZoneInfo
 
 from evals.spoken.call import CallResult, PiperCaller, SpokenCall, Voice
 from evals.spoken.caller import GOALS, Caller, Goal, Plan, make_plan
+from evals.spoken.channel import CHANNELS, LINE_RATE, RATE, Channel, Line, channel_named
 from nlp.hotwords import load_roster
 from nlp.say import say_date, say_phone
 from server.config import Settings
@@ -177,6 +178,8 @@ async def run_calls(
     goals: tuple[Goal, ...] = GOALS,
     first: int = 0,
     pause_ms: int = 0,
+    channel: Channel | None = None,
+    rate: int = RATE,
 ) -> list[Judged]:
     zone = ZoneInfo(settings.clinic_timezone)
     today: date = datetime.now(zone).date()
@@ -189,6 +192,7 @@ async def run_calls(
         speaker = (index * 37 + 11) % SPEAKERS
         async with gate:
             seeded = await asyncio.to_thread(seed_visit, plan, db, zone)
+            wired = channel is not None or rate != RATE
             call = SpokenCall(
                 url=url,
                 token=TOKEN,
@@ -199,6 +203,7 @@ async def run_calls(
                 snr_db=snr_db,
                 interrupt_greeting=index % 4 == 3,
                 pause_ms=pause_ms,
+                line=Line(channel, rate=rate, place=index) if wired else None,
             )
             result = await call.run()
             judged = await asyncio.to_thread(judge, plan, result, db, zone, seeded)
@@ -319,6 +324,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--pause-ms", type=int, default=0, help="stop this long at commas and before a day or time"
     )
+    parser.add_argument("--channel", choices=CHANNELS, help="simulated line or microphone")
+    parser.add_argument("--rate", type=int, choices=(RATE, LINE_RATE), default=RATE)
+    parser.add_argument("--noise-dir", type=Path, help="recorded noise for --channel room")
     parser.add_argument("--goal", choices=GOALS, action="append")
     parser.add_argument("--first", type=int, default=0, help="index of the first call")
     parser.add_argument("--voice", type=Path, default=VOICE)
@@ -330,6 +338,8 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if not args.voice.is_file():
         parser.error(f"{args.voice} is missing. Run scripts/download_models.py --group eval")
+    if args.snr_db is not None and (args.channel or args.rate != RATE):
+        parser.error("--snr-db is for the clean microphone, without --channel or --rate")
     settings = Settings()
     with tempfile.TemporaryDirectory(prefix="turnwise-spoken-") as folder:
         db = Path(folder) / "clinic.sqlite"
@@ -348,6 +358,8 @@ def main(argv: list[str] | None = None) -> int:
                     goals=tuple(args.goal) if args.goal else GOALS,
                     first=args.first,
                     pause_ms=args.pause_ms,
+                    channel=channel_named(args.channel, args.noise_dir) if args.channel else None,
+                    rate=args.rate,
                 )
             )
     report = {
@@ -357,6 +369,8 @@ def main(argv: list[str] | None = None) -> int:
         "snr_db": args.snr_db,
         "parallel": args.parallel,
         "pause_ms": args.pause_ms,
+        "channel": args.channel,
+        "rate": args.rate,
         "summary": summarize(results),
         "calls": [asdict(item) for item in results],
     }

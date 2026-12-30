@@ -19,6 +19,7 @@ import websockets
 from websockets.exceptions import ConnectionClosed
 
 from evals.spoken.caller import Caller
+from evals.spoken.channel import Line
 from pipeline.audio.format import resample_mono_pcm16
 from server.transport import AudioHello, MsgType, encode_ack, encode_close, encode_hello, encode_pcm
 
@@ -93,6 +94,7 @@ class SpokenCall:
         snr_db: float | None = None,
         interrupt_greeting: bool = False,
         pause_ms: int = 0,
+        line: Line | None = None,
         limit_s: float = 180.0,
     ) -> None:
         self._url = url
@@ -105,7 +107,11 @@ class SpokenCall:
         self._interrupt = interrupt_greeting
         self._pause = bytes(FRAME * 2 * (pause_ms // 20))
         self._limit_s = limit_s
+        # Without a line the caller sits at a clean microphone, plus any ``snr_db`` noise.
+        self._line = line
         self._mic: deque[bytes] = deque()
+        # Echo still to come after the last word. The caller is no longer speaking.
+        self._tail: deque[bytes] = deque()
         self._noise = random.Random(session_id)
         self._noise_rms = 0.0
         self._pending: list[str] = []
@@ -122,8 +128,8 @@ class SpokenCall:
         async with websockets.connect(self._url, max_size=2**20) as socket:
             hello = AudioHello(
                 session_id=self._session_id,
-                sample_rate_hz=RATE,
-                frame_samples=FRAME,
+                sample_rate_hz=self._line.rate if self._line else RATE,
+                frame_samples=self._line.frame if self._line else FRAME,
                 aec=True,
                 ns=True,
                 token=self._token,
@@ -198,10 +204,15 @@ class SpokenCall:
                 if speech and not self._mic:
                     self._voice_ended = time.monotonic() + FRAME_S
                     self._waiting = True
-                await socket.send(encode_pcm(index, self._mix(speech)))
+                await socket.send(encode_pcm(index, self._sound(speech)))
                 index += 1
                 due += FRAME_S
                 await asyncio.sleep(max(0.0, due - time.monotonic()))
+
+    def _sound(self, speech: bytes) -> bytes:
+        if self._line is None:
+            return self._mix(speech)
+        return speech or (self._tail.popleft() if self._tail else self._line.silence())
 
     def _mix(self, speech: bytes) -> bytes:
         clean = np.frombuffer(speech or bytes(FRAME * 2), dtype=np.int16).astype(np.float64)
@@ -245,9 +256,13 @@ class SpokenCall:
         if self._snr_db is not None and not self._noise_rms:
             rms = math.sqrt(float(np.mean(samples**2)) or 1.0)
             self._noise_rms = rms / 10 ** (self._snr_db / 20.0)
-        self.result.turns.append(Turn("said", text, time.monotonic() - started))
         size = FRAME * 2
         frames = [pcm[at : at + size].ljust(size, b"\x00") for at in range(0, len(pcm), size)]
+        if self._line is not None:
+            frames, tail = await asyncio.to_thread(self._line.carry, pcm)
+            self._line.join(frames, tail, self._tail[0] if self._tail else None)
+            self._tail = deque(tail)
+        self.result.turns.append(Turn("said", text, time.monotonic() - started))
         self._mic.extend(frames)
         while self._mic:
             await asyncio.sleep(FRAME_S)
