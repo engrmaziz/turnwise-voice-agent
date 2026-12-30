@@ -14,7 +14,7 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 
 from nlp.fold import fold_spoken
-from nlp.phone_number import read_number
+from nlp.phone_number import read_number, sounds_like
 from nlp.phonetic import jaro_winkler, resolve_entity
 from nlp.temporal import resolve
 from server.config import Settings
@@ -207,13 +207,18 @@ def ground(
         return Grounded()
     values: dict[str, str] = {}
 
-    asked = expected_slot == "phone" or _MY_NUMBER.search(text) is not None
+    named = _MY_NUMBER.search(text) if expected_slot != "phone" else None
+    asked = expected_slot == "phone" or named is not None
     digits, rest = split_phone(text, asked=asked)
     if len(digits) == 11 and digits.startswith("1"):
         digits = digits[1:]
     if len(digits) != 10 and expected_slot == "phone":
         guessed = read_number(text, 10)
         digits, rest = (guessed, "") if guessed else (digits, rest)
+    elif named and 3 <= len(digits) != 10:
+        # "No, my number is seven four five, five five five, fear or one nine eight."
+        # Not whole, so it is asked for again. Its "one" is still not one o'clock.
+        text = rest = _without_digit_runs(text)
     if len(digits) == 10:
         values["phone"] = digits
 
@@ -290,6 +295,15 @@ def split_phone(text: str, *, asked: bool = False) -> tuple[str, str]:
     return digits, " ".join([*tokens[:first], *tokens[last:]])
 
 
+def _without_digit_runs(text: str) -> str:
+    """The sentence without any three words in a row that are digits."""
+    while True:
+        _, rest = split_phone(text, asked=True)
+        if len(text.split()) - len(rest.split()) < 3:
+            return text
+        text = rest
+
+
 def _starts_digits(tokens: list[str], index: int) -> bool:
     """Do two sure digits follow this word?"""
     following = tokens[index + 1 : index + 3]
@@ -340,10 +354,14 @@ def _misheard_digit(token: str) -> str:
     """ "siro", "cyru", "thra": this ASR model's versions of a digit inside a number."""
     if len(token) < 4 or token in _PHONE_FILLERS or token in _NAME_STOPS:
         return ""
+    if token == "several":
+        # Written for "zero" too. The caller is asked again.
+        return ""
     if _ZERO_LIKE.fullmatch(token):
         return "0"
     score, digit = max((jaro_winkler(token, word), value) for word, value in _UNITS.items())
-    return digit if score >= 0.82 else ""
+    # "theo" is spelled like "three" and is a "zero".
+    return (sounds_like(token) or digit) if score >= 0.82 else ""
 
 
 def parse_dates(text: str, now: datetime, zone: ZoneInfo) -> tuple[str, ...]:

@@ -42,19 +42,21 @@ _PAIRS = {
     for word in ("", *(item for item in _DIGITS if item not in {"zero", "oh"}))
 }
 
-# What this recognizer writes for each digit when it is unsure.
+# What this recognizer writes for each digit when it is unsure. The first words came from
+# synthetic voices, the later ones from recordings of people; see evals/spoken/recorded.py.
 _SOUNDS_LIKE = {
     "0": "hero year years era earl ear here sera cyra cyril cyrus shiro sirrah sierra throw sous "
-    "yo sea sear seer o you're theo thir dire dear dearer giro fero tyra tierra turrey",
-    "1": "won want once",
-    "2": "to too tooth do through",
+    "yo sea sear seer o you're theo thir dire dear dearer giro fero tyra tierra turrey "
+    "zo several",
+    "1": "won want once juan",
+    "2": "to too tooth do through tool tov",
     "3": "tree free sweep pre pray fra",
     "4": "for fore poor or full door floor",
-    "5": "by bye buy my thy fie fi fife find",
-    "6": "sixth sick sicks seek sex",
-    "7": "seventh",
-    "8": "eighth ate a at it beat late",
-    "9": "nan ninth nigh mine mines known",
+    "5": "by bye buy my thy fie fi fife find why fire life faith ply pipe tie",
+    "6": "sixth sick sicks seek sex take takes thick tick",
+    "7": "seventh several",
+    "8": "eighth ate a at it beat late h",
+    "9": "nan ninth nigh mine mines known nay",
 }
 _GUESSES: dict[str, list[str]] = {}
 for _digit, _words in _SOUNDS_LIKE.items():
@@ -68,6 +70,10 @@ _ZERO_PHRASE = re.compile(
 )
 # "siro", "cyra", "serow", "shira", "succero": zero, most of the time.
 _ZERO_LIKE = re.compile(r"\w*(?:z|s|c|sh)[iey]+(?:r+|v)(?:[aeiouy]\w?|[aeiouy]{2})?")
+# "zido", "deero", "piero", "vedo", "tyro", "cyron": the same from real voices.
+_ZERO_LIKE_TOO = re.compile(r"(?:z|s|c|d|t|p|v)[aeiy]+[rdn]+[ou]n?")
+# An "I" straight after a digit is a "five" that lost both ends. Elsewhere it is just "I".
+_FIVE_AS_I = re.compile(rf"\b({'|'.join(_DIGITS)}) i\b")
 _TRAILING_S = re.compile(rf"\b({'|'.join(_DIGITS)})(?:'s|es|s)\b")
 
 _SKIP = frozenset(
@@ -87,10 +93,16 @@ _MARGIN = 0.35
 Reading = tuple[float, str]
 
 
+def sounds_like(word: str) -> str:
+    """The digit this recognizer means by a word, or nothing when it could be two."""
+    digits = _GUESSES.get(word, [])
+    return digits[0] if len(digits) == 1 else ""
+
+
 def read_number(text: str, wanted: int) -> str:
     """Exactly ``wanted`` digits, or an empty string when no reading stands out."""
     words = _TRAILING_S.sub(r"\1 s", fold_spoken(text).replace("-", " "))
-    tokens = _ZERO_PHRASE.sub("hero", words).split()
+    tokens = _ZERO_PHRASE.sub("hero", _FIVE_AS_I.sub(r"\1 fie", words)).split()
     # Cheapest cost for each digit string so far. Few strings survive the length cap.
     budget = _BUDGET * wanted
     paths: dict[int, dict[str, float]] = {0: {"": 0.0}}
@@ -137,7 +149,8 @@ def _readings(tokens: list[str], index: int) -> list[tuple[float, str, int]]:
         options.append((0.0, _PAIRS[word], 1))
     if options:
         return options
-    guesses = ["0"] if _ZERO_LIKE.fullmatch(word) else _GUESSES.get(word, [])
+    zero = _ZERO_LIKE.fullmatch(word) or _ZERO_LIKE_TOO.fullmatch(word)
+    guesses = ["0"] if zero else _GUESSES.get(word, [])
     options = [(_GUESS, digit, 1) for digit in guesses]
     if not guesses:
         near, digit = max((jaro_winkler(word, name), value) for name, value in _DIGITS.items())

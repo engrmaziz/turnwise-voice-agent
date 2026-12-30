@@ -19,6 +19,12 @@ from nlp.phone_number import read_number
         ("forty two ninety nine", 4, "4299"),
         ("double five one", 3, "551"),
         ("it's 0142", 4, "0142"),
+        # Heard in recordings of people.
+        ("SEVEN ZADO FOUR FIVE FIVE FIVE ZERO ONE NINE ONE", 10, "7045550191"),
+        ("FIRE CYRO ZERO FIVE FIVE FIVE ZO ONE SEVEN SIX", 10, "5005550176"),
+        ("WHY EIGHT SEVEN", 3, "587"),
+        ("EIGHT I SIX", 3, "856"),
+        ("TAKES ONE TAKES", 3, "616"),
     ],
 )
 def test_reads_through_the_recognizers_mistakes(heard: str, wanted: int, digits: str) -> None:
@@ -34,6 +40,10 @@ def test_reads_through_the_recognizers_mistakes(heard: str, wanted: int, digits:
         ("CANCEL", 3),
         ("I WANT TO BOOK A VISIT FOR TWO", 4),
         ("FIVE FIVE FIVE ZERO ONE SEVEN FIVE", 10),
+        ("I DON'T KNOW WHY", 3),
+        ("I WANT ONE", 3),
+        # "Several" is a zero as often as a seven.
+        ("SIX THREE SEVERAL", 3),
         # Nine digits, and any of three repeats could be the missing one.
         ("THREE SEVEN FIVE FIVE FIVE ZERO ONE SEVEN TWO", 10),
     ],

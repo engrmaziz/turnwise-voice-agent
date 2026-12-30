@@ -194,6 +194,11 @@ def test_moving_a_visit_uses_the_new_day() -> None:
         ("WAS MY APPOINTMENT", "check_appointment"),
         ("WHERE'S MY APPOINTMENT", "check_appointment"),
         ("I NEED TO RESCHED ALL MY APPOINTMENT", "reschedule"),
+        # Heard over a phone line.
+        ("I WANT TO CARE FOR MY APPOINTMENT", "cancel"),
+        ("I WANT TO CAMP FOR MY APPOINTMENT", "cancel"),
+        ("I CAN'T WAIT FOR MY APPOINTMENT", ""),
+        ("WHAT CAN I BRING FOR MY APPOINTMENT", ""),
         ("AND I SCHED YOU A VISIT", "book"),
         ("COUNSEL MY APPOINTMENT", "cancel"),
         ("THESE CANDLE MY APPOINTMENT", "cancel"),
@@ -259,3 +264,18 @@ def test_other_spellings_of_zero() -> None:
         assert read_number(f"seven eight nine five five five {zero} one three three", 10) == (
             "7895550133"
         )
+
+
+def test_a_corrected_number_heard_badly_is_never_a_time() -> None:
+    # Over a phone line "zero" loses its hiss. The "one" after it is not one o'clock.
+    said = "NO MY NUMBER IS SEVEN FOUR FIVE FIVE FIVE FIVE FEAR OR ONE NINE EIGHT"
+    assert _ground(said, "confirm").values == {}
+    said = "my number is seven four five five five zero one nine and tuesday at three"
+    assert _ground(said).values == {"date": "2026-03-03", "time": "15:00"}
+
+
+@pytest.mark.parametrize("zero", ["THEO", "THIR", "ZERO", "CYRU"])
+def test_a_zero_that_is_spelled_like_a_three(zero: str) -> None:
+    said = f"EIGHT NINE ONE FIVE FIVE FIVE {zero} ONE FIVE FIVE"
+    assert _ground(said, "phone").values == {"phone": "8915550155"}
+    assert _ground(f"NO MY NUMBER IS {said}", "confirm").values == {"phone": "8915550155"}

@@ -26,6 +26,8 @@ _RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
         re.compile(
             # How the ASR model writes "cancel".
             rf"\b(?:cancel|cancil|cancelled|canceled|canceling|cancelling)\b"
+            # The same word over a phone line, which has no "s" sound.
+            rf"|\b(?:can|can't|cant|care|camp) for my {_VISIT}\b"
             r"|\b(?:counsel|council|hansel|handsel|castle|pencil|candle|cansl|cantle)\b "
             rf"{_MY} {_VISIT}"
             r"|\bcall off\b|\bcan't make (?:it|my)\b|\bwon't be able to (?:make|come)\b"
