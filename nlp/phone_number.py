@@ -48,7 +48,7 @@ _SOUNDS_LIKE = {
     "yo sea sear seer o you're theo thir dire dear dearer giro fero tyra tierra turrey",
     "1": "won want once",
     "2": "to too tooth do through",
-    "3": "tree free sweep",
+    "3": "tree free sweep pre pray fra",
     "4": "for fore poor or full door floor",
     "5": "by bye buy my thy fie fi fife find",
     "6": "sixth sick sicks seek sex",

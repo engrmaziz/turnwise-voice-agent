@@ -190,6 +190,8 @@ def test_moving_a_visit_uses_the_new_day() -> None:
         ("can I see doctor khan", "book"),
         ("I need to see a doctor", "book"),
         ("I need to schedule my appointment", "reschedule"),
+        ("I NEED TO RASCEDULE MY APPOINTMENT", "reschedule"),
+        ("WAS MY APPOINTMENT", "check_appointment"),
         ("AND I SCHED YOU A VISIT", "book"),
         ("COUNSEL MY APPOINTMENT", "cancel"),
         ("THESE CANDLE MY APPOINTMENT", "cancel"),
@@ -247,6 +249,7 @@ def test_a_doctor_is_found_by_what_the_recognizer_writes() -> None:
 
 def test_twelfth_without_its_last_sound() -> None:
     assert fold_spoken("JANUARY TWELF") == "january twelfth"
+    assert fold_spoken("JANUARY FIF") == "january fifth"
 
 
 def test_other_spellings_of_zero() -> None:

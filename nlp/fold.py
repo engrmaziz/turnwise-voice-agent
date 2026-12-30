@@ -11,7 +11,13 @@ _REWRITES = (
     (r"\bo\s*['\u2019]?\s*clock\b", "o'clock"),
     (r"\bre\s+schedule\b", "reschedule"),
     (r"\bweek\s+end\b", "weekend"),
+    # The last sound of "fifth" and "twelfth" is quiet and often lost.
     (r"\btwel(?:f|ft|ve th|v)\b", "twelfth"),
+    (
+        r"\b(january|february|march|april|may|june|july|august|september|october|november|"
+        r"december|the|twenty) (?:fif|fi|fift)\b",
+        r"\1 fifth",
+    ),
     (r"\bdr\b\.?", "doctor"),
     (r"\bcan\s?not\b", "can't"),
     (r"\u2019", "'"),
