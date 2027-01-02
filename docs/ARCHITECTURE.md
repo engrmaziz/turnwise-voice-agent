@@ -35,7 +35,7 @@ pools, because loading one per call would not fit in memory.
 |---|---|---|
 | `audio_in` | Brings 8, 16, or 48 kHz to 16 kHz once | none |
 | `vad` | Marks speech, keeps 500 ms from before it, notices a silent line | Silero VAD, ONNX |
-| `asr` | Turns up quiet voices, streams words, pulled toward names and phrases that fit the open question | Zipformer, sherpa-onnx |
+| `asr` | Turns up quiet voices, streams words, pulled toward names and phrases that fit the open question. Listens twice to a phone number | Zipformer, sherpa-onnx; Parakeet CTC, ONNX |
 | `endpoint` | Decides the caller has finished | rules; a small classifier is optional |
 | `barge` | Decides the caller is interrupting | rules |
 | `nlu` | Turns words into a request and typed values | rules; a small student model is optional |

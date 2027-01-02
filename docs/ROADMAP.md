@@ -5,9 +5,10 @@ are kept as they were written, in [plan/](plan/00_front_matter.md) and [results/
 
 ## Before a real clinic
 
-1. **A recognizer trained on conversation.** The current one learned from audiobooks. About half
-   of the ten-digit numbers said by real people need a second try, and recorded conversations come
-   back with about half the words wrong. The evaluations in `evals/spoken` compare candidates.
+1. **One recognizer trained on conversation.** Phone numbers have a second model that is. Everything
+   else still comes from one that learned from audiobooks, and recorded conversations come back with
+   about half the words wrong. [Ten models compared on numbers](adr/ADR-017-listen-twice-to-numbers.md)
+   are the place to start.
 2. **Real callers.** A few dozen live calls with consent, from phones, with the accents the clinic
    hears. So far there are only [recordings](results/people_and_lines.md), and only of digits, yes,
    no, and people phoning a bank.

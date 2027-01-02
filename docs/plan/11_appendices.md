@@ -508,6 +508,7 @@ License strings are copied from the source in the cited task. This table is the 
 | 014 | Judge by phoning | after 10 | Real server, spoken calls, database decides |
 | 015 | Rules before models | after 10 | Trained models off by default |
 | 016 | One shared token | after 10 | Closed by default |
+| 017 | Listen twice to numbers | after 10 | A second model, digits only |
 
 ## J. Traceability matrix
 
