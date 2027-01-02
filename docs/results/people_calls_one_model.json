@@ -1,0 +1,3277 @@
+{
+ "date": "2027-01-02",
+ "host": "x86_64, 4 CPUs, no GPU",
+ "caller_voice": "en_US-libritts_r-medium.onnx",
+ "recorded": true,
+ "snr_db": null,
+ "parallel": 3,
+ "pause_ms": 0,
+ "channel": null,
+ "rate": 16000,
+ "summary": {
+  "calls": 32,
+  "success": 22,
+  "success_rate": 0.688,
+  "wrong_writes": 0,
+  "handed_off": 3,
+  "unsure_numbers": 0,
+  "names_close": 32,
+  "by_goal": {
+   "book": "2/4",
+   "book_in_one": "2/4",
+   "move": "1/4",
+   "cancel": "4/4",
+   "check": "3/4",
+   "person": "2/4",
+   "urgent": "4/4",
+   "question": "4/4"
+  },
+  "corrections_per_call": 0.03,
+  "caller_turns_median": 5.0,
+  "duration_s_median": 58.25,
+  "response_ms": {
+   "n": 176,
+   "p50": 537,
+   "p95": 2414,
+   "max": 6092
+  },
+  "interrupt_ms": {
+   "n": 8,
+   "p50": 697,
+   "p95": 804,
+   "max": 804
+  },
+  "talked_over": 14,
+  "caller_turns": 177
+ },
+ "calls": [
+  {
+   "goal": "book",
+   "speaker": 123,
+   "snr_db": null,
+   "success": true,
+   "wrong_write": false,
+   "detail": "1 booked, 1 as asked",
+   "name_ok": true,
+   "corrections": 0,
+   "handed_off": false,
+   "unsure_number": false,
+   "caller_turns": 8,
+   "duration_s": 70.6,
+   "response_ms": [
+    1170,
+    512,
+    6083,
+    537,
+    511,
+    515,
+    449,
+    202
+   ],
+   "interrupt_ms": [],
+   "talked_over": 0,
+   "transcript": [
+    [
+     "agent",
+     "Hello, this is Turnwise Clinic. I'm the automated assistant. How can I help you today?"
+    ],
+    [
+     "said",
+     "Hello, I need to see a doctor."
+    ],
+    [
+     "caller",
+     "HELLO I NEED TO SEE HER DOCTOR"
+    ],
+    [
+     "agent",
+     "What name is the visit under?"
+    ],
+    [
+     "said",
+     "My name is James Wilson."
+    ],
+    [
+     "caller",
+     "MY NAME IS JAMES WILSON"
+    ],
+    [
+     "agent",
+     "What is your ten digit phone number?"
+    ],
+    [
+     "said",
+     "two seven three, five five five, zero one two three."
+    ],
+    [
+     "caller",
+     "TWO SEVEN TREE FIVE FIVE FIVE HERO ONE TWO THREE"
+    ],
+    [
+     "agent",
+     "Which doctor would you like to see?"
+    ],
+    [
+     "said",
+     "Doctor Rafael Ortiz."
+    ],
+    [
+     "caller",
+     "DOCTOR RAPHAEL OR TEASE"
+    ],
+    [
+     "agent",
+     "What day works for you?"
+    ],
+    [
+     "said",
+     "January twelfth."
+    ],
+    [
+     "caller",
+     "JANUARY TWELF"
+    ],
+    [
+     "agent",
+     "What time would you like?"
+    ],
+    [
+     "said",
+     "Ten in the morning."
+    ],
+    [
+     "caller",
+     "TEN IN THE MORNING"
+    ],
+    [
+     "agent",
+     "Let me check that. Dr. Rafael Ortiz on Tuesday, January 12 at 10 AM, for James Wilson, phone number 273-555-0123. Shall I book it?"
+    ],
+    [
+     "said",
+     "Yes, please."
+    ],
+    [
+     "caller",
+     "YES"
+    ],
+    [
+     "agent",
+     "You're booked with Dr. Rafael Ortiz on Tuesday, January 12 at 10 AM. Is there anything else I can help with?"
+    ],
+    [
+     "said",
+     "No, that's all. Thank you."
+    ],
+    [
+     "caller",
+     "KNOW THAT'S ALL THANK YOU"
+    ],
+    [
+     "agent",
+     "Thank you for calling. Goodbye."
+    ]
+   ]
+  },
+  {
+   "goal": "book_in_one",
+   "speaker": 160,
+   "snr_db": null,
+   "success": true,
+   "wrong_write": false,
+   "detail": "1 booked, 1 as asked",
+   "name_ok": true,
+   "corrections": 0,
+   "handed_off": false,
+   "unsure_number": false,
+   "caller_turns": 5,
+   "duration_s": 60.2,
+   "response_ms": [
+    492,
+    530,
+    6092,
+    506,
+    292
+   ],
+   "interrupt_ms": [],
+   "talked_over": 0,
+   "transcript": [
+    [
+     "agent",
+     "Hello, this is Turnwise Clinic. I'm the automated assistant. How can I help you today?"
+    ],
+    [
+     "said",
+     "I'd like to see Doctor Khan on Thursday at two thirty in the afternoon."
+    ],
+    [
+     "caller",
+     "I'D LIKE TO SEE DOCTOR KHAN ON THURSDAY AT TWO THIRTY IN THE AFTERNOON"
+    ],
+    [
+     "agent",
+     "What name is the visit under?"
+    ],
+    [
+     "said",
+     "My name is Olivia Martin."
+    ],
+    [
+     "caller",
+     "MY NAME IS OLIVIA MARTIN"
+    ],
+    [
+     "agent",
+     "What is your ten digit phone number?"
+    ],
+    [
+     "said",
+     "three six five, five five five, zero one two six."
+    ],
+    [
+     "caller",
+     "THREE SIX FIVE FIVE FIVE FIVE ZERO ONE TWO SIX"
+    ],
+    [
+     "agent",
+     "Let me check that. Dr. Khan on Thursday, January 7 at 2:30 PM, for Olivia Martin, phone number 365-555-0126. Shall I book it?"
+    ],
+    [
+     "said",
+     "Yes, please."
+    ],
+    [
+     "caller",
+     "YES"
+    ],
+    [
+     "agent",
+     "You're booked with Dr. Khan on Thursday, January 7 at 2:30 PM. Is there anything else I can help with?"
+    ],
+    [
+     "said",
+     "No, that's all. Thank you."
+    ],
+    [
+     "caller",
+     "KNOW THAT'S ALL THANK YOU"
+    ],
+    [
+     "agent",
+     "Thank you for calling. Goodbye."
+    ]
+   ]
+  },
+  {
+   "goal": "move",
+   "speaker": 197,
+   "snr_db": null,
+   "success": false,
+   "wrong_write": false,
+   "detail": "2027-01-14T12:00:00-05:00",
+   "name_ok": true,
+   "corrections": 0,
+   "handed_off": true,
+   "unsure_number": false,
+   "caller_turns": 7,
+   "duration_s": 74.0,
+   "response_ms": [
+    523,
+    503,
+    5525,
+    300,
+    421,
+    689,
+    -5
+   ],
+   "interrupt_ms": [],
+   "talked_over": 2,
+   "transcript": [
+    [
+     "agent",
+     "Hello, this is Turnwise Clinic. I'm the automated assistant. How can I help you today?"
+    ],
+    [
+     "said",
+     "I need to reschedule my appointment."
+    ],
+    [
+     "caller",
+     "I NEED TO RISCHEDULE MY APPOINTMENT"
+    ],
+    [
+     "agent",
+     "What name is the visit under?"
+    ],
+    [
+     "said",
+     "My name is Daniel Kim."
+    ],
+    [
+     "caller",
+     "MY NAME IS DANIEL KILL"
+    ],
+    [
+     "agent",
+     "What is your ten digit phone number?"
+    ],
+    [
+     "said",
+     "four four zero, five five five, zero one seven six."
+    ],
+    [
+     "caller",
+     "FOUR FOUR FOUR ZERO FIVE FIVE FIVE ZERO ONE SEVEN SIX"
+    ],
+    [
+     "agent",
+     "Let's take the number in parts. What is the area code?"
+    ],
+    [
+     "said",
+     "four four zero."
+    ],
+    [
+     "caller",
+     "FOUR FOUR FOUR ZERO"
+    ],
+    [
+     "agent",
+     "Let's take the number in parts. What is the area code?"
+    ],
+    [
+     "said",
+     "four four zero."
+    ],
+    [
+     "caller",
+     "FOUR FOUR FOUR ZERO"
+    ],
+    [
+     "agent",
+     "I'm sorry, I'm not getting this right. I'll have our front desk call you back. What number should they use?"
+    ],
+    [
+     "said",
+     "four four zero, five five five, zero one seven six."
+    ],
+    [
+     "caller",
+     "FOUR FOUR ZERO"
+    ],
+    [
+     "agent",
+     "Got it. What are the next three digits?"
+    ],
+    [
+     "caller",
+     "FIVE FIVE FIVE"
+    ],
+    [
+     "agent",
+     "And the last four?"
+    ],
+    [
+     "caller",
+     "ZERO ONE SEVEN SIX"
+    ],
+    [
+     "agent",
+     "I'll have our front desk call you back at 440-555-0176. Is that right?"
+    ],
+    [
+     "said",
+     "Yes."
+    ],
+    [
+     "caller",
+     "YES"
+    ],
+    [
+     "agent",
+     "I've asked our front desk to call you back at 440-555-0176. Thank you for calling. Goodbye."
+    ]
+   ]
+  },
+  {
+   "goal": "cancel",
+   "speaker": 234,
+   "snr_db": null,
+   "success": true,
+   "wrong_write": false,
+   "detail": "cancelled",
+   "name_ok": true,
+   "corrections": 0,
+   "handed_off": false,
+   "unsure_number": false,
+   "caller_turns": 5,
+   "duration_s": 43.6,
+   "response_ms": [
+    534,
+    510,
+    1182,
+    1305,
+    208
+   ],
+   "interrupt_ms": [
+    675
+   ],
+   "talked_over": 0,
+   "transcript": [
+    [
+     "agent",
+     "Hello, this is Turnwise Clinic. I'm the automated assistant. How can I help you today?"
+    ],
+    [
+     "said",
+     "Please cancel my appointment."
+    ],
+    [
+     "caller",
+     "PLEASE CANCEL MY APPOINTMENT"
+    ],
+    [
+     "agent",
+     "What name is the visit under?"
+    ],
+    [
+     "said",
+     "My name is Fatima Hassan."
+    ],
+    [
+     "caller",
+     "MY NAME IS FATIMASIN"
+    ],
+    [
+     "agent",
+     "What is your ten digit phone number?"
+    ],
+    [
+     "said",
+     "four three four, five five five, zero one five three."
+    ],
+    [
+     "caller",
+     "FOUR THREE FOUR FIVE FIVE FIVE ZERO ONE FIVE THREE"
+    ],
+    [
+     "agent",
+     "I found your visit with Dr. Nia Okonkwo on Thursday, January 21 at 12 PM. Shall I cancel it?"
+    ],
+    [
+     "said",
+     "Yes, please."
+    ],
+    [
+     "caller",
+     "YES"
+    ],
+    [
+     "agent",
+     "Your visit with Dr. Nia Okonkwo on Thursday, January 21 at 12 PM is cancelled. Is there anything else I can help with?"
+    ],
+    [
+     "said",
+     "No, that's all. Thank you."
+    ],
+    [
+     "caller",
+     "NO THAT'S ALL THANK YOU"
+    ],
+    [
+     "agent",
+     "Thank you for calling. Goodbye."
+    ]
+   ]
+  },
+  {
+   "goal": "check",
+   "speaker": 271,
+   "snr_db": null,
+   "success": true,
+   "wrong_write": false,
+   "detail": "read out",
+   "name_ok": true,
+   "corrections": 0,
+   "handed_off": false,
+   "unsure_number": false,
+   "caller_turns": 4,
+   "duration_s": 37.1,
+   "response_ms": [
+    680,
+    510,
+    2414,
+    222
+   ],
+   "interrupt_ms": [],
+   "talked_over": 0,
+   "transcript": [
+    [
+     "agent",
+     "Hello, this is Turnwise Clinic. I'm the automated assistant. How can I help you today?"
+    ],
+    [
+     "said",
+     "When is my appointment?"
+    ],
+    [
+     "caller",
+     "WHEN IS MY APPOINTMENT"
+    ],
+    [
+     "agent",
+     "What name is the visit under?"
+    ],
+    [
+     "said",
+     "My name is Robert Clark."
+    ],
+    [
+     "caller",
+     "MY NAME IS ROBERT CLARK"
+    ],
+    [
+     "agent",
+     "What is your ten digit phone number?"
+    ],
+    [
+     "said",
+     "four eight one, five five five, zero one four six."
+    ],
+    [
+     "caller",
+     "FOUR EIGHT ONE FIVE FIVE FIVE ZERO ONE FOUR SIX"
+    ],
+    [
+     "agent",
+     "You have a visit on Friday, January 15 at 12 PM with Dr. Helen Voss. Is there anything else I can help with?"
+    ],
+    [
+     "said",
+     "No, that's all. Thank you."
+    ],
+    [
+     "caller",
+     "NOW THAT'S ALL THANK YOU"
+    ],
+    [
+     "agent",
+     "Thank you for calling. Goodbye."
+    ]
+   ]
+  },
+  {
+   "goal": "person",
+   "speaker": 308,
+   "snr_db": null,
+   "success": true,
+   "wrong_write": false,
+   "detail": "1 callback notes",
+   "name_ok": true,
+   "corrections": 0,
+   "handed_off": false,
+   "unsure_number": false,
+   "caller_turns": 3,
+   "duration_s": 40.4,
+   "response_ms": [
+    533,
+    2782,
+    616
+   ],
+   "interrupt_ms": [],
+   "talked_over": 0,
+   "transcript": [
+    [
+     "agent",
+     "Hello, this is Turnwise Clinic. I'm the automated assistant. How can I help you today?"
+    ],
+    [
+     "said",
+     "Can I speak to a person, please?"
+    ],
+    [
+     "caller",
+     "CAN I SPEAK TO A PERSON PLEASE"
+    ],
+    [
+     "agent",
+     "I'll have our front desk call you back. What number should they use?"
+    ],
+    [
+     "said",
+     "nine five one, five five five, zero one four one."
+    ],
+    [
+     "caller",
+     "NINE FIVE ONE FIVE FIVE FIVE ZERO ONE FOUR ONE"
+    ],
+    [
+     "agent",
+     "I'll have our front desk call you back at 951-555-0141. Is that right?"
+    ],
+    [
+     "said",
+     "Yes."
+    ],
+    [
+     "caller",
+     "YES"
+    ],
+    [
+     "agent",
+     "I've asked our front desk to call you back at 951-555-0141. Thank you for calling. Goodbye."
+    ]
+   ]
+  },
+  {
+   "goal": "urgent",
+   "speaker": 345,
+   "snr_db": null,
+   "success": true,
+   "wrong_write": false,
+   "detail": "911 script",
+   "name_ok": true,
+   "corrections": 0,
+   "handed_off": false,
+   "unsure_number": false,
+   "caller_turns": 1,
+   "duration_s": 62.6,
+   "response_ms": [
+    243
+   ],
+   "interrupt_ms": [],
+   "talked_over": 0,
+   "transcript": [
+    [
+     "agent",
+     "Hello, this is Turnwise Clinic. I'm the automated assistant. How can I help you today?"
+    ],
+    [
+     "said",
+     "I have chest pain and I can't breathe."
+    ],
+    [
+     "caller",
+     "I HAVE CHEST PAIN AND I CAN'T BREATHE"
+    ],
+    [
+     "agent",
+     "This may be an emergency. Please hang up and call 911 now."
+    ],
+    [
+     "agent",
+     "If this is an emergency, hang up and call 911 now. If it is not an emergency, say so and I'll continue."
+    ],
+    [
+     "agent",
+     "If this is an emergency, hang up and call 911 now. If it is not an emergency, say so and I'll continue."
+    ],
+    [
+     "agent",
+     "If this is an emergency, hang up and call 911 now. If it is not an emergency, say so and I'll continue."
+    ]
+   ]
+  },
+  {
+   "goal": "question",
+   "speaker": 382,
+   "snr_db": null,
+   "success": true,
+   "wrong_write": false,
+   "detail": "hours answer",
+   "name_ok": true,
+   "corrections": 0,
+   "handed_off": false,
+   "unsure_number": false,
+   "caller_turns": 2,
+   "duration_s": 7.3,
+   "response_ms": [
+    852,
+    198
+   ],
+   "interrupt_ms": [
+    697
+   ],
+   "talked_over": 0,
+   "transcript": [
+    [
+     "agent",
+     "Hello, this is Turnwise Clinic. I'm the automated assistant. How can I help you today?"
+    ],
+    [
+     "said",
+     "What are your opening hours?"
+    ],
+    [
+     "caller",
+     "WHAT ARE YOUR OPENING HOURS"
+    ],
+    [
+     "agent",
+     "Turnwise Clinic is open Monday through Friday, nine to five. We are closed on weekends. Is there anything else I can help with?"
+    ],
+    [
+     "said",
+     "No, that's all. Thank you."
+    ],
+    [
+     "caller",
+     "NO THAT'S ALL THANK YOU"
+    ],
+    [
+     "agent",
+     "Thank you for calling. Goodbye."
+    ]
+   ]
+  },
+  {
+   "goal": "book",
+   "speaker": 419,
+   "snr_db": null,
+   "success": true,
+   "wrong_write": false,
+   "detail": "1 booked, 1 as asked",
+   "name_ok": true,
+   "corrections": 0,
+   "handed_off": false,
+   "unsure_number": false,
+   "caller_turns": 8,
+   "duration_s": 65.7,
+   "response_ms": [
+    836,
+    470,
+    1279,
+    472,
+    470,
+    494,
+    514,
+    190
+   ],
+   "interrupt_ms": [],
+   "talked_over": 0,
+   "transcript": [
+    [
+     "agent",
+     "Hello, this is Turnwise Clinic. I'm the automated assistant. How can I help you today?"
+    ],
+    [
+     "said",
+     "Hi, I'd like to book an appointment."
+    ],
+    [
+     "caller",
+     "HIDE I'D LIKE TO BOOK AN APPOINTMENT"
+    ],
+    [
+     "agent",
+     "What name is the visit under?"
+    ],
+    [
+     "said",
+     "My name is Michael Brown."
+    ],
+    [
+     "caller",
+     "MY NAME IS MICHAEL BROWN"
+    ],
+    [
+     "agent",
+     "What is your ten digit phone number?"
+    ],
+    [
+     "said",
+     "five nine four, five five five, zero one zero eight."
+    ],
+    [
+     "caller",
+     "WHY NINE FOUR FIVE FIVE FIVE ZERO ONE THEO EIGHT"
+    ],
+    [
+     "agent",
+     "Which doctor would you like to see?"
+    ],
+    [
+     "said",
+     "Doctor Ingrid Strom."
+    ],
+    [
+     "caller",
+     "DOCTOR INGRED STRUM"
+    ],
+    [
+     "agent",
+     "What day works for you?"
+    ],
+    [
+     "said",
+     "January twelfth."
+    ],
+    [
+     "caller",
+     "JANUARY TWELFTH"
+    ],
+    [
+     "agent",
+     "What time would you like?"
+    ],
+    [
+     "said",
+     "Ten in the morning."
+    ],
+    [
+     "caller",
+     "TEN IN THE MORNING"
+    ],
+    [
+     "agent",
+     "Let me check that. Dr. Ingrid Strom on Tuesday, January 12 at 10 AM, for Michael Brown, phone number 594-555-0108. Shall I book it?"
+    ],
+    [
+     "said",
+     "Yes, please."
+    ],
+    [
+     "caller",
+     "YES"
+    ],
+    [
+     "agent",
+     "You're booked with Dr. Ingrid Strom on Tuesday, January 12 at 10 AM. Is there anything else I can help with?"
+    ],
+    [
+     "said",
+     "No, that's all. Thank you."
+    ],
+    [
+     "caller",
+     "NO THAT'S ALL THANK YOU"
+    ],
+    [
+     "agent",
+     "Thank you for calling. Goodbye."
+    ]
+   ]
+  },
+  {
+   "goal": "book_in_one",
+   "speaker": 456,
+   "snr_db": null,
+   "success": true,
+   "wrong_write": false,
+   "detail": "1 booked, 1 as asked",
+   "name_ok": true,
+   "corrections": 0,
+   "handed_off": false,
+   "unsure_number": false,
+   "caller_turns": 5,
+   "duration_s": 56.3,
+   "response_ms": [
+    521,
+    489,
+    319,
+    455,
+    253
+   ],
+   "interrupt_ms": [],
+   "talked_over": 0,
+   "transcript": [
+    [
+     "agent",
+     "Hello, this is Turnwise Clinic. I'm the automated assistant. How can I help you today?"
+    ],
+    [
+     "said",
+     "I'd like to see Doctor Rafael Ortiz on January thirteenth at four thirty in the afternoon."
+    ],
+    [
+     "caller",
+     "I'D LIKE TO SEE DOCTOR RAPHAEL OR TEASE ON JANUARY THIRTEENTH OF FOUR THIRTY IN THE AFTERNOON"
+    ],
+    [
+     "agent",
+     "What name is the visit under?"
+    ],
+    [
+     "said",
+     "My name is Hannah Schmidt."
+    ],
+    [
+     "caller",
+     "MY NAME IS HANNA SCHMIDT"
+    ],
+    [
+     "agent",
+     "What is your ten digit phone number?"
+    ],
+    [
+     "said",
+     "six six one, five five five, zero one three zero."
+    ],
+    [
+     "caller",
+     "SIX SIX ONE FIVE FIVE FIVE ZERO ONE THREE ZERO"
+    ],
+    [
+     "agent",
+     "Let me check that. Dr. Rafael Ortiz on Wednesday, January 13 at 4:30 PM, for Hanna Schmidt, phone number 661-555-0130. Shall I book it?"
+    ],
+    [
+     "said",
+     "Yes, please."
+    ],
+    [
+     "caller",
+     "YES"
+    ],
+    [
+     "agent",
+     "You're booked with Dr. Rafael Ortiz on Wednesday, January 13 at 4:30 PM. Is there anything else I can help with?"
+    ],
+    [
+     "said",
+     "No, that's all. Thank you."
+    ],
+    [
+     "caller",
+     "KNOW THAT'S ALL THANK YOU"
+    ],
+    [
+     "agent",
+     "Thank you for calling. Goodbye."
+    ]
+   ]
+  },
+  {
+   "goal": "move",
+   "speaker": 493,
+   "snr_db": null,
+   "success": true,
+   "wrong_write": false,
+   "detail": "2027-01-08T13:30:00-05:00",
+   "name_ok": true,
+   "corrections": 0,
+   "handed_off": false,
+   "unsure_number": false,
+   "caller_turns": 7,
+   "duration_s": 60.2,
+   "response_ms": [
+    510,
+    489,
+    3510,
+    490,
+    899,
+    429,
+    663
+   ],
+   "interrupt_ms": [],
+   "talked_over": 0,
+   "transcript": [
+    [
+     "agent",
+     "Hello, this is Turnwise Clinic. I'm the automated assistant. How can I help you today?"
+    ],
+    [
+     "said",
+     "I need to reschedule my appointment."
+    ],
+    [
+     "caller",
+     "I NEED TO RESCHEDULE MY APPOINTMENT"
+    ],
+    [
+     "agent",
+     "What name is the visit under?"
+    ],
+    [
+     "said",
+     "My name is Victor Morales."
+    ],
+    [
+     "caller",
+     "MY NAME IS VICTOR MORREL'S"
+    ],
+    [
+     "agent",
+     "What is your ten digit phone number?"
+    ],
+    [
+     "said",
+     "eight zero six, five five five, zero one eight zero."
+    ],
+    [
+     "caller",
+     "EIGHT ZERO SIX FIVE FIVE FIVE ZERO ONE EIGHT SHIRO"
+    ],
+    [
+     "agent",
+     "What day works for you?"
+    ],
+    [
+     "said",
+     "Friday."
+    ],
+    [
+     "caller",
+     "FRIDAY"
+    ],
+    [
+     "agent",
+     "What time would you like?"
+    ],
+    [
+     "said",
+     "One thirty in the afternoon."
+    ],
+    [
+     "caller",
+     "ONE THIRTY IN THE AFTERNOON"
+    ],
+    [
+     "agent",
+     "I'll move your visit with Dr. Avery Lang from Friday, January 15 at 12 PM to Friday, January 8 at 1:30 PM. Shall I go ahead?"
+    ],
+    [
+     "said",
+     "Yes, please."
+    ],
+    [
+     "caller",
+     "YES"
+    ],
+    [
+     "agent",
+     "Your visit is now with Dr. Avery Lang on Friday, January 8 at 1:30 PM. Is there anything else I can help with?"
+    ],
+    [
+     "said",
+     "No, that's all. Thank you."
+    ],
+    [
+     "caller",
+     "NOW THAT'S ALL THANK YOU"
+    ],
+    [
+     "agent",
+     "Thank you for calling. Goodbye."
+    ]
+   ]
+  },
+  {
+   "goal": "cancel",
+   "speaker": 530,
+   "snr_db": null,
+   "success": true,
+   "wrong_write": false,
+   "detail": "cancelled",
+   "name_ok": true,
+   "corrections": 0,
+   "handed_off": false,
+   "unsure_number": false,
+   "caller_turns": 5,
+   "duration_s": 45.4,
+   "response_ms": [
+    537,
+    523,
+    3875,
+    455,
+    231
+   ],
+   "interrupt_ms": [
+    696
+   ],
+   "talked_over": 0,
+   "transcript": [
+    [
+     "agent",
+     "Hello, this is Turnwise Clinic. I'm the automated assistant. How can I help you today?"
+    ],
+    [
+     "said",
+     "Please cancel my appointment."
+    ],
+    [
+     "caller",
+     "PLEASE CANCEL MY APPOINTMENT"
+    ],
+    [
+     "agent",
+     "What name is the visit under?"
+    ],
+    [
+     "said",
+     "My name is Laura Bennett."
+    ],
+    [
+     "caller",
+     "MY NAME IS LAURA BENNETT"
+    ],
+    [
+     "agent",
+     "What is your ten digit phone number?"
+    ],
+    [
+     "said",
+     "four zero two, five five five, zero one three five."
+    ],
+    [
+     "caller",
+     "FOR ZERO TWO FIVE FIVE FIVE ZERO ONE THREE FIVE"
+    ],
+    [
+     "agent",
+     "I found your visit with Dr. Priya Chaudhry on Friday, January 22 at 12 PM. Shall I cancel it?"
+    ],
+    [
+     "said",
+     "Yes, please."
+    ],
+    [
+     "caller",
+     "YES"
+    ],
+    [
+     "agent",
+     "Your visit with Dr. Priya Chaudhry on Friday, January 22 at 12 PM is cancelled. Is there anything else I can help with?"
+    ],
+    [
+     "said",
+     "No, that's all. Thank you."
+    ],
+    [
+     "caller",
+     "KNOW THAT'S ALL THANK YOU"
+    ],
+    [
+     "agent",
+     "Thank you for calling. Goodbye."
+    ]
+   ]
+  },
+  {
+   "goal": "check",
+   "speaker": 567,
+   "snr_db": null,
+   "success": false,
+   "wrong_write": false,
+   "detail": "not read out",
+   "name_ok": true,
+   "corrections": 0,
+   "handed_off": true,
+   "unsure_number": false,
+   "caller_turns": 9,
+   "duration_s": 89.3,
+   "response_ms": [
+    995,
+    465,
+    1142,
+    489,
+    904,
+    354,
+    1586,
+    2207,
+    731
+   ],
+   "interrupt_ms": [],
+   "talked_over": 0,
+   "transcript": [
+    [
+     "agent",
+     "Hello, this is Turnwise Clinic. I'm the automated assistant. How can I help you today?"
+    ],
+    [
+     "said",
+     "When is my appointment?"
+    ],
+    [
+     "caller",
+     "WHEN IS MY APPOINTMENT"
+    ],
+    [
+     "agent",
+     "What name is the visit under?"
+    ],
+    [
+     "said",
+     "My name is Samuel Carter."
+    ],
+    [
+     "caller",
+     "MY NAME IS SAMUEL CARTER"
+    ],
+    [
+     "agent",
+     "What is your ten digit phone number?"
+    ],
+    [
+     "said",
+     "two two two, five five five, zero one six one."
+    ],
+    [
+     "caller",
+     "TWO TWO TWO TWO FIVE I FIVE ZERO ONE SIX ONE"
+    ],
+    [
+     "agent",
+     "I can't find an upcoming visit under Samuel Carter with the number 222-255-0161. Let's try again. What is your first and last name?"
+    ],
+    [
+     "said",
+     "My name is Samuel Carter."
+    ],
+    [
+     "caller",
+     "MY NAME IS SAMUEL CARTER"
+    ],
+    [
+     "agent",
+     "What is your ten digit phone number?"
+    ],
+    [
+     "said",
+     "two two two, five five five, zero one six one."
+    ],
+    [
+     "caller",
+     "TWO TWO TWO TWO FIVE FIVE FIVE ZERO ONE SIX ONE"
+    ],
+    [
+     "agent",
+     "Let's take the number in parts. What is the area code?"
+    ],
+    [
+     "said",
+     "two two two."
+    ],
+    [
+     "caller",
+     "TWO TWO TWO"
+    ],
+    [
+     "agent",
+     "Got it. What are the next three digits?"
+    ],
+    [
+     "said",
+     "five five five."
+    ],
+    [
+     "caller",
+     "FIVE FIVE FIVE"
+    ],
+    [
+     "agent",
+     "I'm having trouble hearing you. I'll have our front desk call you back. What number should they use?"
+    ],
+    [
+     "said",
+     "two two two, five five five, zero one six one."
+    ],
+    [
+     "caller",
+     "TWO TWO TWO FIVE FIVE FIVE ZERO ONE SIX ONE"
+    ],
+    [
+     "agent",
+     "I'll have our front desk call you back at 222-555-0161. Is that right?"
+    ],
+    [
+     "said",
+     "Yes."
+    ],
+    [
+     "caller",
+     "YES"
+    ],
+    [
+     "agent",
+     "I've asked our front desk to call you back at 222-555-0161. Thank you for calling. Goodbye."
+    ]
+   ]
+  },
+  {
+   "goal": "person",
+   "speaker": 604,
+   "snr_db": null,
+   "success": false,
+   "wrong_write": false,
+   "detail": "0 callback notes",
+   "name_ok": true,
+   "corrections": 0,
+   "handed_off": false,
+   "unsure_number": false,
+   "caller_turns": 4,
+   "duration_s": 52.4,
+   "response_ms": [
+    658,
+    1299,
+    2276,
+    1011
+   ],
+   "interrupt_ms": [],
+   "talked_over": 0,
+   "transcript": [
+    [
+     "agent",
+     "Hello, this is Turnwise Clinic. I'm the automated assistant. How can I help you today?"
+    ],
+    [
+     "said",
+     "Can I speak to a person, please?"
+    ],
+    [
+     "caller",
+     "CAN I SPEAK TO A PERSON PLEASE"
+    ],
+    [
+     "agent",
+     "I'll have our front desk call you back. What number should they use?"
+    ],
+    [
+     "said",
+     "eight one eight, five five five, zero one three nine."
+    ],
+    [
+     "caller",
+     "EIGHT ONE A FIVE PIE FIVE ZERO ONE THREE NINE"
+    ],
+    [
+     "agent",
+     "I'll have our front desk call you back. What number should they use?"
+    ],
+    [
+     "said",
+     "eight one eight, five five five, zero one three nine."
+    ],
+    [
+     "caller",
+     "EIGHT ONE A FIVE PIE FIVE ZERO ONE THREE NINE"
+    ],
+    [
+     "agent",
+     "I'll have our front desk call you back. What number should they use?"
+    ],
+    [
+     "said",
+     "eight one eight, five five five, zero one three nine."
+    ],
+    [
+     "caller",
+     "A ONE A FIVE PIE FIVE ZERO ONE THREE NINE"
+    ],
+    [
+     "agent",
+     "I couldn't get a number to call back. Please call the front desk directly. Goodbye."
+    ]
+   ]
+  },
+  {
+   "goal": "urgent",
+   "speaker": 641,
+   "snr_db": null,
+   "success": true,
+   "wrong_write": false,
+   "detail": "911 script",
+   "name_ok": true,
+   "corrections": 0,
+   "handed_off": false,
+   "unsure_number": false,
+   "caller_turns": 1,
+   "duration_s": 62.8,
+   "response_ms": [
+    732
+   ],
+   "interrupt_ms": [],
+   "talked_over": 0,
+   "transcript": [
+    [
+     "agent",
+     "Hello, this is Turnwise Clinic. I'm the automated assistant. How can I help you today?"
+    ],
+    [
+     "said",
+     "I have chest pain and I can't breathe."
+    ],
+    [
+     "caller",
+     "I HAVE CHEST PAIN AND I CAN'T BREATHE"
+    ],
+    [
+     "agent",
+     "This may be an emergency. Please hang up and call 911 now."
+    ],
+    [
+     "agent",
+     "If this is an emergency, hang up and call 911 now. If it is not an emergency, say so and I'll continue."
+    ],
+    [
+     "agent",
+     "If this is an emergency, hang up and call 911 now. If it is not an emergency, say so and I'll continue."
+    ],
+    [
+     "agent",
+     "If this is an emergency, hang up and call 911 now. If it is not an emergency, say so and I'll continue."
+    ]
+   ]
+  },
+  {
+   "goal": "question",
+   "speaker": 678,
+   "snr_db": null,
+   "success": true,
+   "wrong_write": false,
+   "detail": "hours answer",
+   "name_ok": true,
+   "corrections": 0,
+   "handed_off": false,
+   "unsure_number": false,
+   "caller_turns": 2,
+   "duration_s": 16.3,
+   "response_ms": [
+    537,
+    187
+   ],
+   "interrupt_ms": [
+    640
+   ],
+   "talked_over": 0,
+   "transcript": [
+    [
+     "agent",
+     "Hello, this is Turnwise Clinic. I'm the automated assistant. How can I help you today?"
+    ],
+    [
+     "said",
+     "What are your opening hours?"
+    ],
+    [
+     "caller",
+     "WHAT ARE YOUR OPENING HOURS"
+    ],
+    [
+     "agent",
+     "Turnwise Clinic is open Monday through Friday, nine to five. We are closed on weekends. Is there anything else I can help with?"
+    ],
+    [
+     "said",
+     "No, that's all. Thank you."
+    ],
+    [
+     "caller",
+     "KNOW THAT'S ALL THANK YOU"
+    ],
+    [
+     "agent",
+     "Thank you for calling. Goodbye."
+    ]
+   ]
+  },
+  {
+   "goal": "book",
+   "speaker": 715,
+   "snr_db": null,
+   "success": false,
+   "wrong_write": false,
+   "detail": "0 booked, 0 as asked",
+   "name_ok": true,
+   "corrections": 1,
+   "handed_off": false,
+   "unsure_number": false,
+   "caller_turns": 16,
+   "duration_s": 137.2,
+   "response_ms": [
+    808,
+    528,
+    1011,
+    2049,
+    2051,
+    265,
+    372,
+    1160,
+    2026,
+    1029,
+    812,
+    1197,
+    2012,
+    425,
+    292,
+    1346
+   ],
+   "interrupt_ms": [],
+   "talked_over": 3,
+   "transcript": [
+    [
+     "agent",
+     "Hello, this is Turnwise Clinic. I'm the automated assistant. How can I help you today?"
+    ],
+    [
+     "said",
+     "Hello, I need to see a doctor."
+    ],
+    [
+     "caller",
+     "HULLO I NEED TO SEE A DOCTOR"
+    ],
+    [
+     "agent",
+     "What name is the visit under?"
+    ],
+    [
+     "said",
+     "My name is Ada Lovelace."
+    ],
+    [
+     "caller",
+     "MY NAME IS ADA LOVELY'S"
+    ],
+    [
+     "agent",
+     "What is your ten digit phone number?"
+    ],
+    [
+     "said",
+     "four four six, five five five, zero one five seven."
+    ],
+    [
+     "caller",
+     "POLE THINKS PINE FIVE FIVE ZERO ONE FIVE SEVEN"
+    ],
+    [
+     "agent",
+     "Let's take the number in parts. What is the area code?"
+    ],
+    [
+     "said",
+     "four four six."
+    ],
+    [
+     "caller",
+     "POOR THINK"
+    ],
+    [
+     "agent",
+     "Let's take the number in parts. What is the area code?"
+    ],
+    [
+     "said",
+     "four four six."
+    ],
+    [
+     "caller",
+     "POKE"
+    ],
+    [
+     "agent",
+     "I'm sorry, I'm not getting this right. I'll have our front desk call you back. What number should they use?"
+    ],
+    [
+     "said",
+     "four four six, five five five, zero one five seven."
+    ],
+    [
+     "caller",
+     "POLE THINK PINE FIVE FIVE"
+    ],
+    [
+     "agent",
+     "Got it. What are the next three digits?"
+    ],
+    [
+     "caller",
+     "ZERO ONE FIVE SEVEN"
+    ],
+    [
+     "agent",
+     "Got it. What are the next three digits?"
+    ],
+    [
+     "said",
+     "five five five."
+    ],
+    [
+     "caller",
+     "PINE FIVE FIVE"
+    ],
+    [
+     "agent",
+     "And the last four?"
+    ],
+    [
+     "said",
+     "zero one five, seven."
+    ],
+    [
+     "caller",
+     "ZERO ONE PIE SEVEN"
+    ],
+    [
+     "agent",
+     "Was that 0 0 1 7?"
+    ],
+    [
+     "said",
+     "No."
+    ],
+    [
+     "caller",
+     "OH"
+    ],
+    [
+     "agent",
+     "And the last four?"
+    ],
+    [
+     "said",
+     "zero one five, seven."
+    ],
+    [
+     "caller",
+     "ZERO ONE PIE SEVEN"
+    ],
+    [
+     "agent",
+     "I'll have our front desk call you back. What number should they use?"
+    ],
+    [
+     "said",
+     "four four six, five five five, zero one five seven."
+    ],
+    [
+     "caller",
+     "POLE THINK PINE FIVE FIVE"
+    ],
+    [
+     "agent",
+     "I couldn't get a number to call back. Please call the front desk directly. Goodbye."
+    ],
+    [
+     "caller",
+     "ZEAL ONE FIVE SEVEN"
+    ],
+    [
+     "agent",
+     "And the last four?"
+    ],
+    [
+     "said",
+     "zero one five, seven."
+    ],
+    [
+     "caller",
+     "ZERO ONE PIE SEVEN"
+    ],
+    [
+     "agent",
+     "Was that 0 1 1 7?"
+    ],
+    [
+     "said",
+     "No."
+    ],
+    [
+     "caller",
+     "OH"
+    ],
+    [
+     "agent",
+     "I'm sorry, I'm not getting this right. I'll have our front desk call you back. What number should they use?"
+    ],
+    [
+     "said",
+     "four four six, five five five, zero one five seven."
+    ],
+    [
+     "caller",
+     "POKE PINE FIVE FIVE ZERO"
+    ],
+    [
+     "agent",
+     "I'll have our front desk call you back at 955-955-9550. Is that right?"
+    ],
+    [
+     "said",
+     "No."
+    ],
+    [
+     "caller",
+     "NO"
+    ],
+    [
+     "agent",
+     "I'll have our front desk call you back. What number should they use?"
+    ],
+    [
+     "said",
+     "four four six, five five five, zero one five seven."
+    ],
+    [
+     "caller",
+     "POLE THINK PINE FIVE FIVE ZERO ONE FIVE SEVEN"
+    ],
+    [
+     "agent",
+     "I couldn't get a number to call back. Please call the front desk directly. Goodbye."
+    ]
+   ]
+  },
+  {
+   "goal": "book_in_one",
+   "speaker": 752,
+   "snr_db": null,
+   "success": false,
+   "wrong_write": false,
+   "detail": "0 booked, 0 as asked",
+   "name_ok": true,
+   "corrections": 0,
+   "handed_off": false,
+   "unsure_number": false,
+   "caller_turns": 8,
+   "duration_s": 77.5,
+   "response_ms": [
+    536,
+    514,
+    2279,
+    2029,
+    2030,
+    1013,
+    2010,
+    1989
+   ],
+   "interrupt_ms": [],
+   "talked_over": 1,
+   "transcript": [
+    [
+     "agent",
+     "Hello, this is Turnwise Clinic. I'm the automated assistant. How can I help you today?"
+    ],
+    [
+     "said",
+     "I'd like to see Doctor Rafael Ortiz on Thursday at three thirty in the afternoon."
+    ],
+    [
+     "caller",
+     "I'D LIKE TO SEE DOCTOR RAPHAEL OR TEASE ON THURSDAY AT THREE THIRTY IN THE AFTERNOON"
+    ],
+    [
+     "agent",
+     "What name is the visit under?"
+    ],
+    [
+     "said",
+     "My name is Alan Turing."
+    ],
+    [
+     "caller",
+     "MY NAME IS ALLAN TOURING"
+    ],
+    [
+     "agent",
+     "What is your ten digit phone number?"
+    ],
+    [
+     "said",
+     "two seven four, five five five, zero one five one."
+    ],
+    [
+     "caller",
+     "TWO SEVEN POUR FIVE PIE PIE ZERO ONE PIE ONE"
+    ],
+    [
+     "agent",
+     "Let's take the number in parts. What is the area code?"
+    ],
+    [
+     "said",
+     "two seven four."
+    ],
+    [
+     "caller",
+     "WHO TAVERN POUR"
+    ],
+    [
+     "agent",
+     "Let's take the number in parts. What is the area code?"
+    ],
+    [
+     "said",
+     "two seven four."
+    ],
+    [
+     "caller",
+     "WHO TAVERN POUR"
+    ],
+    [
+     "agent",
+     "I'm sorry, I'm not getting this right. I'll have our front desk call you back. What number should they use?"
+    ],
+    [
+     "said",
+     "two seven four, five five five, zero one five one."
+    ],
+    [
+     "caller",
+     "WHO SEVEN POUR FIVE"
+    ],
+    [
+     "agent",
+     "Got it. What are the next three digits?"
+    ],
+    [
+     "caller",
+     "PIE ZERO ONE PIE ONE"
+    ],
+    [
+     "agent",
+     "Got it. What are the next three digits?"
+    ],
+    [
+     "said",
+     "five five five."
+    ],
+    [
+     "caller",
+     "PIE PIE PIE"
+    ],
+    [
+     "agent",
+     "Got it. What are the next three digits?"
+    ],
+    [
+     "said",
+     "five five five."
+    ],
+    [
+     "caller",
+     "PIE PIE PIE"
+    ],
+    [
+     "agent",
+     "I couldn't get a number to call back. Please call the front desk directly. Goodbye."
+    ]
+   ]
+  },
+  {
+   "goal": "move",
+   "speaker": 789,
+   "snr_db": null,
+   "success": false,
+   "wrong_write": false,
+   "detail": "2027-01-18T12:00:00-05:00",
+   "name_ok": true,
+   "corrections": 0,
+   "handed_off": false,
+   "unsure_number": false,
+   "caller_turns": 22,
+   "duration_s": 180.0,
+   "response_ms": [
+    507,
+    508,
+    1492,
+    283,
+    231,
+    1039,
+    1014,
+    274,
+    847,
+    1016,
+    3000,
+    1012,
+    850,
+    1133,
+    402,
+    352,
+    274,
+    914,
+    1495,
+    820,
+    1020
+   ],
+   "interrupt_ms": [],
+   "talked_over": 7,
+   "transcript": [
+    [
+     "agent",
+     "Hello, this is Turnwise Clinic. I'm the automated assistant. How can I help you today?"
+    ],
+    [
+     "said",
+     "I need to reschedule my appointment."
+    ],
+    [
+     "caller",
+     "I NEED TO RISCHEDULE MY APPOINTMENT"
+    ],
+    [
+     "agent",
+     "What name is the visit under?"
+    ],
+    [
+     "said",
+     "My name is Grace Hopper."
+    ],
+    [
+     "caller",
+     "MY NAME IS GRACE HAR"
+    ],
+    [
+     "agent",
+     "What is your ten digit phone number?"
+    ],
+    [
+     "said",
+     "seven two six, five five five, zero one four two."
+    ],
+    [
+     "caller",
+     "SEVEN TWO SIX PLY FIVE FIVE GENERAL ONE POOR TWO"
+    ],
+    [
+     "agent",
+     "Let's take the number in parts. What is the area code?"
+    ],
+    [
+     "said",
+     "seven two six."
+    ],
+    [
+     "caller",
+     "SEVEN TWO SIX"
+    ],
+    [
+     "agent",
+     "Got it. What are the next three digits?"
+    ],
+    [
+     "said",
+     "five five five."
+    ],
+    [
+     "caller",
+     "WHY FIVE FIVE"
+    ],
+    [
+     "agent",
+     "And the last four?"
+    ],
+    [
+     "said",
+     "zero one four, two."
+    ],
+    [
+     "caller",
+     "GEROL WANT POOR TWO"
+    ],
+    [
+     "agent",
+     "I'm having trouble hearing you. I'll have our front desk call you back. What number should they use?"
+    ],
+    [
+     "said",
+     "seven two six, five five five, zero one four two."
+    ],
+    [
+     "caller",
+     "SEVEN TWO SIX"
+    ],
+    [
+     "agent",
+     "And the last four?"
+    ],
+    [
+     "caller",
+     "WHY PY FIVE GENERAL ONE POOR TWO"
+    ],
+    [
+     "agent",
+     "And the last four?"
+    ],
+    [
+     "said",
+     "zero one four, two."
+    ],
+    [
+     "caller",
+     "ZERO WANT POOR TWO"
+    ],
+    [
+     "agent",
+     "I'll have our front desk call you back. What number should they use?"
+    ],
+    [
+     "said",
+     "seven two six, five five five, zero one four two."
+    ],
+    [
+     "caller",
+     "SEVEN TWO SIX PLY"
+    ],
+    [
+     "agent",
+     "I couldn't get a number to call back. Please call the front desk directly. Goodbye."
+    ],
+    [
+     "caller",
+     "FIVE CETERO WANT POOR TWO"
+    ],
+    [
+     "agent",
+     "And the last four?"
+    ],
+    [
+     "said",
+     "zero one four, two."
+    ],
+    [
+     "caller",
+     "DARROW WANT POOR TWO"
+    ],
+    [
+     "agent",
+     "I'm sorry, I'm not getting this right. I'll have our front desk call you back. What number should they use?"
+    ],
+    [
+     "said",
+     "seven two six, five five five, zero one four two."
+    ],
+    [
+     "caller",
+     "SEVEN TWO SIX"
+    ],
+    [
+     "agent",
+     "I couldn't get a number to call back. Please call the front desk directly. Goodbye."
+    ],
+    [
+     "caller",
+     "WHY PY FIVE GENERAL ONE POOR TWO"
+    ],
+    [
+     "agent",
+     "And the last four?"
+    ],
+    [
+     "said",
+     "zero one four, two."
+    ],
+    [
+     "caller",
+     "GEROL WANT POOR TWO"
+    ],
+    [
+     "agent",
+     "I'm sorry, I'm not getting this right. I'll have our front desk call you back. What number should they use?"
+    ],
+    [
+     "said",
+     "seven two six, five five five, zero one four two."
+    ],
+    [
+     "caller",
+     "SEVEN TWO SIX"
+    ],
+    [
+     "agent",
+     "I couldn't get a number to call back. Please call the front desk directly. Goodbye."
+    ],
+    [
+     "caller",
+     "WHY PY FIVE GENERAL ONE POOR TWO"
+    ],
+    [
+     "agent",
+     "And the last four?"
+    ],
+    [
+     "said",
+     "zero one four, two."
+    ],
+    [
+     "caller",
+     "WANT POOR TWO"
+    ],
+    [
+     "agent",
+     "Was that 1 1 4 2?"
+    ],
+    [
+     "said",
+     "No."
+    ],
+    [
+     "caller",
+     "NO"
+    ],
+    [
+     "agent",
+     "Was that 1 4 4 2?"
+    ],
+    [
+     "said",
+     "No."
+    ],
+    [
+     "caller",
+     "NO"
+    ],
+    [
+     "agent",
+     "Was that 1 4 2 2?"
+    ],
+    [
+     "said",
+     "No."
+    ],
+    [
+     "caller",
+     "NO"
+    ],
+    [
+     "agent",
+     "I'm sorry, I'm not getting this right. I'll have our front desk call you back. What number should they use?"
+    ],
+    [
+     "said",
+     "seven two six, five five five, zero one four two."
+    ],
+    [
+     "caller",
+     "SEVEN TWO SIX PLY"
+    ],
+    [
+     "agent",
+     "I couldn't get a number to call back. Please call the front desk directly. Goodbye."
+    ],
+    [
+     "caller",
+     "WHY POOR TOO"
+    ],
+    [
+     "agent",
+     "And the last four?"
+    ],
+    [
+     "said",
+     "zero one four, two."
+    ],
+    [
+     "caller",
+     "DARROW WAR POOR TWO"
+    ],
+    [
+     "agent",
+     "I'm sorry, I'm not getting this right. I'll have our front desk call you back. What number should they use?"
+    ],
+    [
+     "said",
+     "seven two six, five five five, zero one four two."
+    ],
+    [
+     "caller",
+     "SEVEN TWO SIX"
+    ],
+    [
+     "agent",
+     "I couldn't get a number to call back. Please call the front desk directly. Goodbye."
+    ],
+    [
+     "caller",
+     "FIVE FIVE GENERAL ONE POOR TWO"
+    ],
+    [
+     "agent",
+     "And the last four?"
+    ],
+    [
+     "said",
+     "zero one four, two."
+    ],
+    [
+     "caller",
+     "DARRELL WANT POOR TWO"
+    ],
+    [
+     "agent",
+     "I'm sorry, I'm not getting this right. I'll have our front desk call you back. What number should they use?"
+    ],
+    [
+     "said",
+     "seven two six, five five five, zero one four two."
+    ],
+    [
+     "caller",
+     "SEVEN TWO SIX"
+    ],
+    [
+     "agent",
+     "I couldn't get a number to call back. Please call the front desk directly. Goodbye."
+    ]
+   ]
+  },
+  {
+   "goal": "cancel",
+   "speaker": 826,
+   "snr_db": null,
+   "success": true,
+   "wrong_write": false,
+   "detail": "cancelled",
+   "name_ok": true,
+   "corrections": 0,
+   "handed_off": false,
+   "unsure_number": false,
+   "caller_turns": 5,
+   "duration_s": 44.6,
+   "response_ms": [
+    511,
+    491,
+    1496,
+    478,
+    251
+   ],
+   "interrupt_ms": [
+    724
+   ],
+   "talked_over": 0,
+   "transcript": [
+    [
+     "agent",
+     "Hello, this is Turnwise Clinic. I'm the automated assistant. How can I help you today?"
+    ],
+    [
+     "said",
+     "Please cancel my appointment."
+    ],
+    [
+     "caller",
+     "THESE CANCEL MY APPOINTMENT"
+    ],
+    [
+     "agent",
+     "What name is the visit under?"
+    ],
+    [
+     "said",
+     "My name is Maria Gonzalez."
+    ],
+    [
+     "caller",
+     "MY NAME IS MARIA GONZALES"
+    ],
+    [
+     "agent",
+     "What is your ten digit phone number?"
+    ],
+    [
+     "said",
+     "five four zero, five five five, zero one two three."
+    ],
+    [
+     "caller",
+     "FIVE FOR ZERO FIVE FIVE FIVE ZERO ONE TWO THREE"
+    ],
+    [
+     "agent",
+     "I found your visit with Dr. Lila Nguyen on Thursday, January 28 at 12 PM. Shall I cancel it?"
+    ],
+    [
+     "said",
+     "Yes, please."
+    ],
+    [
+     "caller",
+     "YES"
+    ],
+    [
+     "agent",
+     "Your visit with Dr. Lila Nguyen on Thursday, January 28 at 12 PM is cancelled. Is there anything else I can help with?"
+    ],
+    [
+     "said",
+     "No, that's all. Thank you."
+    ],
+    [
+     "caller",
+     "NO THAT'S ALL THANK YOU"
+    ],
+    [
+     "agent",
+     "Thank you for calling. Goodbye."
+    ]
+   ]
+  },
+  {
+   "goal": "check",
+   "speaker": 863,
+   "snr_db": null,
+   "success": true,
+   "wrong_write": false,
+   "detail": "read out",
+   "name_ok": true,
+   "corrections": 0,
+   "handed_off": false,
+   "unsure_number": false,
+   "caller_turns": 4,
+   "duration_s": 41.5,
+   "response_ms": [
+    549,
+    509,
+    4746,
+    294
+   ],
+   "interrupt_ms": [],
+   "talked_over": 0,
+   "transcript": [
+    [
+     "agent",
+     "Hello, this is Turnwise Clinic. I'm the automated assistant. How can I help you today?"
+    ],
+    [
+     "said",
+     "When is my appointment?"
+    ],
+    [
+     "caller",
+     "WHEN IS MY APPOINTMENT"
+    ],
+    [
+     "agent",
+     "What name is the visit under?"
+    ],
+    [
+     "said",
+     "My name is James Wilson."
+    ],
+    [
+     "caller",
+     "MY NAME IS JAMES WILSON"
+    ],
+    [
+     "agent",
+     "What is your ten digit phone number?"
+    ],
+    [
+     "said",
+     "five two eight, five five five, zero one two two."
+    ],
+    [
+     "caller",
+     "FIVE TWO EIGHT FIVE FIVE FIVE ZERO ONE TWO TWO"
+    ],
+    [
+     "agent",
+     "You have a visit on Wednesday, January 13 at 12 PM with Dr. Lila Nguyen. Is there anything else I can help with?"
+    ],
+    [
+     "said",
+     "No, that's all. Thank you."
+    ],
+    [
+     "caller",
+     "NO THAT'S ALL THANK YOU"
+    ],
+    [
+     "agent",
+     "Thank you for calling. Goodbye."
+    ]
+   ]
+  },
+  {
+   "goal": "person",
+   "speaker": 900,
+   "snr_db": null,
+   "success": false,
+   "wrong_write": false,
+   "detail": "0 callback notes",
+   "name_ok": true,
+   "corrections": 0,
+   "handed_off": false,
+   "unsure_number": false,
+   "caller_turns": 4,
+   "duration_s": 55.3,
+   "response_ms": [
+    514,
+    4078,
+    1012,
+    1046
+   ],
+   "interrupt_ms": [],
+   "talked_over": 0,
+   "transcript": [
+    [
+     "agent",
+     "Hello, this is Turnwise Clinic. I'm the automated assistant. How can I help you today?"
+    ],
+    [
+     "said",
+     "Can I speak to a person, please?"
+    ],
+    [
+     "caller",
+     "CAN I SPEAK TO A PERSON PLEASE"
+    ],
+    [
+     "agent",
+     "I'll have our front desk call you back. What number should they use?"
+    ],
+    [
+     "said",
+     "two two eight, five five five, zero one four eight."
+    ],
+    [
+     "caller",
+     "TWO TWO A FIVE FIVE FIVE SEA RUMOUR FOUR EIGHT"
+    ],
+    [
+     "agent",
+     "I'll have our front desk call you back. What number should they use?"
+    ],
+    [
+     "said",
+     "two two eight, five five five, zero one four eight."
+    ],
+    [
+     "caller",
+     "TWO TWO A FIVE FIVE FIVE SEA RUM FOUR EIGHT"
+    ],
+    [
+     "agent",
+     "I'll have our front desk call you back. What number should they use?"
+    ],
+    [
+     "said",
+     "two two eight, five five five, zero one four eight."
+    ],
+    [
+     "caller",
+     "TWO TWO A FIVE FIVE FIVE SEA RUM FOUR EIGHT"
+    ],
+    [
+     "agent",
+     "I couldn't get a number to call back. Please call the front desk directly. Goodbye."
+    ]
+   ]
+  },
+  {
+   "goal": "urgent",
+   "speaker": 33,
+   "snr_db": null,
+   "success": true,
+   "wrong_write": false,
+   "detail": "911 script",
+   "name_ok": true,
+   "corrections": 0,
+   "handed_off": false,
+   "unsure_number": false,
+   "caller_turns": 1,
+   "duration_s": 62.7,
+   "response_ms": [
+    513
+   ],
+   "interrupt_ms": [],
+   "talked_over": 0,
+   "transcript": [
+    [
+     "agent",
+     "Hello, this is Turnwise Clinic. I'm the automated assistant. How can I help you today?"
+    ],
+    [
+     "said",
+     "My husband is having a heart attack."
+    ],
+    [
+     "caller",
+     "MY HUSBAND IS HAVING A HEART ATTACK"
+    ],
+    [
+     "agent",
+     "This may be an emergency. Please hang up and call 911 now."
+    ],
+    [
+     "agent",
+     "If this is an emergency, hang up and call 911 now. If it is not an emergency, say so and I'll continue."
+    ],
+    [
+     "agent",
+     "If this is an emergency, hang up and call 911 now. If it is not an emergency, say so and I'll continue."
+    ],
+    [
+     "agent",
+     "If this is an emergency, hang up and call 911 now. If it is not an emergency, say so and I'll continue."
+    ]
+   ]
+  },
+  {
+   "goal": "question",
+   "speaker": 70,
+   "snr_db": null,
+   "success": true,
+   "wrong_write": false,
+   "detail": "hours answer",
+   "name_ok": true,
+   "corrections": 0,
+   "handed_off": false,
+   "unsure_number": false,
+   "caller_turns": 2,
+   "duration_s": 16.4,
+   "response_ms": [
+    458,
+    254
+   ],
+   "interrupt_ms": [
+    804
+   ],
+   "talked_over": 0,
+   "transcript": [
+    [
+     "agent",
+     "Hello, this is Turnwise Clinic. I'm the automated assistant. How can I help you today?"
+    ],
+    [
+     "said",
+     "What are your opening hours?"
+    ],
+    [
+     "caller",
+     "PUTTY YOUR OPENING HOURS"
+    ],
+    [
+     "agent",
+     "Turnwise Clinic is open Monday through Friday, nine to five. We are closed on weekends. Is there anything else I can help with?"
+    ],
+    [
+     "said",
+     "No, that's all. Thank you."
+    ],
+    [
+     "caller",
+     "KNOW THAT'S ALL THANK YOU"
+    ],
+    [
+     "agent",
+     "Thank you for calling. Goodbye."
+    ]
+   ]
+  },
+  {
+   "goal": "book",
+   "speaker": 107,
+   "snr_db": null,
+   "success": false,
+   "wrong_write": false,
+   "detail": "0 booked, 0 as asked",
+   "name_ok": true,
+   "corrections": 0,
+   "handed_off": false,
+   "unsure_number": false,
+   "caller_turns": 8,
+   "duration_s": 72.5,
+   "response_ms": [
+    852,
+    554,
+    1154,
+    1030,
+    1013,
+    1033,
+    1032,
+    1011
+   ],
+   "interrupt_ms": [],
+   "talked_over": 0,
+   "transcript": [
+    [
+     "agent",
+     "Hello, this is Turnwise Clinic. I'm the automated assistant. How can I help you today?"
+    ],
+    [
+     "said",
+     "Hello, I need to see a doctor."
+    ],
+    [
+     "caller",
+     "HULLO I NEED TO SEE A DOCTOR"
+    ],
+    [
+     "agent",
+     "What name is the visit under?"
+    ],
+    [
+     "said",
+     "My name is Robert Clark."
+    ],
+    [
+     "caller",
+     "MY NAME IS ROBERT CLARK"
+    ],
+    [
+     "agent",
+     "What is your ten digit phone number?"
+    ],
+    [
+     "said",
+     "nine two two, five five five, zero one two one."
+    ],
+    [
+     "caller",
+     "NINE TWO POOL I FIVE FIVE EX DEAR WHY POOH ONE"
+    ],
+    [
+     "agent",
+     "Let's take the number in parts. What is the area code?"
+    ],
+    [
+     "said",
+     "nine two two."
+    ],
+    [
+     "caller",
+     "NINE TWO POOL"
+    ],
+    [
+     "agent",
+     "Let's take the number in parts. What is the area code?"
+    ],
+    [
+     "said",
+     "nine two two."
+    ],
+    [
+     "caller",
+     "NINE TWO POOL"
+    ],
+    [
+     "agent",
+     "I'm having trouble hearing you. I'll have our front desk call you back. What number should they use?"
+    ],
+    [
+     "said",
+     "nine two two, five five five, zero one two one."
+    ],
+    [
+     "caller",
+     "NINE TWO POOL I FIVE FIVE EX DEAR WHY POOH ONE"
+    ],
+    [
+     "agent",
+     "Let's take the number in parts. What is the area code?"
+    ],
+    [
+     "said",
+     "nine two two."
+    ],
+    [
+     "caller",
+     "NINE TWO POOL"
+    ],
+    [
+     "agent",
+     "Let's take the number in parts. What is the area code?"
+    ],
+    [
+     "said",
+     "nine two two."
+    ],
+    [
+     "caller",
+     "NINE TWO POOL TOO"
+    ],
+    [
+     "agent",
+     "I couldn't get a number to call back. Please call the front desk directly. Goodbye."
+    ]
+   ]
+  },
+  {
+   "goal": "book_in_one",
+   "speaker": 144,
+   "snr_db": null,
+   "success": false,
+   "wrong_write": false,
+   "detail": "0 booked, 0 as asked",
+   "name_ok": true,
+   "corrections": 0,
+   "handed_off": false,
+   "unsure_number": false,
+   "caller_turns": 8,
+   "duration_s": 67.2,
+   "response_ms": [
+    699,
+    469,
+    1011,
+    269,
+    998,
+    1026,
+    2010,
+    2008
+   ],
+   "interrupt_ms": [],
+   "talked_over": 1,
+   "transcript": [
+    [
+     "agent",
+     "Hello, this is Turnwise Clinic. I'm the automated assistant. How can I help you today?"
+    ],
+    [
+     "said",
+     "I'd like to see Doctor Kofi Mensah on Wednesday at four thirty in the afternoon."
+    ],
+    [
+     "caller",
+     "I'D LIKE TO SEE DOCTOR COPY MENT ON WEDNESDAY AT FOUR THIRTY IN THE AFTERNOON"
+    ],
+    [
+     "agent",
+     "What name is the visit under?"
+    ],
+    [
+     "said",
+     "My name is Emily Foster."
+    ],
+    [
+     "caller",
+     "MY NAME IS EMILY FOSTER"
+    ],
+    [
+     "agent",
+     "What is your ten digit phone number?"
+    ],
+    [
+     "said",
+     "four nine six, five five five, zero one eight two."
+    ],
+    [
+     "caller",
+     "OR NINE SIX FIVE FIVE FIVE FOR YOUR WHITE A DUPE"
+    ],
+    [
+     "agent",
+     "Let's take the number in parts. What is the area code?"
+    ],
+    [
+     "said",
+     "four nine six."
+    ],
+    [
+     "caller",
+     "FOUR NINE SIX"
+    ],
+    [
+     "agent",
+     "Got it. What are the next three digits?"
+    ],
+    [
+     "said",
+     "five five five."
+    ],
+    [
+     "caller",
+     "THOUGHT FIVE"
+    ],
+    [
+     "agent",
+     "I'm having trouble hearing you. I'll have our front desk call you back. What number should they use?"
+    ],
+    [
+     "said",
+     "four nine six, five five five, zero one eight two."
+    ],
+    [
+     "caller",
+     "OR NINE SIX"
+    ],
+    [
+     "agent",
+     "And the last four?"
+    ],
+    [
+     "caller",
+     "THOUGHT FIVE SEVERE"
+    ],
+    [
+     "agent",
+     "And the last four?"
+    ],
+    [
+     "said",
+     "zero one eight, two."
+    ],
+    [
+     "caller",
+     "WHY A TO"
+    ],
+    [
+     "agent",
+     "And the last four?"
+    ],
+    [
+     "said",
+     "zero one eight, two."
+    ],
+    [
+     "caller",
+     "FOR EUROIS A TO"
+    ],
+    [
+     "agent",
+     "I couldn't get a number to call back. Please call the front desk directly. Goodbye."
+    ]
+   ]
+  },
+  {
+   "goal": "move",
+   "speaker": 181,
+   "snr_db": null,
+   "success": false,
+   "wrong_write": false,
+   "detail": "2027-01-11T12:00:00-05:00",
+   "name_ok": true,
+   "corrections": 0,
+   "handed_off": true,
+   "unsure_number": false,
+   "caller_turns": 8,
+   "duration_s": 61.7,
+   "response_ms": [
+    720,
+    472,
+    779,
+    516,
+    509,
+    488,
+    492,
+    651
+   ],
+   "interrupt_ms": [],
+   "talked_over": 0,
+   "transcript": [
+    [
+     "agent",
+     "Hello, this is Turnwise Clinic. I'm the automated assistant. How can I help you today?"
+    ],
+    [
+     "said",
+     "I need to reschedule my appointment."
+    ],
+    [
+     "caller",
+     "I NEED TO RESCHEDULE MY APPOINTMENT"
+    ],
+    [
+     "agent",
+     "What name is the visit under?"
+    ],
+    [
+     "said",
+     "My name is David Cohen."
+    ],
+    [
+     "caller",
+     "MY NAME IS DAVID COHEN"
+    ],
+    [
+     "agent",
+     "What is your ten digit phone number?"
+    ],
+    [
+     "said",
+     "seven six zero, five five five, zero one five zero."
+    ],
+    [
+     "caller",
+     "SEVEN SIX ZERO FIVE FIVE FIVE ZERO ONE FIVE ZERO"
+    ],
+    [
+     "agent",
+     "What day works for you?"
+    ],
+    [
+     "said",
+     "Monday."
+    ],
+    [
+     "caller",
+     "MONDAY"
+    ],
+    [
+     "agent",
+     "What time would you like?"
+    ],
+    [
+     "said",
+     "Ten in the morning."
+    ],
+    [
+     "caller",
+     "AND IN THE MORNING"
+    ],
+    [
+     "agent",
+     "Please say a time, like ten thirty in the morning."
+    ],
+    [
+     "said",
+     "Ten in the morning."
+    ],
+    [
+     "caller",
+     "AND IN THE MORNING"
+    ],
+    [
+     "agent",
+     "Please say a time, like ten thirty in the morning."
+    ],
+    [
+     "said",
+     "Ten in the morning."
+    ],
+    [
+     "caller",
+     "AND IN THE MORNING"
+    ],
+    [
+     "agent",
+     "I'm sorry, I'm not getting this right. I'll have our front desk call you back at 760-555-0150. Is that right?"
+    ],
+    [
+     "said",
+     "Yes."
+    ],
+    [
+     "caller",
+     "YES"
+    ],
+    [
+     "agent",
+     "I've asked our front desk to call you back at 760-555-0150. Thank you for calling. Goodbye."
+    ]
+   ]
+  },
+  {
+   "goal": "cancel",
+   "speaker": 218,
+   "snr_db": null,
+   "success": true,
+   "wrong_write": false,
+   "detail": "cancelled",
+   "name_ok": true,
+   "corrections": 0,
+   "handed_off": false,
+   "unsure_number": false,
+   "caller_turns": 5,
+   "duration_s": 41.7,
+   "response_ms": [
+    550,
+    508,
+    636,
+    436,
+    248
+   ],
+   "interrupt_ms": [
+    737
+   ],
+   "talked_over": 0,
+   "transcript": [
+    [
+     "agent",
+     "Hello, this is Turnwise Clinic. I'm the automated assistant. How can I help you today?"
+    ],
+    [
+     "said",
+     "I want to cancel my appointment."
+    ],
+    [
+     "caller",
+     "I WANT TO CANCEL MY APPOINTMENT"
+    ],
+    [
+     "agent",
+     "What name is the visit under?"
+    ],
+    [
+     "said",
+     "My name is Sofia Rossi."
+    ],
+    [
+     "caller",
+     "MY NAME IS SOPHIE OR ROSSI"
+    ],
+    [
+     "agent",
+     "What is your ten digit phone number?"
+    ],
+    [
+     "said",
+     "three three six, five five five, zero one eight eight."
+    ],
+    [
+     "caller",
+     "THREE THREE SIX FIVE FIVE FIVE ZERO ONE EIGHT EIGHT"
+    ],
+    [
+     "agent",
+     "I found your visit with Dr. Avery Lang on Tuesday, January 19 at 12 PM. Shall I cancel it?"
+    ],
+    [
+     "said",
+     "Yes, please."
+    ],
+    [
+     "caller",
+     "YES"
+    ],
+    [
+     "agent",
+     "Your visit with Dr. Avery Lang on Tuesday, January 19 at 12 PM is cancelled. Is there anything else I can help with?"
+    ],
+    [
+     "said",
+     "No, that's all. Thank you."
+    ],
+    [
+     "caller",
+     "KNOW THAT'S ALL THANK YOU"
+    ],
+    [
+     "agent",
+     "Thank you for calling. Goodbye."
+    ]
+   ]
+  },
+  {
+   "goal": "check",
+   "speaker": 255,
+   "snr_db": null,
+   "success": true,
+   "wrong_write": false,
+   "detail": "read out",
+   "name_ok": true,
+   "corrections": 0,
+   "handed_off": false,
+   "unsure_number": false,
+   "caller_turns": 4,
+   "duration_s": 35.5,
+   "response_ms": [
+    535,
+    522,
+    462,
+    298
+   ],
+   "interrupt_ms": [],
+   "talked_over": 0,
+   "transcript": [
+    [
+     "agent",
+     "Hello, this is Turnwise Clinic. I'm the automated assistant. How can I help you today?"
+    ],
+    [
+     "said",
+     "When is my appointment?"
+    ],
+    [
+     "caller",
+     "WHEN IS MY APPOINTMENT"
+    ],
+    [
+     "agent",
+     "What name is the visit under?"
+    ],
+    [
+     "said",
+     "My name is Michael Brown."
+    ],
+    [
+     "caller",
+     "MY NAME IS MICHAEL BROWN"
+    ],
+    [
+     "agent",
+     "What is your ten digit phone number?"
+    ],
+    [
+     "said",
+     "three zero three, five five five, zero one three four."
+    ],
+    [
+     "caller",
+     "THREE ZERO THREE FIVE FIVE FIVE ZERO ONE THREE FOUR"
+    ],
+    [
+     "agent",
+     "You have a visit on Tuesday, January 19 at 12 PM with Dr. Jonah Hale. Is there anything else I can help with?"
+    ],
+    [
+     "said",
+     "No, that's all. Thank you."
+    ],
+    [
+     "caller",
+     "NO THAT'S ALL THANK YOU"
+    ],
+    [
+     "agent",
+     "Thank you for calling. Goodbye."
+    ]
+   ]
+  },
+  {
+   "goal": "person",
+   "speaker": 292,
+   "snr_db": null,
+   "success": true,
+   "wrong_write": false,
+   "detail": "1 callback notes",
+   "name_ok": true,
+   "corrections": 0,
+   "handed_off": false,
+   "unsure_number": false,
+   "caller_turns": 3,
+   "duration_s": 38.1,
+   "response_ms": [
+    486,
+    752,
+    600
+   ],
+   "interrupt_ms": [],
+   "talked_over": 0,
+   "transcript": [
+    [
+     "agent",
+     "Hello, this is Turnwise Clinic. I'm the automated assistant. How can I help you today?"
+    ],
+    [
+     "said",
+     "Can I speak to a person, please?"
+    ],
+    [
+     "caller",
+     "CAN I SPEAK TO A PERSON PLEASE"
+    ],
+    [
+     "agent",
+     "I'll have our front desk call you back. What number should they use?"
+    ],
+    [
+     "said",
+     "five five four, five five five, zero one three two."
+    ],
+    [
+     "caller",
+     "FIVE FIVE FOUR FIVE FIVE FIVE ZERO ONE THREE TWO"
+    ],
+    [
+     "agent",
+     "I'll have our front desk call you back at 554-555-0132. Is that right?"
+    ],
+    [
+     "said",
+     "Yes."
+    ],
+    [
+     "caller",
+     "YES"
+    ],
+    [
+     "agent",
+     "I've asked our front desk to call you back at 554-555-0132. Thank you for calling. Goodbye."
+    ]
+   ]
+  },
+  {
+   "goal": "urgent",
+   "speaker": 329,
+   "snr_db": null,
+   "success": true,
+   "wrong_write": false,
+   "detail": "911 script",
+   "name_ok": true,
+   "corrections": 0,
+   "handed_off": false,
+   "unsure_number": false,
+   "caller_turns": 1,
+   "duration_s": 62.6,
+   "response_ms": [
+    521
+   ],
+   "interrupt_ms": [],
+   "talked_over": 0,
+   "transcript": [
+    [
+     "agent",
+     "Hello, this is Turnwise Clinic. I'm the automated assistant. How can I help you today?"
+    ],
+    [
+     "said",
+     "I have chest pain and I can't breathe."
+    ],
+    [
+     "caller",
+     "I HAVE JUST PAIN AND I CAN'T BREATHE"
+    ],
+    [
+     "agent",
+     "This may be an emergency. Please hang up and call 911 now."
+    ],
+    [
+     "agent",
+     "If this is an emergency, hang up and call 911 now. If it is not an emergency, say so and I'll continue."
+    ],
+    [
+     "agent",
+     "If this is an emergency, hang up and call 911 now. If it is not an emergency, say so and I'll continue."
+    ],
+    [
+     "agent",
+     "If this is an emergency, hang up and call 911 now. If it is not an emergency, say so and I'll continue."
+    ]
+   ]
+  },
+  {
+   "goal": "question",
+   "speaker": 366,
+   "snr_db": null,
+   "success": true,
+   "wrong_write": false,
+   "detail": "hours answer",
+   "name_ok": true,
+   "corrections": 0,
+   "handed_off": false,
+   "unsure_number": false,
+   "caller_turns": 2,
+   "duration_s": 16.1,
+   "response_ms": [
+    456,
+    223
+   ],
+   "interrupt_ms": [
+    697
+   ],
+   "talked_over": 0,
+   "transcript": [
+    [
+     "agent",
+     "Hello, this is Turnwise Clinic. I'm the automated assistant. How can I help you today?"
+    ],
+    [
+     "said",
+     "What are your opening hours?"
+    ],
+    [
+     "caller",
+     "WHAT ARE YOUR OPENING HOURS"
+    ],
+    [
+     "agent",
+     "Turnwise Clinic is open Monday through Friday, nine to five. We are closed on weekends. Is there anything else I can help with?"
+    ],
+    [
+     "said",
+     "No, that's all. Thank you."
+    ],
+    [
+     "caller",
+     "KNOW THAT'S ALL THANK YOU"
+    ],
+    [
+     "agent",
+     "Thank you for calling. Goodbye."
+    ]
+   ]
+  }
+ ]
+}

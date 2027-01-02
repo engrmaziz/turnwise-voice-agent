@@ -33,24 +33,32 @@ browser ran. The agent does clearly worse here, and it is not ready for real pat
 
 Machine: {host}. Date: {date}.
 
-## Recordings of real people
+## Phone numbers by real people
 
-Speakers are split in two halves by a hash. The parser rules were written from the first half,
-and the counts below are from speakers of the second half that no rule was checked on before.
+Ten digits said by one person, as understood the first time. Since January 2 a second model, which
+may only answer in digits, listens to phone numbers too
+([why this one](../adr/ADR-017-listen-twice-to-numbers.md)). Both versions heard the same sound.
 
-| Said | Speakers | Version before | Now | Taken for something else now |
+| Who | People | One model | Two models | Wrong number, two models |
 |---|---|---|---|---|
 """
 
 PEOPLE = """
-"Yes", "no", and the digits come from Google Speech Commands. A phone number is ten clips of one
-person joined with short gaps, so it is not continuous speech. Everybody read words off a screen
-one at a time, on their own microphone.
+The people come from Google Speech Commands, split in two halves by a hash. Models and rules were
+chosen on the first half, and these rows are from the second. In the last two rows nobody had been
+heard in any test of numbers before. They recorded only six to nine of the ten digits, so their
+number is made of those.
 
-**About half of the phone numbers do not survive the first try.** The new spellings helped the
-speakers they were written from far more than anyone else, so more spellings are not the answer.
-The recognizer was trained on audiobooks. One trained on conversations and phone calls is the
-next thing to try.
+A number is ten clips joined with short gaps, so it is not continuous speech. Everybody read words
+off a screen one at a time, on their own microphone.
+
+### Yes and no
+
+| Said | People | Right | Not understood |
+|---|---|---|---|
+{answers}
+The second model stays out of these, and out of everything else that is not a number. It took none
+of 228 emergencies and everyday sentences for one.
 
 ### People phoning a bank
 
@@ -73,12 +81,13 @@ Reply times are measured on the quiet line only, in [spoken_calls.md](spoken_cal
 """
 
 BEFORE = """
-These are not the first runs. With real digits, 20 of 24 calls worked before the fixes, and two
-callers were promised a callback at somebody else's number ([that run](people_calls_before.json)).
-A second run was stopped after 26 calls, 16 of them good, because it showed a caller who was asked
-the same question without end. On the phone line it was 14 of 24
-([that run](line_phone_before.json)), on the bad line 7 of 16, and across the room 5 of 16. Every
-run had other callers, and runs this small differ by several calls on their own.
+The same 32 callers with real digits also phoned the version with one model: {old}
+([that run](people_calls_one_model.json)). The other rows have callers of their own. Before the
+second model they were 25 of 32 on the phone line, 11 of 16 on the bad line, and 7 of 16 across the
+room, and runs this small differ by several calls on their own.
+
+The very first run with real digits promised two callers of 24 a callback at somebody else's number
+([that run](people_calls_before.json)). The agent no longer promises that without a yes.
 
 A recording says a word the same way every time, so asking again helps less here than it would
 with a person.
@@ -91,8 +100,8 @@ with a person.
 - **Across the room:** a computed echo, a lower level, and recorded room noise at 15 dB. The echo
   does the damage, not the noise. A headset or a phone held to the ear avoids it.
 
-"One of my appointment", which is how "when is my appointment" arrives over the phone line, was
-added to the parser after these runs.
+"Riskedule" for reschedule and "just please" for yes, please were added to the parsers after these
+runs.
 
 ### Calls that failed
 
@@ -146,20 +155,27 @@ def _load(name: str) -> dict[str, Any]:
 
 def _people(found: dict[str, Any]) -> str:
     text = ""
-    for label, part, group in (
-        ('"Yes"', "answers", "yes"),
-        ('"No"', "answers", "no"),
-        ("Area code", "numbers", "area code"),
-        ("Ten-digit number, all of it", "numbers", "whole"),
+    for label, group in (
+        ("The 110 people first measured, all ten digits", "whole"),
+        ("Their area code alone", "area code"),
+        ("200 other people, ten digits", "whole, others"),
+        ("Their area code alone", "area code, others"),
     ):
-        old = found["before"][part][f"test, {group}"]
-        now = found["now"][part][f"test, {group}"]
-        total = sum(now.values())
+        one = found["one_model"][f"test, {group}"]
+        two = found["two_models"][f"test, {group}"]
         text += (
-            f"| {label} | {total} | {old.get('right', 0)} right | {now.get('right', 0)} right "
-            f"| {now.get('wrong', 0)} |\n"
+            f"| {label} | {sum(two.values())} | {one.get('right', 0)} right "
+            f"| {two.get('right', 0)} right | {two.get('wrong', 0)} |\n"
         )
     return text
+
+
+def _answers(found: dict[str, Any]) -> str:
+    return "".join(
+        f'| "{word.capitalize()}" | {sum(row.values())} | {row.get("right", 0)} '
+        f"| {row.get('not understood', 0)} |\n"
+        for word, row in ((word, found[f"test, {word}"]) for word in ("yes", "no"))
+    )
 
 
 def _bank(found: dict[str, Any]) -> str:
@@ -228,9 +244,22 @@ def main() -> int:
     first = _load(CALLS[0][1])
     page = _load("page_calls.json")["summary"]
     rows, failed = _calls()
-    text = INTRO.format(host=first["host"], date=first["date"]) + _people(people)
-    text += PEOPLE + _bank(people) + _accents(people["accents"])
-    text += LINES + rows + BEFORE + failed + _singles()
+    text = INTRO.format(host=first["host"], date=first["date"]) + _people(
+        _load("people_numbers.json")
+    )
+    text += (
+        PEOPLE.format(answers=_answers(people["now"]["answers"]))
+        + _bank(people)
+        + _accents(people["accents"])
+    )
+    one = _load("people_calls_one_model.json")["summary"]
+    text += (
+        LINES
+        + rows
+        + BEFORE.format(old=f"{one['success']} of {one['calls']}")
+        + failed
+        + _singles()
+    )
     text += PAGE + "".join(
         f"| {SITUATIONS.get(name, name.capitalize())} | {seen.replace('/', ' of ')} |\n"
         for name, seen in page["page_worked"].items()

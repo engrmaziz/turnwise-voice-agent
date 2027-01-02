@@ -1,30 +1,7 @@
 {
- "note": "Counts by half of the speakers and by what was said. Rules were written from dev; the speakers here were not measured before.",
+ "note": "Counts by half of the speakers and by what was said. Rules were written from dev.",
  "before": {
   "version": "69a73a4",
-  "numbers": {
-   "dev, whole": {
-    "right": 64,
-    "not understood": 44,
-    "wrong": 2
-   },
-   "dev, area code": {
-    "wrong": 1,
-    "right": 85,
-    "not understood": 24
-   },
-   "test, whole": {
-    "not understood": 52,
-    "right": 55,
-    "wrong": 3
-   },
-   "test, area code": {
-    "not understood": 30,
-    "right": 78,
-    "wrong": 1,
-    "asked": 1
-   }
-  },
   "answers": {
    "dev, yes": {
     "right": 220,
@@ -47,29 +24,6 @@
   }
  },
  "now": {
-  "numbers": {
-   "dev, whole": {
-    "right": 70,
-    "not understood": 39,
-    "wrong": 1
-   },
-   "dev, area code": {
-    "wrong": 1,
-    "right": 86,
-    "not understood": 23
-   },
-   "test, whole": {
-    "not understood": 49,
-    "right": 58,
-    "wrong": 3
-   },
-   "test, area code": {
-    "not understood": 32,
-    "right": 76,
-    "wrong": 1,
-    "asked": 1
-   }
-  },
   "answers": {
    "dev, yes": {
     "right": 223,

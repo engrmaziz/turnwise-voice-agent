@@ -1,0 +1,87 @@
+{
+ "date": "2027-01-02",
+ "one_model": {
+  "dev, whole": {
+   "right": 70,
+   "not understood": 39,
+   "wrong": 1
+  },
+  "dev, area code": {
+   "wrong": 2,
+   "right": 90,
+   "not understood": 18
+  },
+  "dev, whole, others": {
+   "right": 136,
+   "not understood": 59,
+   "wrong": 5
+  },
+  "dev, area code, others": {
+   "right": 173,
+   "not understood": 22,
+   "wrong": 5
+  },
+  "test, whole": {
+   "not understood": 49,
+   "right": 57,
+   "wrong": 4
+  },
+  "test, area code": {
+   "not understood": 32,
+   "right": 75,
+   "wrong": 2,
+   "asked": 1
+  },
+  "test, whole, others": {
+   "right": 128,
+   "not understood": 64,
+   "wrong": 8
+  },
+  "test, area code, others": {
+   "right": 171,
+   "not understood": 19,
+   "asked": 2,
+   "wrong": 8
+  }
+ },
+ "two_models": {
+  "dev, whole": {
+   "right": 107,
+   "not understood": 3
+  },
+  "dev, area code": {
+   "right": 108,
+   "not understood": 2
+  },
+  "dev, whole, others": {
+   "right": 185,
+   "not understood": 14,
+   "wrong": 1
+  },
+  "dev, area code, others": {
+   "right": 186,
+   "asked": 1,
+   "not understood": 12,
+   "wrong": 1
+  },
+  "test, whole": {
+   "right": 103,
+   "not understood": 6,
+   "wrong": 1
+  },
+  "test, area code": {
+   "right": 101,
+   "not understood": 9
+  },
+  "test, whole, others": {
+   "right": 181,
+   "not understood": 16,
+   "wrong": 3
+  },
+  "test, area code, others": {
+   "right": 188,
+   "not understood": 9,
+   "wrong": 3
+  }
+ }
+}

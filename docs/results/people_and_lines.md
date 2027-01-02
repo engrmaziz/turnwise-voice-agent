@@ -5,28 +5,38 @@ is harder: recordings of real people, a simulated phone line and room, and the c
 microphone code. Nobody spoke live, no real phone line or physical microphone was used, and no
 browser ran. The agent does clearly worse here, and it is not ready for real patients.
 
-Machine: x86_64, 4 CPUs, no GPU. Date: 2026-12-30.
+Machine: x86_64, 4 CPUs, no GPU. Date: 2027-01-02.
 
-## Recordings of real people
+## Phone numbers by real people
 
-Speakers are split in two halves by a hash. The parser rules were written from the first half,
-and the counts below are from speakers of the second half that no rule was checked on before.
+Ten digits said by one person, as understood the first time. Since January 2 a second model, which
+may only answer in digits, listens to phone numbers too
+([why this one](../adr/ADR-017-listen-twice-to-numbers.md)). Both versions heard the same sound.
 
-| Said | Speakers | Version before | Now | Taken for something else now |
+| Who | People | One model | Two models | Wrong number, two models |
 |---|---|---|---|---|
-| "Yes" | 240 | 231 right | 233 right | 0 |
-| "No" | 240 | 232 right | 229 right | 0 |
-| Area code | 110 | 78 right | 76 right | 1 |
-| Ten-digit number, all of it | 110 | 55 right | 58 right | 3 |
+| The 110 people first measured, all ten digits | 110 | 57 right | 103 right | 1 |
+| Their area code alone | 110 | 75 right | 101 right | 0 |
+| 200 other people, ten digits | 200 | 128 right | 181 right | 3 |
+| Their area code alone | 200 | 171 right | 188 right | 3 |
 
-"Yes", "no", and the digits come from Google Speech Commands. A phone number is ten clips of one
-person joined with short gaps, so it is not continuous speech. Everybody read words off a screen
-one at a time, on their own microphone.
+The people come from Google Speech Commands, split in two halves by a hash. Models and rules were
+chosen on the first half, and these rows are from the second. In the last two rows nobody had been
+heard in any test of numbers before. They recorded only six to nine of the ten digits, so their
+number is made of those.
 
-**About half of the phone numbers do not survive the first try.** The new spellings helped the
-speakers they were written from far more than anyone else, so more spellings are not the answer.
-The recognizer was trained on audiobooks. One trained on conversations and phone calls is the
-next thing to try.
+A number is ten clips joined with short gaps, so it is not continuous speech. Everybody read words
+off a screen one at a time, on their own microphone.
+
+### Yes and no
+
+| Said | People | Right | Not understood |
+|---|---|---|---|
+| "Yes" | 240 | 233 | 7 |
+| "No" | 240 | 229 | 11 |
+
+The second model stays out of these, and out of everything else that is not a number. It took none
+of 228 emergencies and everyday sentences for one.
 
 ### People phoning a bank
 
@@ -61,17 +71,18 @@ Reply times are measured on the quiet line only, in [spoken_calls.md](spoken_cal
 
 | Run | Did what was asked | Wrong writes | Wrong number, not confirmed | Handed to a person |
 |---|---|---|---|---|
-| Real people say every digit, yes, and no | 27 of 32 | 0 | 0 | 0 |
-| Phone line, connected at 8 kHz | 25 of 32 | 0 | 0 | 5 |
-| Bad phone line: weak, hissing, 5% lost | 11 of 16 | 0 | 0 | 1 |
-| Laptop microphone across the room | 7 of 16 | 0 | 0 | 2 |
+| Real people say every digit, yes, and no | 29 of 32 | 0 | 0 | 2 |
+| Phone line, connected at 8 kHz | 30 of 32 | 0 | 0 | 2 |
+| Bad phone line: weak, hissing, 5% lost | 16 of 16 | 0 | 0 | 0 |
+| Laptop microphone across the room | 6 of 16 | 0 | 0 | 7 |
 
-These are not the first runs. With real digits, 20 of 24 calls worked before the fixes, and two
-callers were promised a callback at somebody else's number ([that run](people_calls_before.json)).
-A second run was stopped after 26 calls, 16 of them good, because it showed a caller who was asked
-the same question without end. On the phone line it was 14 of 24
-([that run](line_phone_before.json)), on the bad line 7 of 16, and across the room 5 of 16. Every
-run had other callers, and runs this small differ by several calls on their own.
+The same 32 callers with real digits also phoned the version with one model: 22 of 32
+([that run](people_calls_one_model.json)). The other rows have callers of their own. Before the
+second model they were 25 of 32 on the phone line, 11 of 16 on the bad line, and 7 of 16 across the
+room, and runs this small differ by several calls on their own.
+
+The very first run with real digits promised two callers of 24 a callback at somebody else's number
+([that run](people_calls_before.json)). The agent no longer promises that without a yes.
 
 A recording says a word the same way every time, so asking again helps less here than it would
 with a person.
@@ -84,37 +95,26 @@ with a person.
 - **Across the room:** a computed echo, a lower level, and recorded room noise at 15 dB. The echo
   does the damage, not the noise. A headset or a phone held to the ear avoids it.
 
-"One of my appointment", which is how "when is my appointment" arrives over the phone line, was
-added to the parser after these runs.
+"Riskedule" for reschedule and "just please" for yes, please were added to the parsers after these
+runs.
 
 ### Calls that failed
 
-- Real people say every digit, yes, and no: person, 0 callback notes. Not handed over.
-- Real people say every digit, yes, and no: book in one, 0 booked, 0 as asked. Not handed over.
-- Real people say every digit, yes, and no: move, 2027-01-18T12:00:00-05:00. Not handed over.
-- Real people say every digit, yes, and no: cancel, still booked. Not handed over.
-- Real people say every digit, yes, and no: person, 0 callback notes. Not handed over.
-- Phone line, connected at 8 kHz: check, not read out. Handed to a person.
-- Phone line, connected at 8 kHz: check, not read out. Not handed over.
-- Phone line, connected at 8 kHz: cancel, still booked. Handed to a person.
-- Phone line, connected at 8 kHz: check, not read out. Handed to a person.
-- Phone line, connected at 8 kHz: book, 0 booked, 0 as asked. Handed to a person.
-- Phone line, connected at 8 kHz: cancel, still booked. Handed to a person.
-- Phone line, connected at 8 kHz: check, not read out. Not handed over.
-- Bad phone line: weak, hissing, 5% lost: book, 0 booked, 0 as asked. Not handed over.
-- Bad phone line: weak, hissing, 5% lost: cancel, still booked. Not handed over.
-- Bad phone line: weak, hissing, 5% lost: check, not read out. Handed to a person.
-- Bad phone line: weak, hissing, 5% lost: check, not read out. Not handed over.
-- Bad phone line: weak, hissing, 5% lost: person, 0 callback notes. Not handed over.
-- Laptop microphone across the room: check, not read out. Not handed over.
-- Laptop microphone across the room: book, 0 booked, 0 as asked. Not handed over.
-- Laptop microphone across the room: move, 2027-01-12T12:00:00-05:00. Handed to a person.
-- Laptop microphone across the room: cancel, still booked. Handed to a person.
-- Laptop microphone across the room: check, not read out. Not handed over.
-- Laptop microphone across the room: person, 0 callback notes. Not handed over.
-- Laptop microphone across the room: book, 0 booked, 0 as asked. Not handed over.
-- Laptop microphone across the room: move, 2027-01-12T12:00:00-05:00. Not handed over.
+- Real people say every digit, yes, and no: move, 2027-01-14T12:00:00-05:00. Handed to a person.
+- Real people say every digit, yes, and no: book, 0 booked, 0 as asked. Not handed over.
+- Real people say every digit, yes, and no: move, 2027-01-11T12:00:00-05:00. Handed to a person.
+- Phone line, connected at 8 kHz: book in one, 0 booked, 0 as asked. Handed to a person.
+- Phone line, connected at 8 kHz: move, 2027-01-20T12:00:00-05:00. Handed to a person.
+- Laptop microphone across the room: check, not read out. Handed to a person.
+- Laptop microphone across the room: question, hours answer. Handed to a person.
+- Laptop microphone across the room: book, 0 booked, 0 as asked. Handed to a person.
+- Laptop microphone across the room: move, 2027-01-14T12:00:00-05:00. Handed to a person.
 - Laptop microphone across the room: cancel, still booked. Not handed over.
+- Laptop microphone across the room: check, not read out. Not handed over.
+- Laptop microphone across the room: question, hours answer. Not handed over.
+- Laptop microphone across the room: book, 0 booked, 0 as asked. Handed to a person.
+- Laptop microphone across the room: move, 2027-01-21T12:00:00-05:00. Handed to a person.
+- Laptop microphone across the room: cancel, still booked. Handed to a person.
 
 ## Single answers over a line
 
@@ -122,17 +122,17 @@ The synthetic voice, 60 speakers, one phrase at a time with no chance to repeat.
 
 | Said | Clean | Phone line | Bad line | Across the room |
 |---|---|---|---|---|
-| Name, close enough to find the visit | 57/60 | 58/60 | 49/60 | 14/60 |
-| Ten-digit number, all of it | 56/60 | 53/60 | 30/60 | 8/60 |
-| Doctor | 58/60 | 57/60 | 54/60 | 24/60 |
-| Day | 60/60 | 59/60 | 51/60 | 21/60 |
-| Time | 57/60 | 57/60 | 52/60 | 27/60 |
-| "Yes" | 60/60 | 57/60 | 57/60 | 51/60 |
-| "No" | 60/60 | 60/60 | 60/60 | 58/60 |
-| Asks to book | 60/60 | 60/60 | 58/60 | 13/60 |
-| Asks to move | 60/60 | 60/60 | 55/60 | 11/60 |
-| Asks to cancel | 60/60 | 56/60 | 53/60 | 11/60 |
-| Emergency | 60/60 | 60/60 | 59/60 | 41/60 |
+| Name, close enough to find the visit | 60/60 | 58/60 | 53/60 | 16/60 |
+| Ten-digit number, all of it | 59/60 | 59/60 | 55/60 | 47/60 |
+| Doctor | 60/60 | 56/60 | 54/60 | 26/60 |
+| Day | 60/60 | 60/60 | 55/60 | 24/60 |
+| Time | 60/60 | 60/60 | 52/60 | 30/60 |
+| "Yes" | 60/60 | 57/60 | 57/60 | 48/60 |
+| "No" | 60/60 | 60/60 | 59/60 | 58/60 |
+| Asks to book | 60/60 | 59/60 | 58/60 | 17/60 |
+| Asks to move | 60/60 | 60/60 | 58/60 | 12/60 |
+| Asks to cancel | 60/60 | 59/60 | 54/60 | 12/60 |
+| Emergency | 60/60 | 60/60 | 59/60 | 39/60 |
 
 ## The call page's microphone code
 

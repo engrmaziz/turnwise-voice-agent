@@ -4,130 +4,35 @@
   "snr_db": null,
   "hotword_score": 2.0,
   "exact": {
-   "phone": "30/60",
-   "name": "49/60",
+   "phone": "55/60",
+   "name": "53/60",
    "doctor": "54/60",
-   "date": "51/60",
+   "date": "55/60",
    "time": "52/60",
    "yes": "57/60",
-   "no": "60/60",
+   "no": "59/60",
    "book": "58/60",
-   "cancel": "53/60",
-   "reschedule": "55/60",
+   "cancel": "54/60",
+   "reschedule": "58/60",
    "urgent": "59/60"
   },
   "rate": {
-   "phone": 0.5,
-   "name": 0.817,
+   "phone": 0.917,
+   "name": 0.883,
    "doctor": 0.9,
-   "date": 0.85,
+   "date": 0.917,
    "time": 0.867,
    "yes": 0.95,
-   "no": 1.0,
+   "no": 0.983,
    "book": 0.967,
-   "cancel": 0.883,
-   "reschedule": 0.917,
+   "cancel": 0.9,
+   "reschedule": 0.967,
    "urgent": 0.983
   },
   "misses": [
    {
-    "said": "My name is Ada Lovelace.",
-    "heard": "MY NAME IS A LOVELY",
-    "got": ""
-   },
-   {
-    "said": "Doctor Avery Lang, please.",
-    "heard": "DOCTOR EVERLAND PLEASE",
-    "got": ""
-   },
-   {
-    "said": "five two nine, five five five, zero one zero zero.",
-    "heard": "BY TWO NIGHTS BY FIVE DEAR ONE DEAR ZERO",
-    "got": ""
-   },
-   {
-    "said": "At one thirty in the afternoon.",
-    "heard": "I WANT THIRTY IN THE AFTERNOON",
-    "got": ""
-   },
-   {
-    "said": "seven three nine, five five five, zero one seven two.",
-    "heard": "SEVEN THREE NINE FIVE FIVE FIVE SPIRA ONE SEVENTY",
-    "got": ""
-   },
-   {
-    "said": "My name is James Wilson.",
-    "heard": "MY NAME CAME WILSON",
-    "got": "Came Wilson"
-   },
-   {
     "said": "I'd like to book an appointment.",
-    "heard": "I LIKED THE BOOK AND APARTMENT",
-    "got": ""
-   },
-   {
-    "said": "I want to cancel my appointment.",
-    "heard": "I WANT TO CANTLE MY APPOINTANCE",
-    "got": ""
-   },
-   {
-    "said": "I need to move my appointment.",
-    "heard": "ANY TOO MY ACQUAINTANCE",
-    "got": ""
-   },
-   {
-    "said": "At four in the afternoon.",
-    "heard": "BEFORE IN THE AFTERNOON",
-    "got": ""
-   },
-   {
-    "said": "two three two, five five five, zero one nine zero.",
-    "heard": "THE THREE TWO FIVE FIVE I ZERO ONE NINE ZERO",
-    "got": ""
-   },
-   {
-    "said": "Tuesday.",
-    "heard": "YOU SAY",
-    "got": ""
-   },
-   {
-    "said": "At four in the afternoon.",
-    "heard": "BEFORE IN THE AFTERNOON",
-    "got": ""
-   },
-   {
-    "said": "seven eight six, five five five, zero one nine five.",
-    "heard": "SEVENTY SIX FIVE FIVE FIVE THIR ONE NINE FIVE",
-    "got": "7065550195"
-   },
-   {
-    "said": "five one eight, five five five, zero one nine one.",
-    "heard": "I ONE EIGHTH FIVE FIVE FIVE THREE OR ONE NINE ONE",
-    "got": "1855534191"
-   },
-   {
-    "said": "five one four, five five five, zero one nine two.",
-    "heard": "FIVE ONE FOUR FIVE FIVE FIVE THREE ONE NINE TWO",
-    "got": "5145553192"
-   },
-   {
-    "said": "At ten in the morning.",
-    "heard": "A PEN IN THE MORNING",
-    "got": ""
-   },
-   {
-    "said": "nine five five, five five five, zero one zero two.",
-    "heard": "NINE FIVE FIVE FIVE FIVE FIVE HERE ONE DEER TWO",
-    "got": ""
-   },
-   {
-    "said": "January eighth.",
-    "heard": "DINNER EIGHTH",
-    "got": ""
-   },
-   {
-    "said": "nine zero four, five five five, zero one zero zero.",
-    "heard": "NINE YEAR OR FOUR FIVE FIVE FIVE YEAR ONE YEAR OF EUROPE",
+    "heard": "I'D LIKE THE BOOK AN EPLOYMENT",
     "got": ""
    },
    {
@@ -136,58 +41,8 @@
     "got": ""
    },
    {
-    "said": "I need to move my appointment.",
-    "heard": "I MEAN TO MOVE MY PONY",
-    "got": ""
-   },
-   {
-    "said": "four four four, five five five, zero one two five.",
-    "heard": "FOUR FOUR OR FIVE FIVE PICERO WENT TO FIVE",
-    "got": ""
-   },
-   {
-    "said": "I need to move my appointment.",
-    "heard": "AND YOU PROVE MY APPOINTMENT",
-    "got": ""
-   },
-   {
-    "said": "two five eight, five five five, zero one zero zero.",
-    "heard": "TOO FAR THEY FIVE FIVE FIVE ZERO ONE ZERO ZERO",
-    "got": ""
-   },
-   {
-    "said": "three five one, five five five, zero one zero three.",
-    "heard": "THREE FIVE ONE BY FIVE FIVE ZERO ONE DEER OF THREE",
-    "got": ""
-   },
-   {
-    "said": "My name is Peter Novak.",
-    "heard": "THEN HE MUST PETER NOBOD",
-    "got": "Then He Must Peter"
-   },
-   {
-    "said": "My name is Angela Davis.",
-    "heard": "MY NAME IS EDWARD DAVIS",
-    "got": "Edward Davis"
-   },
-   {
-    "said": "January fifteenth.",
-    "heard": "JANUARY SIXTEEN",
-    "got": "2027-01-16"
-   },
-   {
-    "said": "seven zero eight, five five five, zero one two six.",
-    "heard": "SEVEN FOUR OR EIGHT FIVE SIDE FIVE HEREA TWENTY SIX",
-    "got": ""
-   },
-   {
-    "said": "January eleventh.",
-    "heard": "GENERY ELEVEN",
-    "got": ""
-   },
-   {
-    "said": "I want to cancel my appointment.",
-    "heard": "I WON'T MY APPOINTMENT",
+    "said": "At four thirty in the afternoon.",
+    "heard": "BEFORE THIRTY IN THE AFTERNOON",
     "got": ""
    },
    {
@@ -197,127 +52,27 @@
    },
    {
     "said": "I want to cancel my appointment.",
-    "heard": "OH WHAT CAN'T I APPOINTMENT",
+    "heard": "I WON'T FOR MY APPOINTMENT",
     "got": ""
    },
    {
-    "said": "four one three, five five five, zero one five two.",
-    "heard": "FOR ONE THREE FIVE FIVE FIVE FEWER ONE FIVE TWO",
-    "got": ""
-   },
-   {
-    "said": "Doctor Priya Chaudhry, please.",
-    "heard": "DOCTOR PISHING PLEASE",
-    "got": ""
-   },
-   {
-    "said": "My name is James Wilson.",
-    "heard": "MY NAME IS J WILSON",
-    "got": "J Wilson"
-   },
-   {
-    "said": "At four in the afternoon.",
-    "heard": "BEFORE IN THE AFTERNOON",
-    "got": ""
-   },
-   {
-    "said": "six zero five, five five five, zero one zero zero.",
-    "heard": "SIX SORROW FIVE FIVE FIVE FIVE HERO ONE DEAR ZERO",
-    "got": ""
-   },
-   {
-    "said": "I want to cancel my appointment.",
-    "heard": "I WANT TO ANSWER MY APPOINTMENT",
-    "got": ""
+    "said": "At three thirty in the afternoon.",
+    "heard": "AT TWO THIRTY IN THE AFTERNOON",
+    "got": "14:30"
    },
    {
     "said": "My name is Fatima Hassan.",
-    "heard": "MY NAME IS FED HIM A HALF",
-    "got": "Fed Him"
+    "heard": "MY NAME IS SADIMAS",
+    "got": "Sadimas"
    },
    {
-    "said": "four six two, five five five, zero one zero five.",
-    "heard": "WERE SIX TWO FIVE FIVE FIVE HERO ONE ZERO FIVE",
+    "said": "I need to move my appointment.",
+    "heard": "I NEEDN'T MY APPOINTMENT",
     "got": ""
    },
    {
-    "said": "At two in the afternoon.",
-    "heard": "AT TEN IN THE AFTERNOON",
-    "got": "22:00"
-   },
-   {
-    "said": "My name is Sofia Rossi.",
-    "heard": "MY NAME IS STILL HURRAHS",
-    "got": "Still Hurrahs"
-   },
-   {
-    "said": "six one eight, five five five, zero one five six.",
-    "heard": "SIX ONE EIGHT FIVE FIVE SPYRO ONE FIVE SIX",
-    "got": ""
-   },
-   {
-    "said": "At one in the afternoon.",
-    "heard": "AT ONCE IN THE AFTERNOON",
-    "got": ""
-   },
-   {
-    "said": "two one nine, five five five, zero one one three.",
-    "heard": "TO ONE NINE REPLIED FIVE FIVE HERE ARE ONE ONE THREE",
-    "got": ""
-   },
-   {
-    "said": "four zero eight, five five five, zero one zero seven.",
-    "heard": "YOU EIGHT BY FIVE FIVE CYRIL ONE YEAR OF SEVEN",
-    "got": ""
-   },
-   {
-    "said": "four one nine, five five five, zero one eight five.",
-    "heard": "WERE ONE NINE BY BY FIVE BUREAU AND EIGHT FIVE",
-    "got": ""
-   },
-   {
-    "said": "Doctor Lila Nguyen, please.",
-    "heard": "DOCTOR WHEEL ANNULLIANT PLEASE",
-    "got": "Dr. Jonah Hale"
-   },
-   {
-    "said": "seven nine two, five five five, zero one two five.",
-    "heard": "SEVEN NINE TWO FIVE FIVE FIVE FOUR ONE TWO FIVE",
-    "got": "7925554125"
-   },
-   {
-    "said": "eight six zero, five five five, zero one eight four.",
-    "heard": "IT'S SIX YEAR OR FIVE FIVE FIVE YEAR ONE TWENTY FOUR",
-    "got": "6055501204"
-   },
-   {
-    "said": "I'd like to book an appointment.",
-    "heard": "I'D LIKE TO BOOK AT A POINT",
-    "got": ""
-   },
-   {
-    "said": "four zero four, five five five, zero one five three.",
-    "heard": "POOR ZEROFORT BY FIVE FIVE TIERRA ONE FIVE THREE",
-    "got": ""
-   },
-   {
-    "said": "Friday.",
-    "heard": "WRITING",
-    "got": ""
-   },
-   {
-    "said": "six two zero, five five five, zero one three two.",
-    "heard": "FIFTH TO ZERO FIVE BY FIVE ZERO ONE THREE TWO",
-    "got": ""
-   },
-   {
-    "said": "I want to cancel my appointment.",
-    "heard": "I WANT TO CANT ON MY APPOINTMENTS",
-    "got": ""
-   },
-   {
-    "said": "three six six, five five five, zero one seven six.",
-    "heard": "THREE SIX FIVE FIVE THERE ARE ONE SEVEN SIX",
+    "said": "January fifteenth.",
+    "heard": "INTEREST FIFTEEN",
     "got": ""
    },
    {
@@ -326,38 +81,43 @@
     "got": ""
    },
    {
-    "said": "Yes, please.",
-    "heard": "DON'T PLEASE",
-    "got": "no"
+    "said": "five seven one, five five five, zero one four zero.",
+    "heard": "ONE SEVEN ONE FIVE FIVE FIVE ZERO ONE FOUR ZERO",
+    "got": "1715550140"
    },
    {
-    "said": "I need to move my appointment.",
-    "heard": "AND YOU CAN MOVE MY PORTION",
+    "said": "Doctor Yasmin Farouk, please.",
+    "heard": "DOCTOR GIVESMAN SIR PLEASE",
     "got": ""
    },
    {
-    "said": "I have chest pain and I can't breathe.",
-    "heard": "AT FIFTEEN IN THE CAMP BRIE",
-    "got": ""
-   },
-   {
-    "said": "five three eight, five five five, zero one two six.",
-    "heard": "BY THREE EIGHT BY FIVE FIVE SEVERE SIX",
+    "said": "Doctor Nia Okonkwo, please.",
+    "heard": "DOCTOR NEW CALLED WILL PLEASE",
     "got": ""
    },
    {
     "said": "I need to move my appointment.",
-    "heard": "I NEED TO MOVE MY A",
+    "heard": "WHEN HE DREW MY APPOINTMENT",
     "got": ""
    },
    {
-    "said": "My name is Fatima Hassan.",
-    "heard": "MY NAME IS SADDY MAHASSEUS",
-    "got": "Saddy Mahasseus"
+    "said": "My name is Angela Davis.",
+    "heard": "MY NAME IS AN ULDAYNE",
+    "got": ""
    },
    {
-    "said": "January eighth.",
-    "heard": "JANUARY",
+    "said": "At one thirty in the afternoon.",
+    "heard": "I WANT THIRTY IN THE AFTERNOON",
+    "got": ""
+   },
+   {
+    "said": "I want to cancel my appointment.",
+    "heard": "I WANT TO CAN'T MY APPOINTMENT",
+    "got": ""
+   },
+   {
+    "said": "My name is Ada Lovelace.",
+    "heard": "MY NAME IS A LOVELY",
     "got": ""
    },
    {
@@ -366,58 +126,113 @@
     "got": ""
    },
    {
-    "said": "eight three eight, five five five, zero one three two.",
-    "heard": "EIGHT THREE EIGHT I FIVE HERO ONE THREE TWO",
+    "said": "At one in the afternoon.",
+    "heard": "I WANT IN THE AFTERNOON",
     "got": ""
    },
    {
-    "said": "January sixth.",
-    "heard": "BENARY SIX",
+    "said": "nine two five, five five five, zero one three five.",
+    "heard": "NINE TWO FIVE FIVE FIVE FIVE ZERO ONE TWO FIVE",
+    "got": "9255550125"
+   },
+   {
+    "said": "Doctor Mei Sorenson, please.",
+    "heard": "DOCTOR MAIDORTH CAN PLEASE",
     "got": ""
    },
    {
-    "said": "eight nine nine, five five five, zero one three one.",
-    "heard": "EIGHT NINE NINE FIVE FIVE FIVE FOUR ONE THREE ONE",
-    "got": "8995554131"
-   },
-   {
-    "said": "My name is Sofia Rossi.",
-    "heard": "MY NAME IS SILPHY HEROPHUS",
-    "got": "Silphy Herophus"
-   },
-   {
-    "said": "eight two zero, five five five, zero one nine eight.",
-    "heard": "THE TWOS YEAR OLD FIVE FIVE FIVES YEAR O ONE NINE EIGHT",
+    "said": "Thursday.",
+    "heard": "FIRSTLY",
     "got": ""
    },
    {
-    "said": "Doctor Khan, please.",
-    "heard": "DOCTOR COMPLEES",
-    "got": "Dr. Kofi Mensah"
+    "said": "My name is Fatima Hassan.",
+    "heard": "MY NAME IS VASAN",
+    "got": "Vasan"
    },
    {
-    "said": "six nine eight, five five five, zero one eight four.",
-    "heard": "SIX NINE EIGHT FIVE FIVE FIVE SPIRA ONE EIGHT FOUR",
+    "said": "Doctor Lila Nguyen, please.",
+    "heard": "DOCTOR MILL ANNUY AND PLEASE",
     "got": ""
    },
    {
-    "said": "My name is Hannah Schmidt.",
-    "heard": "MY NAME IS HAMISH MYT",
-    "got": "Hamish Myt"
-   },
-   {
-    "said": "Doctor Rafael Ortiz, please.",
-    "heard": "DOCTOR ROBERT THE KEITH PLEASE",
+    "said": "At ten in the morning.",
+    "heard": "A PEN IN THE MORNING",
     "got": ""
    },
    {
-    "said": "Tuesday.",
-    "heard": "TO SAY",
+    "said": "three three six, five five five, zero one three four.",
+    "heard": "THREE SIX FIVE FIVE FIVE ZERO ONE THREE FOUR",
+    "got": ""
+   },
+   {
+    "said": "My name is Victor Morales.",
+    "heard": "MY NAME IS EMER",
+    "got": "Emer"
+   },
+   {
+    "said": "three eight eight, five five five, zero one two eight.",
+    "heard": "THREE EIGHTY FIVE FIVE FIVE ZERO ONE TWO EIGHT",
+    "got": "3805550128"
+   },
+   {
+    "said": "I want to cancel my appointment.",
+    "heard": "I WANT TO CAT FOR MY APPOINT",
+    "got": ""
+   },
+   {
+    "said": "I'd like to book an appointment.",
+    "heard": "I'D LIKE THE BOOK IN A POET",
     "got": ""
    },
    {
     "said": "I want to cancel my appointment.",
-    "heard": "I WANT THE CANNIFLE MY APPOINTMENT",
+    "heard": "I WON'T MY APPOINTMENT",
+    "got": ""
+   },
+   {
+    "said": "My name is Fatima Hassan.",
+    "heard": "MY NAME IS FABY MAHASKIN",
+    "got": "Faby Mahaskin"
+   },
+   {
+    "said": "January fifteenth.",
+    "heard": "AUNT MARY FIFTEEN",
+    "got": ""
+   },
+   {
+    "said": "At four thirty in the afternoon.",
+    "heard": "AT FIRST THIRTY IN THE AFTERNOON",
+    "got": ""
+   },
+   {
+    "said": "six one five, five five five, zero one one two.",
+    "heard": "SIX ONE FIVE FIVE FIVE FIVE ZERO ONE TWO",
+    "got": ""
+   },
+   {
+    "said": "I want to cancel my appointment.",
+    "heard": "I WANT TO CARE FOR MY APPAMENT",
+    "got": ""
+   },
+   {
+    "said": "My name is Sofia Rossi.",
+    "heard": "MY NAME IS SOPHIE SAID BASSIE",
+    "got": "Sophie"
+   },
+   {
+    "said": "Doctor Nia Okonkwo, please.",
+    "heard": "DOCTOR NO CONQUELL PLEASE",
+    "got": "Dr. Khan"
+   },
+   {
+    "said": "I have chest pain and I can't breathe.",
+    "heard": "I HAVE JUST SEEN LIKE TO BREATHE",
+    "got": ""
+   },
+   {
+    "said": "Yes, please.",
+    "heard": "IT PLEASE",
     "got": ""
    },
    {
@@ -426,19 +241,24 @@
     "got": ""
    },
    {
-    "said": "Doctor Samir Qadir, please.",
-    "heard": "DOCTOR SENOR CARE YOU PLEASE",
-    "got": "Dr. Mei Sorenson"
-   },
-   {
-    "said": "two two one, five five five, zero one six seven.",
-    "heard": "FIFTY ONE FIVE BY FIVE HERE OR ONE SIX SEVEN",
+    "said": "At two thirty in the afternoon.",
+    "heard": "THIRTY THIRTY IN THE AFTERNOON",
     "got": ""
    },
    {
-    "said": "My name is Angela Davis.",
-    "heard": "MY NAME IS ANDRA DAVID",
-    "got": "Andra David"
+    "said": "No, that's wrong.",
+    "heard": "NOW THAT BRONZ",
+    "got": ""
+   },
+   {
+    "said": "Doctor Rafael Ortiz, please.",
+    "heard": "DOCTOR WAFEY OVER TEETH PLEASED",
+    "got": ""
+   },
+   {
+    "said": "January eleventh.",
+    "heard": "JANUARY",
+    "got": ""
    }
   ],
   "channel": "phone_bad",

@@ -19,7 +19,11 @@ RUNS = (
     ("Quiet line, 6 calls at once", "spoken_parallel_6.json"),
     ("Quiet line, a 600 ms pause in every sentence, 24 callers", "spoken_pause_first.json"),
     ("The same pause, 48 other callers, a day later", "spoken_pause.json"),
-    ("Quiet line again, the current version, 40 other callers", "spoken_final.json"),
+    ("Quiet line again, December 30, 40 other callers", "spoken_final.json"),
+    ("Quiet line, two models, 40 other callers", "spoken_now.json"),
+    ("Two models, 6 calls at once, 12 callers", "spoken_now_parallel_6_first.json"),
+    ("Two models, 6 calls at once, 24 callers", "spoken_now_parallel_6.json"),
+    ("The same 24 callers, one model", "spoken_one_model_parallel_6.json"),
 )
 KINDS = {
     "name": "Name, close enough to find the visit",
@@ -102,12 +106,16 @@ def main() -> int:
 
 AFTERWARD = """
 Four spellings from these calls were added to the parsers afterward: "fif" for fifth, "rascedule"
-for reschedule, "was my appointment" for when is my appointment, and "pray" for three. Of the
-runs above, only the last two had them. The version before was phoned by the same 48 pausing
-callers and also did 44.
+for reschedule, "was my appointment" for when is my appointment, and "pray" for three. The run
+with 48 pausing callers and all later ones had them. The version before was phoned by the same 48
+pausing callers and also did 44.
 
-The last row, the single answers, and the emergencies below were measured on December 30, after
-the changes for real voices and phone lines. The other rows are from the version before those.
+The row and the emergencies from December 30 came after the changes for real voices and phone lines.
+The rows with two models and the single answers are from January 2, when a second model began to
+listen to phone numbers ([why](../adr/ADR-017-listen-twice-to-numbers.md)). Both models listen at
+once, so it costs about 20 ms at the median. In the first run with six calls at once, 5% of the
+replies took 1474 ms or longer. With 24 callers it was 969 ms, and 1025 ms for the version with one
+model. The other rows are older.
 
 Repeated runs differ by a few calls, because the synthetic voice never says a sentence quite the
 same way twice. A difference of two or three calls between rows is not a finding.
