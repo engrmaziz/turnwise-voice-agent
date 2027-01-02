@@ -19,6 +19,7 @@ from models.asr_zipformer import (
     load_zipformer_recognizer,
     warmup_recognizer,
 )
+from models.number_reader import NumberReader
 from nlp.local_agreement import LocalAgreement2
 from pipeline.metrics import StageMetrics
 from server.config import Settings
@@ -221,6 +222,7 @@ class AsrPool:
         self._workers: list[asyncio.Task[None]] = []
         self.recognizer: ZipformerRecognizer | None = None
         self.sample_rate_hz: int = 16000
+        self.numbers = NumberReader.unavailable()
 
     @classmethod
     def stub(cls, settings: Settings, metrics: StageMetrics, *, sleep_s: float = 0.0) -> AsrPool:
@@ -275,6 +277,13 @@ class AsrPool:
         )
         pool.recognizer = recognizer
         pool.sample_rate_hz = settings.ws_sample_rate_hz
+        if settings.number_model_path:
+            pool.numbers = NumberReader.load(
+                Path(settings.number_model_path),
+                Path(settings.number_tokens_path),
+                threads=settings.number_threads,
+                timeout_ms=settings.number_timeout_ms,
+            )
         return pool
 
     @classmethod
@@ -349,6 +358,7 @@ class AsrPool:
         for worker in self._workers:
             worker.cancel()
         self._workers.clear()
+        self.numbers.close()
         if self._owns_executor:
             self._executor.shutdown(wait=False)
 

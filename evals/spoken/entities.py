@@ -27,12 +27,14 @@ from evals.spoken.caller import Plan, make_plan, phone_words
 from evals.spoken.channel import CHANNELS, LINE_RATE, MOMENTS, Channel, channel_named, to_line
 from evals.spoken.run import SPEAKERS, VOICE
 from models.asr_zipformer import ZipformerRecognizer, ZipformerUtterance, load_zipformer_recognizer
+from models.number_reader import ReadFn, load_reader
 from nlp.grounding import ground
 from nlp.hotwords import hotwords_for, load_heard_as, load_roster
 from nlp.intent_rules import rule_intent
 from nlp.urgent import keyword_list, urgency
 from nlp.yes_no import read_answer
 from pipeline.audio.format import PhoneUpsampler
+from pipeline.stages.asr import settle_number
 from server.config import Settings
 from tools.calendar import same_name
 
@@ -120,6 +122,17 @@ def recognizer_from(settings: Settings) -> ZipformerRecognizer:
     )
 
 
+def number_reader_from(settings: Settings) -> ReadFn | None:
+    """The second listen for phone numbers, unless it is turned off."""
+    if not settings.number_model_path:
+        return None
+    return load_reader(
+        Path(settings.number_model_path),
+        Path(settings.number_tokens_path),
+        threads=settings.number_threads,
+    )
+
+
 def transcribe(recognizer: ZipformerRecognizer, pcm: bytes, hotwords: tuple[str, ...]) -> str:
     stream = ZipformerUtterance(
         recognizer=recognizer, generation=0, sample_rate=RATE, hotwords=hotwords
@@ -146,6 +159,7 @@ def measure(
     zone = ZoneInfo(settings.clinic_timezone)
     roster = load_roster(Path(settings.doctor_roster_path))
     recognizer = recognizer_from(settings)
+    reader = number_reader_from(settings)
     mouth = PiperCaller(voice)
     right: Counter[str] = Counter()
     total: Counter[str] = Counter()
@@ -163,6 +177,8 @@ def measure(
             pcm = with_room(mouth.speak(phrase.text, speaker), snr_db, index)
             pcm = received(pcm, channel, rate, index * MOMENTS + row)
             heard = transcribe(recognizer, pcm, tuple(hot))
+            if reader is not None and phrase.slot == "phone":
+                heard = settle_number(heard, reader(pcm), settings)
             got = understood(phrase, heard, settings, roster)
             total[phrase.kind] += 1
             if got == phrase.want:

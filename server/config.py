@@ -101,6 +101,11 @@ class Settings(BaseSettings):
     # After this much silence the recognizer is asked for the whole text at once,
     # so the endpointer judges the last word and not the one before it.
     asr_settle_ms: int = 160
+    # Listens again to a phone number and may only answer in digits. Empty turns it off.
+    number_model_path: str = "models/weights/parakeet/model.int8.onnx"
+    number_tokens_path: str = "models/weights/parakeet/tokens.txt"
+    number_threads: int = 2
+    number_timeout_ms: int = 800
     asr_stub_transcript: str = "book tuesday at two thirty"
     hotword_score: float = 2.0
     clinic_timezone: str = "America/New_York"
@@ -268,6 +273,8 @@ class Settings(BaseSettings):
         "asr_pool_slots",
         "asr_finish_timeout_ms",
         "asr_settle_ms",
+        "number_threads",
+        "number_timeout_ms",
         "endpoint_digit_patience_ms",
         "endpoint_digit_hard_ms",
         "endpoint_hard_silence_ms",

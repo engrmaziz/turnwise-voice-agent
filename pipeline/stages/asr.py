@@ -17,9 +17,10 @@ from models.asr_types import AsrHypothesis, WordConf
 from nlp.backchannel import is_backchannel
 from nlp.hotwords import hotwords_for, load_roster
 from nlp.itn import inverse_normalize
+from nlp.phone_number import has_number
 from nlp.slot_confidence import slot_confidence
 from nlp.temporal import resolve
-from nlp.urgent import keyword_list
+from nlp.urgent import keyword_list, urgency
 from pipeline.audio.retain import retain_pcm
 from pipeline.event import Event, EventKind, JsonValue
 from pipeline.metrics import StageMetrics
@@ -136,7 +137,7 @@ class AsrHandler:
         try:
             hypothesis = await stream.push(pcm)
             if quiet and self._silent_ms >= self._settings.asr_settle_ms:
-                hypothesis = await stream.settle(self._silent_ms / 1000.0)
+                hypothesis = await self._second_listen(stream.settle(self._silent_ms / 1000.0))
                 self._settled = hypothesis
         except TimeoutError:
             # The frame is still queued for the decoder; only its partial is late.
@@ -148,6 +149,29 @@ class AsrHandler:
             lag = max(0.0, time.perf_counter() - event.ts_monotonic)
             self._metrics.asr_stable_lag.observe(lag)
         await self._emit_partial(event, hypothesis)
+
+    async def _second_listen(self, whole: Awaitable[AsrHypothesis | None]) -> AsrHypothesis | None:
+        """The whole text, with a phone number in the words of the model that reads them best.
+
+        Both listen at once, since the caller waits for the slower one.
+        """
+        numbers = self._engine.numbers
+        if not numbers.available or self._session.expected_vocab_id != "phone":
+            hypothesis = await whole
+            if hypothesis is None or not numbers.available or not has_number(hypothesis.text):
+                return hypothesis
+            spoken = await numbers.read(self._session.utterance_pcm())
+        else:
+            hypothesis, spoken = await asyncio.gather(
+                whole, numbers.read(self._session.utterance_pcm())
+            )
+        if hypothesis is None:
+            return None
+        text = settle_number(hypothesis.text, spoken, self._settings)
+        if text == hypothesis.text:
+            return hypothesis
+        self._metrics.numbers_reread.inc()
+        return _from_partial(text, hypothesis.generation)
 
     def _ensure_stream(self) -> AsrStream:
         current = self._stream
@@ -200,7 +224,7 @@ class AsrHandler:
         started = time.perf_counter()
         try:
             if hypothesis is None or hypothesis.generation != self._session.generation:
-                hypothesis = await stream.finish()
+                hypothesis = await self._second_listen(stream.finish())
         except TimeoutError:
             # Late is not lost. The words decoded so far beat asking again.
             self._metrics.asr_timeouts.labels(call="finish").inc()
@@ -273,6 +297,11 @@ class AsrHandler:
         )
         if self._forward is not None:
             await self._forward(final)
+
+
+def settle_number(first: str, number: str, settings: Settings) -> str:
+    """The number reader's words if it heard a number. An emergency stays what it was."""
+    return number if number and not urgency(first, settings) else first
 
 
 def _from_partial(text: str, generation: int) -> AsrHypothesis:

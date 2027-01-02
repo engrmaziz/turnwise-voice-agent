@@ -57,6 +57,7 @@ class StageMetrics:
     asr_finalize: Histogram
     asr_dropped_generation: Counter
     asr_timeouts: Counter
+    numbers_reread: Counter
     no_input: Counter
     intent_source: Counter
     asr_stable_lag: Histogram
@@ -249,6 +250,11 @@ def build_stage_metrics(registry: CollectorRegistry) -> StageMetrics:
         audio_clipped=Counter(
             "turnwise_audio_clipped",
             "Sessions flagged for clipping.",
+            registry=registry,
+        ),
+        numbers_reread=Counter(
+            "turnwise_numbers_reread",
+            "Phone numbers that the second listen heard differently.",
             registry=registry,
         ),
         asr_finalize=Histogram(

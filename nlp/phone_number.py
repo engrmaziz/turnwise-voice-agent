@@ -99,6 +99,12 @@ def sounds_like(word: str) -> str:
     return digits[0] if len(digits) == 1 else ""
 
 
+def has_number(text: str) -> bool:
+    """Four digits or more, whatever was asked: "no, my number is two five eight, five"."""
+    words = fold_spoken(text).split()
+    return sum(word in _DIGITS or word.isdigit() for word in words) >= 4
+
+
 def read_number(text: str, wanted: int) -> str:
     """Exactly ``wanted`` digits, or an empty string when no reading stands out."""
     words = _TRAILING_S.sub(r"\1 s", fold_spoken(text).replace("-", " "))

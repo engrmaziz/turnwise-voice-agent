@@ -38,6 +38,26 @@ version = "en_US-amy-low"
 note = "Hashed from models/weights/piper/en_US-amy-low.onnx.json on this host, 4164 bytes. Piper voice config beside the ONNX."
 
 [[model]]
+name = "parakeet_ctc_110m_int8"
+group = "core"
+path = "models/weights/parakeet/model.int8.onnx"
+sha256 = "9177a9146cf32ee0cc8152276ef95116f312018d316be37ccf57f7efea81fc1a"
+url = "https://huggingface.co/VocaHQ/sherpa-onnx-nemo-parakeet-tdt-ctc-110m-en-int8/resolve/43869f73831659dd8b0ccee617ee42474b7aa974/model.int8.onnx"
+timeout_s = 600
+version = "parakeet-tdt_ctc-110m-int8"
+note = "Hashed on this host, 131652171 bytes. NVIDIA parakeet-tdt_ctc-110m, CTC half, CC BY 4.0, made 8-bit by VocaHQ. Reads phone numbers."
+
+[[model]]
+name = "parakeet_ctc_110m_tokens"
+group = "core"
+path = "models/weights/parakeet/tokens.txt"
+sha256 = "450e56bd2f036fe5b6aa821865838cc5aa9d8b0106134ce9a9ba0664abe6cd10"
+url = "https://huggingface.co/VocaHQ/sherpa-onnx-nemo-parakeet-tdt-ctc-110m-en-int8/resolve/43869f73831659dd8b0ccee617ee42474b7aa974/tokens.txt"
+timeout_s = 60
+version = "parakeet-tdt_ctc-110m-int8"
+note = "Hashed on this host, 9953 bytes. NVIDIA parakeet-tdt_ctc-110m, CTC half, CC BY 4.0, made 8-bit by VocaHQ. Reads phone numbers."
+
+[[model]]
 name = "zipformer_en_2023_06_26_encoder_int8"
 group = "core"
 path = "models/weights/zipformer/encoder-epoch-99-avg-1-chunk-16-left-128.int8.onnx"

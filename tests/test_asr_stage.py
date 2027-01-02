@@ -9,6 +9,7 @@ import pytest
 
 from models.asr_pool import AsrPool, AsrStream
 from models.asr_types import AsrHypothesis
+from models.number_reader import NumberReader
 from pipeline.event import Event, EventKind, JsonValue
 from pipeline.stages.asr import AsrHandler
 from tests.conftest import Harness
@@ -254,3 +255,51 @@ def test_asr_stage_does_not_import_an_llm_client() -> None:
     assert "import llm" not in lowered
     assert "openai" not in lowered
     assert "langchain" not in lowered
+
+
+@pytest.mark.parametrize(
+    ("asked", "first", "spoken"),
+    [
+        ("phone", "for paul seven", "FOUR FOUR SEVEN"),
+        ("doctor", "for paul seven", "for paul seven"),
+        ("confirm", "no one two three four", "FOUR FOUR SEVEN"),
+        ("phone", "i have chest pain", "i have chest pain"),
+    ],
+)
+async def test_a_phone_number_is_listened_to_twice(
+    harness: Harness, asked: str, first: str, spoken: str
+) -> None:
+    pool = AsrPool.stub(
+        harness.settings.model_copy(update={"asr_stub_transcript": first}), harness.metrics
+    )
+    heard: list[bytes] = []
+
+    def read(pcm: bytes) -> str:
+        heard.append(pcm)
+        return "FOUR FOUR SEVEN"
+
+    pool.numbers = NumberReader(read=read, timeout_s=1.0)
+    seen: list[Event] = []
+
+    async def forward(event: Event) -> None:
+        seen.append(event)
+
+    harness.session.expected_vocab_id = asked
+    handler = AsrHandler(
+        session=harness.session,
+        settings=harness.settings,
+        engine=pool,
+        metrics=harness.metrics,
+        forward=forward,
+    )
+    for index in range(20):
+        harness.session.put_pcm(index, _PCM)
+        await handler(
+            harness.session.create_event(EventKind.AUDIO, {"samples": 320}, frame_index=index)
+        )
+    await handler(harness.session.create_event(EventKind.TURN_END, {"reason": "endpoint"}))
+    pool.close()
+    assert seen[-1].kind is EventKind.FINAL
+    assert seen[-1].payload["spoken"] == spoken
+    assert all(len(pcm) == 20 * len(_PCM) for pcm in heard), "it hears the whole utterance"
+    assert bool(heard) == (asked != "doctor")
