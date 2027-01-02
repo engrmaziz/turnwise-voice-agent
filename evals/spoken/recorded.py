@@ -28,6 +28,7 @@ import asyncio
 import hashlib
 import json
 import logging
+import random
 import re
 import tempfile
 import wave
@@ -46,7 +47,14 @@ from numpy.typing import NDArray
 from dialogue.slots import BOOKING_INTENTS
 from evals.spoken.call import RATE, Voice
 from evals.spoken.caller import make_plan
-from evals.spoken.entities import Phrase, recognizer_from, transcribe, understood, with_room
+from evals.spoken.entities import (
+    Phrase,
+    number_reader_from,
+    recognizer_from,
+    transcribe,
+    understood,
+    with_room,
+)
 from evals.spoken.urgent import outcome
 from evals.text_call import TextCall
 from nlp.fold import fold_spoken
@@ -54,6 +62,7 @@ from nlp.grounding import split_phone
 from nlp.hotwords import hotwords_for, load_roster
 from nlp.urgent import keyword_list
 from nlp.yes_no import read_answer
+from pipeline.stages.asr import settle_number
 from pipeline.stages.dialogue import _one_digit_short, _part_of_number
 from server.config import Settings
 
@@ -156,6 +165,17 @@ class SpeechCommands:
         everyone = set.intersection(*(set(self._clips[word]) for word in words))
         return sorted(item for item in everyone if split_of(item) == split)
 
+    def most_digits(self, split: str) -> dict[str, list[str]]:
+        """People who recorded six to nine of the ten digits, and which, in a fixed mixed order."""
+        said: dict[str, list[str]] = {}
+        for word in DIGITS:
+            for speaker in self._clips[word]:
+                said.setdefault(speaker, []).append(word)
+        some = [item for item, words in said.items() if 6 <= len(words) < len(DIGITS)]
+        some = [item for item in some if split_of(item) == split]
+        some.sort(key=lambda item: hashlib.sha256(item.encode()).digest())
+        return {item: said[item] for item in some}
+
     def clip(self, speaker: str, word: str, take: int = 0) -> NDArray[np.float64]:
         takes = self._clips[word][speaker]
         return read_wav(takes[take % len(takes)])
@@ -232,6 +252,7 @@ class Ear:
         if kept is not None and kept.is_file():
             self._heard = json.loads(kept.read_text(encoding="utf-8"))
         self._recognizer = recognizer_from(settings)
+        self._reader = number_reader_from(settings)
         self._roster = load_roster(Path(settings.doctor_roster_path))
 
     def hear(self, name: str, pcm: bytes, slot: str) -> str:
@@ -243,7 +264,10 @@ class Ear:
                 doctors=self._roster,
                 always=keyword_list(self._settings),
             )
-            self._heard[key] = transcribe(self._recognizer, pcm, tuple(hot))
+            heard = transcribe(self._recognizer, pcm, tuple(hot))
+            if self._reader is not None and slot == "phone":
+                heard = settle_number(heard, self._reader(pcm), self._settings)
+            self._heard[key] = heard
         return self._heard[key]
 
     def save(self) -> None:
@@ -264,28 +288,49 @@ def answers(folder: Path, count: int, ear: Ear, first: int = 0) -> list[Item]:
     return items
 
 
-def numbers(folder: Path, count: int, ear: Ear, settings: Settings, first: int = 0) -> list[Item]:
-    """One number and its area code for each of ``count`` speakers in each half."""
+def numbers(
+    folder: Path, count: int, ear: Ear, settings: Settings, first: int = 0, others: int = 0
+) -> list[Item]:
+    """One number and its area code for each of ``count`` speakers in each half.
+
+    ``others`` adds people who recorded only some of the digits. Their number is made of those.
+    """
     clips = SpeechCommands(folder)
     roster = load_roster(Path(settings.doctor_roster_path))
     today = datetime.now(ZoneInfo(settings.clinic_timezone)).date()
     items: list[Item] = []
     for split in SPLITS:
         chosen = clips.speakers(DIGITS, split)[first : first + count]
-        for index, speaker in enumerate(chosen, start=first):
-            phone = make_plan("book", index, today, roster).phone
+        said = [
+            (index, speaker, make_plan("book", index, today, roster).phone, "")
+            for index, speaker in enumerate(chosen, start=first)
+        ]
+        some = list(clips.most_digits(split).items())[:others]
+        said += [
+            (at, who, own_number(who, words), ", others") for at, (who, words) in enumerate(some)
+        ]
+        for index, speaker, phone, group in said:
             groups = [[DIGITS[int(d)] for d in part] for part in (phone[:3], phone[3:6], phone[6:])]
             rng = np.random.default_rng(index)
-            for kind, said in (("whole", groups), ("area code", groups[:1])):
+            for kind, parts in (("whole", groups), ("area code", groups[:1])):
                 want = phone if kind == "whole" else phone[:3]
-                pcm = with_room(to_pcm(clips.say(speaker, said, rng)), None, index)
+                pcm = with_room(to_pcm(clips.say(speaker, parts, rng)), None, index)
                 heard = ear.hear(f"{want}:{speaker}", pcm, "phone")
                 if kind == "whole":
                     got = understood(Phrase("phone", "", "phone", want), heard, settings, roster)
                 else:
                     got = area_code(heard, want)
-                items.append(Item(split, kind, speaker, want, heard, got))
+                items.append(Item(split, f"{kind}{group}", speaker, want, heard, got))
     return items
+
+
+def own_number(speaker: str, words: Sequence[str]) -> str:
+    """Ten digits out of those this person recorded, the same ones every time."""
+    digits = [str(DIGITS.index(word)) for word in words]
+    pick = random.Random(speaker)
+    return pick.choice([item for item in digits if item not in "01"]) + "".join(
+        pick.choice(digits) for _ in range(9)
+    )
 
 
 def area_code(heard: str, want: str) -> str:
@@ -404,6 +449,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--folder", type=Path, required=True)
     parser.add_argument("--speakers", type=int, default=100, help="in each half")
     parser.add_argument("--first", type=int, default=0, help="skip this many speakers")
+    parser.add_argument(
+        "--others", type=int, default=0, help="numbers: people who recorded only some digits"
+    )
     parser.add_argument("--per-group", type=int, default=0, help="clips a group, 0 for all")
     parser.add_argument("--group", action="append", default=[])
     parser.add_argument("--heard", type=Path, default=None, help="file that keeps what was heard")
@@ -418,7 +466,7 @@ def main(argv: list[str] | None = None) -> int:
         items = (
             answers(args.folder, args.speakers, ear, args.first)
             if args.part == "answers"
-            else numbers(args.folder, args.speakers, ear, settings, args.first)
+            else numbers(args.folder, args.speakers, ear, settings, args.first, args.others)
         )
         results = [result_of(item) for item in items]
         plain = {"right"}
