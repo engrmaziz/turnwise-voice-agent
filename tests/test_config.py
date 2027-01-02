@@ -42,14 +42,14 @@ def test_default_backchannel_list_excludes_yes(monkeypatch: pytest.MonkeyPatch) 
     assert "yes" not in settings.backchannel_list
     assert settings.backchannel_list == ("mm-hmm", "mhm", "uh-huh", "yeah", "ok", "okay")
     assert settings.endpoint_digit_patience_ms == 1000
-    assert settings.turn_model_enabled is True
+    assert settings.turn_model_enabled is False
     assert settings.nlu_model_path == ""
     assert settings.nlu_timeout_ms == 40
     assert settings.phonetic_min_score == 0.75
     assert settings.phonetic_margin == 0.03
     assert settings.hotword_score == 2.0
     assert settings.asr_zipformer_bpe_model_path == "models/weights/zipformer/bpe.model"
-    assert settings.regex_slots_enabled is False
+    assert settings.paraphrase_enabled is False
     assert settings.repair_handoff_after == 3
     assert settings.tool_filler_after_ms == 300
     assert settings.asr_backend == ""
@@ -63,7 +63,7 @@ def test_default_backchannel_list_excludes_yes(monkeypatch: pytest.MonkeyPatch) 
     assert settings.tts_digit_speed == 0.85
     assert settings.tts_frame_ms == 20
     assert settings.tts_first_chunk_min_words == 4
-    assert settings.tts_timeout_ms == 800
+    assert settings.tts_timeout_ms == 2000
     assert settings.emotion_model_enabled is False
     assert settings.emotion_timeout_ms == 80
     assert settings.sentiment_enabled is True
@@ -80,11 +80,8 @@ def test_default_backchannel_list_excludes_yes(monkeypatch: pytest.MonkeyPatch) 
         == 1.0
     )
     assert settings.eval_text_inject is False
-    assert settings.eval_soft_judge is False
     assert settings.eval_time_scale == 0.0
     assert settings.eval_matrix_n == 900
-    assert settings.eval_smoke_n == 30
-    assert settings.llm_health_timeout_ms == 2000
     assert settings.asr_collapse_turns == 3
     assert settings.asr_collapse_conf == 0.3
     assert settings.audio_retain is False

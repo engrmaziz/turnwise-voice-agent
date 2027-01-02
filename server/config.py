@@ -1,5 +1,6 @@
 """Typed process settings. Thresholds and endpoints live here, not in call sites."""
 
+from datetime import date
 from functools import lru_cache
 from typing import Self
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -30,9 +31,21 @@ class Settings(BaseSettings):
     log_json: bool = False
     http_host: str = "127.0.0.1"
     http_port: int = 8000
-    stage_queue_maxsize: int = 32
-    stage_put_timeout_s: float = 0.25
-    otel_enabled: bool = True
+    # Shared secret a client sends in its hello message. Empty accepts any caller.
+    access_token: SecretStr | None = None
+    # Bearer token for /metrics. Empty leaves it open.
+    metrics_token: SecretStr | None = None
+    # Listening beyond this machine needs access_token, unless this says otherwise.
+    allow_open_access: bool = False
+    # Origins of other sites allowed to open a call, comma separated.
+    allowed_origins: str = ""
+    # Stop at startup if a speech model is missing, instead of answering with stubs.
+    require_models: bool = False
+    # Two seconds of 20 ms frames, then two more of waiting, before a call is dropped
+    # because the machine cannot keep up.
+    stage_queue_maxsize: int = 100
+    stage_put_timeout_s: float = 2.0
+    otel_enabled: bool = False
     otel_endpoint: str = "http://localhost:4317"
     otel_insecure: bool = True
     otel_export_timeout_s: float = 5.0
@@ -44,16 +57,18 @@ class Settings(BaseSettings):
     ws_sample_rate_hz: int = 16000
     ws_frame_ms: int = 20
     ws_max_sessions: int = 8
+    ws_hello_timeout_s: float = 10.0
+    ws_idle_timeout_s: float = 30.0
+    ws_max_call_s: float = 1800.0
+    ws_captions_enabled: bool = True
     bench_warmup: int = 5
     bench_samples: int = 20
     bench_timeout_s: float = 30.0
     bench_results_dir: str = "docs/results/bench"
     bench_markdown_path: str = "docs/benchmarks.md"
     bench_adr_path: str = "docs/adr/ADR-004-hardware-tier.md"
-    bench_sherpa_model_dir: str = ""
     bench_whisper_model: str = ""
     bench_llm_command: str = ""
-    bench_tts_command: str = ""
     ws_allowed_sample_rates: str = "8000,16000,48000"
     vad_window_samples: int = 512
     vad_speech_threshold: float = 0.5
@@ -62,11 +77,12 @@ class Settings(BaseSettings):
     vad_max_utterance_ms: int = 15000
     vad_timeout_ms: int = 30
     vad_onnx_path: str = "models/weights/silero_vad.onnx"
+    no_input_ms: int = 8000
+    no_input_max: int = 3
     audio_silence_rms: float = 0.005
     audio_silence_window_s: float = 3.0
     audio_clip_fraction: float = 0.01
     audio_clip_peak: int = 32760
-    headphones_pcm_path: str = "client/prompts/headphones.pcm"
     asr_backend: str = ""
     asr_zipformer_encoder_path: str = (
         "models/weights/zipformer/encoder-epoch-99-avg-1-chunk-16-left-128.int8.onnx"
@@ -78,16 +94,33 @@ class Settings(BaseSettings):
         "models/weights/zipformer/joiner-epoch-99-avg-1-chunk-16-left-128.int8.onnx"
     )
     asr_zipformer_tokens_path: str = "models/weights/zipformer/tokens.txt"
-    asr_zipformer_bpe_vocab_path: str = "models/weights/zipformer/bpe.vocab"
     asr_zipformer_bpe_model_path: str = "models/weights/zipformer/bpe.model"
     asr_whisper_model_path: str = "models/weights/whisper/tiny.en"
     asr_pool_slots: int = 1
-    asr_finish_timeout_ms: int = 200
+    asr_finish_timeout_ms: int = 1000
+    # After this much silence the recognizer is asked for the whole text at once,
+    # so the endpointer judges the last word and not the one before it.
+    asr_settle_ms: int = 160
+    # Listens again to a phone number and may only answer in digits. Empty turns it off.
+    number_model_path: str = "models/weights/parakeet/model.int8.onnx"
+    number_tokens_path: str = "models/weights/parakeet/tokens.txt"
+    number_threads: int = 2
+    number_timeout_ms: int = 800
     asr_stub_transcript: str = "book tuesday at two thirty"
     hotword_score: float = 2.0
     clinic_timezone: str = "America/New_York"
     clinic_name: str = "Turnwise Clinic"
     doctor_roster_path: str = "data/doctors.txt"
+    clinic_open_hour: int = 9
+    clinic_close_hour: int = 17
+    clinic_slot_minutes: int = 30
+    clinic_schedule_days: int = 60
+    # Holidays and other closed days, as ISO dates separated by commas.
+    clinic_closed_dates: str = ""
+    # Fill the calendar from clinic hours. Turn off when another system owns the slots.
+    clinic_schedule_seed: bool = True
+    # Visits, people, and callback requests older than this are deleted. 0 keeps them.
+    data_retention_days: int = 90
     itn_timeout_s: float = 0.5
     endpoint_digit_patience_ms: int = 1000
     endpoint_digit_hard_ms: int = 2000
@@ -97,7 +130,7 @@ class Settings(BaseSettings):
     endpoint_mid_p: float = 0.5
     endpoint_mid_silence_ms: int = 500
     endpoint_default_silence_ms: int = 800
-    turn_model_enabled: bool = True
+    turn_model_enabled: bool = False
     turn_timeout_ms: int = 20
     turn_onnx_path: str = "models/weights/turn_complete.onnx"
     turn_feature_dim: int = 256
@@ -112,6 +145,7 @@ class Settings(BaseSettings):
     nlu_ngram: int = 3
     phonetic_min_score: float = 0.75
     phonetic_margin: float = 0.03
+    phonetic_offer_score: float = 0.72
     repair_markers: str = "no,sorry,i mean,actually"
     repair_modality_after: int = 2
     repair_handoff_after: int = 3
@@ -120,12 +154,31 @@ class Settings(BaseSettings):
     tool_retry_limit: int = 1
     confirm_explicit_below: float = 0.8
     urgent_keywords: str = (
-        "chest pain,can't breathe,cannot breathe,cant breathe,"
-        "shortness of breath,passing out,fainted,stroke,suicidal"
+        "chest pain,chest pains,chest hurts,chest is hurting,chest is tight,chest tightness,"
+        "chest pressure,pain in my chest,pressure in my chest,heart attack,"
+        "can't breathe,cannot breathe,cant breathe,trouble breathing,difficulty breathing,"
+        "hard to breathe,struggling to breathe,not breathing,isn't breathing,"
+        "shortness of breath,short of breath,"
+        "passing out,passed out,fainted,fainting,unconscious,unresponsive,won't wake up,"
+        "stroke,face is drooping,slurred speech,slurring his words,slurring her words,"
+        "bleeding heavily,bleeding badly,won't stop bleeding,can't stop the bleeding,"
+        "coughing up blood,vomiting blood,throwing up blood,"
+        "severe allergic reaction,throat is closing,throat is swelling,anaphylaxis,"
+        "seizure,overdose,overdosed,took too many pills,poisoned,emergency"
     )
-    regex_slots_enabled: bool = False
+    crisis_keywords: str = (
+        "suicidal,suicide,kill myself,killing myself,end my life,take my own life,"
+        "want to die,hurt myself,hurting myself,harm myself"
+    )
+    emergency_number: str = "911"
+    crisis_number: str = "988"
+    # Callback requests are always saved in the database. Set this to also POST them.
+    handoff_webhook_url: str = ""
+    handoff_webhook_timeout_ms: int = 3000
+    # Let the LLM reword simple questions. Never readbacks, safety lines, or facts.
+    paraphrase_enabled: bool = False
     paraphrase_max_chars: int = 180
-    faq_min_score: float = 0.2
+    faq_min_score: float = 0.5
     faq_path: str = "data/faq.md"
     calendar_db_path: str = "data/turnwise.sqlite"
     llm_timeout_ms: int = 2000
@@ -142,12 +195,10 @@ class Settings(BaseSettings):
     tts_first_chunk_min_words: int = 4
     tts_later_min_words: int = 8
     tts_max_hold_ms: int = 400
-    tts_timeout_ms: int = 800
+    tts_timeout_ms: int = 2000
+    tts_lead_ms: int = 300
     tts_abbrev: str = "dr.,mr.,mrs.,ms.,st.,e.g.,i.e.,p.m.,a.m."
-    tts_warmup_phrases: str = (
-        "greeting,one_moment,could_you_repeat,headphones_required,"
-        "seek_emergency,cannot_book_now,cannot_speak,goodbye"
-    )
+    tts_cache_max_entries: int = 256
     emotion_model_path: str = ""
     emotion_model_enabled: bool = False
     emotion_timeout_ms: int = 80
@@ -164,11 +215,8 @@ class Settings(BaseSettings):
     eval_scenario_dir: str = "evals/scenarios"
     eval_time_scale: float = 0.0
     eval_realtime_n: int = 30
-    eval_smoke_n: int = 30
     eval_matrix_n: int = 900
-    eval_soft_judge: bool = False
     eval_text_inject: bool = False
-    llm_health_timeout_ms: int = 2000
     asr_collapse_turns: int = 3
     asr_collapse_conf: float = 0.3
     audio_retain: bool = False
@@ -193,9 +241,9 @@ class Settings(BaseSettings):
             raise ValueError("log_level must be DEBUG, INFO, WARNING, ERROR, or CRITICAL")
         return normalized
 
-    @field_validator("pii_hash_key", mode="before")
+    @field_validator("pii_hash_key", "access_token", "metrics_token", mode="before")
     @classmethod
-    def blank_pii_key_is_unset(cls, value: object) -> object:
+    def blank_secret_is_unset(cls, value: object) -> object:
         if isinstance(value, str) and value.strip() == "":
             return None
         return value
@@ -218,9 +266,15 @@ class Settings(BaseSettings):
         "vad_preroll_ms",
         "vad_max_utterance_ms",
         "vad_timeout_ms",
+        "no_input_ms",
+        "handoff_webhook_timeout_ms",
+        "no_input_max",
         "audio_clip_peak",
         "asr_pool_slots",
         "asr_finish_timeout_ms",
+        "asr_settle_ms",
+        "number_threads",
+        "number_timeout_ms",
         "endpoint_digit_patience_ms",
         "endpoint_digit_hard_ms",
         "endpoint_hard_silence_ms",
@@ -239,18 +293,20 @@ class Settings(BaseSettings):
         "tool_filler_after_ms",
         "tool_hard_timeout_ms",
         "tool_retry_limit",
+        "clinic_slot_minutes",
+        "clinic_schedule_days",
         "paraphrase_max_chars",
         "llm_timeout_ms",
         "tts_first_chunk_min_words",
         "tts_later_min_words",
         "tts_max_hold_ms",
+        "tts_cache_max_entries",
         "tts_timeout_ms",
+        "tts_lead_ms",
         "emotion_timeout_ms",
         "frustration_turns",
         "eval_realtime_n",
-        "eval_smoke_n",
         "eval_matrix_n",
-        "llm_health_timeout_ms",
         "asr_collapse_turns",
         "load_n_max",
         "llm_max_batch",
@@ -289,6 +345,9 @@ class Settings(BaseSettings):
         "bench_timeout_s",
         "audio_silence_window_s",
         "itn_timeout_s",
+        "ws_hello_timeout_s",
+        "ws_idle_timeout_s",
+        "ws_max_call_s",
     )
     @classmethod
     def positive_timeout(cls, value: float) -> float:
@@ -304,6 +363,7 @@ class Settings(BaseSettings):
         "nlu_min_intent_confidence",
         "phonetic_min_score",
         "phonetic_margin",
+        "phonetic_offer_score",
         "confirm_explicit_below",
         "faq_min_score",
         "frustration_threshold",
@@ -354,7 +414,6 @@ class Settings(BaseSettings):
         "calendar_db_path",
         "tts_voice",
         "tts_abbrev",
-        "tts_warmup_phrases",
         "audio_retain_dir",
     )
     @classmethod
@@ -368,8 +427,8 @@ class Settings(BaseSettings):
     @classmethod
     def known_asr_backend(cls, value: str) -> str:
         stripped = value.strip()
-        if stripped not in {"", "stub", "zipformer", "whisper_la2"}:
-            raise ValueError("asr_backend must be empty, stub, zipformer, or whisper_la2")
+        if stripped not in {"", "stub", "zipformer"}:
+            raise ValueError("asr_backend must be empty, stub, or zipformer")
         return stripped
 
     @field_validator("llm_backend")
@@ -384,15 +443,15 @@ class Settings(BaseSettings):
     @classmethod
     def known_tts_backend(cls, value: str) -> str:
         stripped = value.strip()
-        if stripped not in {"", "stub", "piper", "kokoro"}:
-            raise ValueError("tts_backend must be empty, stub, piper, or kokoro")
+        if stripped not in {"", "stub", "piper"}:
+            raise ValueError("tts_backend must be empty, stub, or piper")
         return stripped
 
-    @field_validator("audio_retain_s")
+    @field_validator("audio_retain_s", "data_retention_days")
     @classmethod
-    def retain_s_non_negative(cls, value: int) -> int:
+    def retention_non_negative(cls, value: int) -> int:
         if value < 0:
-            raise ValueError("audio_retain_s must be >= 0")
+            raise ValueError("retention must be >= 0")
         return value
 
     @field_validator("eval_time_scale")
@@ -410,6 +469,14 @@ class Settings(BaseSettings):
             raise ValueError("eval_scenario_dir must be non-empty")
         return stripped
 
+    @field_validator("clinic_closed_dates")
+    @classmethod
+    def dates_are_iso(cls, value: str) -> str:
+        for part in value.split(","):
+            if part.strip():
+                date.fromisoformat(part.strip())
+        return value
+
     @field_validator("ws_allowed_sample_rates")
     @classmethod
     def parse_rates(cls, value: str) -> str:
@@ -420,6 +487,12 @@ class Settings(BaseSettings):
             if not part.isdigit() or int(part) < 1:
                 raise ValueError("sample rates must be positive integers")
         return ",".join(parts)
+
+    @model_validator(mode="after")
+    def clinic_day_is_open(self) -> Self:
+        if not 0 <= self.clinic_open_hour < self.clinic_close_hour <= 24:
+            raise ValueError("clinic_open_hour must be before clinic_close_hour")
+        return self
 
     @model_validator(mode="after")
     def fuse_weights_sum_to_one(self) -> Self:
@@ -437,6 +510,20 @@ class Settings(BaseSettings):
     @property
     def pii_field_names(self) -> frozenset[str]:
         return frozenset(part.strip() for part in self.pii_fields.split(",") if part.strip())
+
+    @property
+    def closed_dates(self) -> frozenset[str]:
+        return frozenset(
+            part.strip() for part in self.clinic_closed_dates.split(",") if part.strip()
+        )
+
+    @property
+    def allowed_origin_set(self) -> frozenset[str]:
+        return frozenset(
+            part.strip().rstrip("/").lower()
+            for part in self.allowed_origins.split(",")
+            if part.strip()
+        )
 
     @property
     def ws_frame_samples(self) -> int:
@@ -463,10 +550,6 @@ class Settings(BaseSettings):
         return frozenset(
             part.strip().casefold() for part in self.tts_abbrev.split(",") if part.strip()
         )
-
-    @property
-    def tts_warmup_list(self) -> tuple[str, ...]:
-        return tuple(part.strip() for part in self.tts_warmup_phrases.split(",") if part.strip())
 
     @property
     def tts_frame_samples(self) -> int:

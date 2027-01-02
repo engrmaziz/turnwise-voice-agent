@@ -17,6 +17,7 @@ def hello_bytes(
     frame_samples: int = 320,
     aec: bool = True,
     ns: bool = True,
+    token: str = "",
 ) -> bytes:
     return encode_hello(
         AudioHello(
@@ -25,6 +26,7 @@ def hello_bytes(
             frame_samples=frame_samples,
             aec=aec,
             ns=ns,
+            token=token,
         )
     )
 

@@ -76,15 +76,23 @@ class BargeHandler:
         if self._session.speaking_task_count <= 0:
             self._reset()
             return
-        pcm = self._session.get_pcm(event.frame_index)
-        if pcm is None:
+        if not self._is_speech(event):
             return
-        if rms_full_scale(pcm) <= self._settings.audio_silence_rms:
-            return
-        self._speech_ms += self._settings.ws_frame_ms
+        if event.payload.get("speech_start"):
+            # VAD already waited this long before it reported a start.
+            self._speech_ms += self._settings.vad_speech_start_ms
+        else:
+            self._speech_ms += self._settings.ws_frame_ms
         if self._speech_started_mono is None:
             self._speech_started_mono = time.monotonic()
         await self._maybe_fire(event, label=None)
+
+    def _is_speech(self, event: Event) -> bool:
+        flag = event.payload.get("speech")
+        if flag is not None:
+            return bool(flag)
+        pcm = self._session.get_pcm(event.frame_index if event.frame_index is not None else -1)
+        return pcm is not None and rms_full_scale(pcm) > self._settings.audio_silence_rms
 
     async def consider(self, event: Event, *, should_barge: bool | None) -> bool:
         """Test entry: inject a labeled fixture. Production uses ``__call__``."""

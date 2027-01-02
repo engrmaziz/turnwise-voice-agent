@@ -5,9 +5,11 @@ from pathlib import Path
 import pytest
 
 from dialogue.actions import ACTIONS
-from dialogue.planner import select_template_text
-from dialogue.slots import DialogueState, SlotValue
+from dialogue.planner import compose
+from dialogue.slots import BOOK_REQUIRED, DialogueState, SlotValue
 from dialogue.templates import load_templates
+from server.config import Settings
+from tests.fsm_helpers import NOW
 
 
 def test_every_action_has_a_template() -> None:
@@ -20,7 +22,7 @@ def test_every_action_has_a_template() -> None:
 
 def test_missing_action_fails_load(tmp_path: Path) -> None:
     src = Path("dialogue/templates.toml").read_text(encoding="utf-8")
-    src = src.replace('[say_goodbye]\nid = "goodbye"\ntext = "Goodbye."\n', "")
+    src = src.replace('[ask_change]\nid = "ask_change"\ntext = "Okay. What should I change?"\n', "")
     path = tmp_path / "templates.toml"
     path.write_text(src, encoding="utf-8")
     with pytest.raises(ValueError, match="missing template"):
@@ -36,21 +38,32 @@ def test_unknown_action_fails_load(tmp_path: Path) -> None:
         load_templates(path)
 
 
-def test_pending_slot_is_empty_and_ask_variant_is_used() -> None:
+def test_no_action_leaves_an_unfilled_brace() -> None:
+    values = {
+        "patient_name": "Ada Lovelace",
+        "phone": "5550100123",
+        "doctor": "Dr. Patel",
+        "date": "2026-12-15",
+        "time": "15:00",
+    }
     state = DialogueState(
-        intent="book",
-        last_action="ask_slot",
-        last_template="ask_slot",
-        slots={"doctor": SlotValue(value="Khan", status="pending")},
+        intent="book", slots={key: SlotValue(value=value) for key, value in values.items()}
     )
-    template_id, text = select_template_text("ask_slot", state)
-    assert template_id == "ask_slot"
-    assert "Khan" not in text
-    assert "I still need" in text
+    for action in ACTIONS:
+        _, text = compose(state.model_copy(update={"last_action": action}), Settings(), NOW)
+        assert text, action
+        assert "{" not in text, action
+        assert "  " not in text, action
 
 
-def test_short_variants_for_ask_and_confirm() -> None:
+def test_every_question_can_be_asked_three_ways() -> None:
     catalog = load_templates()
-    assert catalog.require_action("ask_slot").short
-    assert catalog.require_action("confirm").short
-    assert catalog.require_action("offer_human").text == "Would you like me to get a person?"
+    assert set(catalog.ask) >= {*BOOK_REQUIRED, "intent", "visit", "more", "confirm", "continue"}
+    for wording in catalog.ask.values():
+        assert wording.first.endswith(("?", "."))
+        assert wording.again
+        assert wording.short.endswith("?")
+
+
+def test_a_person_is_offered_as_a_question() -> None:
+    assert load_templates().require_action("offer_human").text.endswith("?")

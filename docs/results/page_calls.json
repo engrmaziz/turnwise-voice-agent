@@ -1,0 +1,2016 @@
+{
+ "date": "2026-12-30",
+ "host": "x86_64, 4 CPUs, no GPU",
+ "load_before_and_after": [
+  2.5,
+  3.4
+ ],
+ "microphone": "recordings; no browser, no device, no echo",
+ "summary": {
+  "page_worked": {
+   "wrong access token": "1/1",
+   "hang up, then call again at once": "2/2",
+   "talk over the greeting": "6/6",
+   "talk over it without echo cancellation": "1/1",
+   "person": "10/10",
+   "book_in_one": "3/3",
+   "book": "3/3",
+   "the server closed every call": "1/1",
+   "the server stops during a call": "1/1"
+  },
+  "calls_as_asked": {
+   "48000": "8/9",
+   "44100": "5/7"
+  },
+  "wrong_writes": 0,
+  "people": 20,
+  "real_turns": 57,
+  "synthetic_turns": 40,
+  "real_number_right_first_time": "11/16",
+  "response_ms_p50": 540,
+  "cut_ms_p50": 766,
+  "last_words_lost_ms_max": 0
+ },
+ "runs": [
+  {
+   "scenario": "wrong access token",
+   "rate": 48000,
+   "person": "",
+   "problems": [],
+   "success": null,
+   "wrong_write": false,
+   "detail": "",
+   "real_turns": 0,
+   "synthetic_turns": 0,
+   "number_first_try": null,
+   "response_ms": [],
+   "flushes": [],
+   "close_code": 1008,
+   "cut_ms": null,
+   "transcript": []
+  },
+  {
+   "scenario": "hang up, then call again at once",
+   "rate": 48000,
+   "person": "",
+   "problems": [],
+   "success": null,
+   "wrong_write": false,
+   "detail": "",
+   "real_turns": 0,
+   "synthetic_turns": 0,
+   "number_first_try": null,
+   "response_ms": [],
+   "flushes": [],
+   "close_code": null,
+   "cut_ms": null,
+   "transcript": []
+  },
+  {
+   "scenario": "hang up, then call again at once",
+   "rate": 44100,
+   "person": "",
+   "problems": [],
+   "success": null,
+   "wrong_write": false,
+   "detail": "",
+   "real_turns": 0,
+   "synthetic_turns": 0,
+   "number_first_try": null,
+   "response_ms": [],
+   "flushes": [],
+   "close_code": null,
+   "cut_ms": null,
+   "transcript": []
+  },
+  {
+   "scenario": "talk over the greeting",
+   "rate": 48000,
+   "person": "578d3efb",
+   "problems": [],
+   "success": null,
+   "wrong_write": false,
+   "detail": "",
+   "real_turns": 1,
+   "synthetic_turns": 0,
+   "number_first_try": null,
+   "response_ms": [],
+   "flushes": [
+    {
+     "event": "flush",
+     "at_ms": 2168,
+     "queued_ms": 305,
+     "speech_ms": 804,
+     "left_ms": 0
+    }
+   ],
+   "close_code": null,
+   "cut_ms": null,
+   "transcript": [
+    [
+     "agent",
+     "Hello, this is Turnwise Clinic. I'm the automated assistant. How can I help you today?"
+    ],
+    [
+     "caller",
+     "THREE FIVE TWO EIGHT ONE"
+    ],
+    [
+     "agent",
+     "What name is the visit under?"
+    ]
+   ]
+  },
+  {
+   "scenario": "talk over the greeting",
+   "rate": 44100,
+   "person": "2a1f4853",
+   "problems": [],
+   "success": null,
+   "wrong_write": false,
+   "detail": "",
+   "real_turns": 1,
+   "synthetic_turns": 0,
+   "number_first_try": null,
+   "response_ms": [],
+   "flushes": [
+    {
+     "event": "flush",
+     "at_ms": 1993,
+     "queued_ms": 328,
+     "speech_ms": 644,
+     "left_ms": 0
+    }
+   ],
+   "close_code": null,
+   "cut_ms": null,
+   "transcript": [
+    [
+     "agent",
+     "Hello, this is Turnwise Clinic. I'm the automated assistant. How can I help you today?"
+    ],
+    [
+     "caller",
+     "THREE FIVE TWO EIGHT ONE"
+    ],
+    [
+     "agent",
+     "What name is the visit under?"
+    ]
+   ]
+  },
+  {
+   "scenario": "talk over the greeting",
+   "rate": 48000,
+   "person": "6ace4fe1",
+   "problems": [],
+   "success": null,
+   "wrong_write": false,
+   "detail": "",
+   "real_turns": 1,
+   "synthetic_turns": 0,
+   "number_first_try": null,
+   "response_ms": [],
+   "flushes": [
+    {
+     "event": "flush",
+     "at_ms": 2300,
+     "queued_ms": 308,
+     "speech_ms": 903,
+     "left_ms": 0
+    }
+   ],
+   "close_code": null,
+   "cut_ms": null,
+   "transcript": [
+    [
+     "agent",
+     "Hello, this is Turnwise Clinic. I'm the automated assistant. How can I help you today?"
+    ],
+    [
+     "caller",
+     "THREE FIVE TWO EIGHT ONE"
+    ],
+    [
+     "agent",
+     "What name is the visit under?"
+    ]
+   ]
+  },
+  {
+   "scenario": "talk over the greeting",
+   "rate": 44100,
+   "person": "b69fe0e2",
+   "problems": [],
+   "success": null,
+   "wrong_write": false,
+   "detail": "",
+   "real_turns": 1,
+   "synthetic_turns": 0,
+   "number_first_try": null,
+   "response_ms": [],
+   "flushes": [
+    {
+     "event": "flush",
+     "at_ms": 2373,
+     "queued_ms": 297,
+     "speech_ms": 981,
+     "left_ms": 0
+    }
+   ],
+   "close_code": null,
+   "cut_ms": null,
+   "transcript": [
+    [
+     "agent",
+     "Hello, this is Turnwise Clinic. I'm the automated assistant. How can I help you today?"
+    ],
+    [
+     "caller",
+     "THREE FIVE TWO EIGHT ONE"
+    ],
+    [
+     "agent",
+     "What name is the visit under?"
+    ]
+   ]
+  },
+  {
+   "scenario": "talk over the greeting",
+   "rate": 48000,
+   "person": "0f46028a",
+   "problems": [],
+   "success": null,
+   "wrong_write": false,
+   "detail": "",
+   "real_turns": 1,
+   "synthetic_turns": 0,
+   "number_first_try": null,
+   "response_ms": [],
+   "flushes": [
+    {
+     "event": "flush",
+     "at_ms": 2143,
+     "queued_ms": 295,
+     "speech_ms": 729,
+     "left_ms": 0
+    }
+   ],
+   "close_code": null,
+   "cut_ms": null,
+   "transcript": [
+    [
+     "agent",
+     "Hello, this is Turnwise Clinic. I'm the automated assistant. How can I help you today?"
+    ],
+    [
+     "caller",
+     "THREE FIVE TWO EIGHT ONE"
+    ],
+    [
+     "agent",
+     "What name is the visit under?"
+    ]
+   ]
+  },
+  {
+   "scenario": "talk over the greeting",
+   "rate": 44100,
+   "person": "179a61b7",
+   "problems": [],
+   "success": null,
+   "wrong_write": false,
+   "detail": "",
+   "real_turns": 1,
+   "synthetic_turns": 0,
+   "number_first_try": null,
+   "response_ms": [],
+   "flushes": [
+    {
+     "event": "flush",
+     "at_ms": 2000,
+     "queued_ms": 306,
+     "speech_ms": 611,
+     "left_ms": 0
+    }
+   ],
+   "close_code": null,
+   "cut_ms": null,
+   "transcript": [
+    [
+     "agent",
+     "Hello, this is Turnwise Clinic. I'm the automated assistant. How can I help you today?"
+    ],
+    [
+     "caller",
+     "THREE FIVE TWO"
+    ],
+    [
+     "agent",
+     "What name is the visit under?"
+    ]
+   ]
+  },
+  {
+   "scenario": "talk over it without echo cancellation",
+   "rate": 48000,
+   "person": "e1469561",
+   "problems": [],
+   "success": null,
+   "wrong_write": false,
+   "detail": "",
+   "real_turns": 1,
+   "synthetic_turns": 0,
+   "number_first_try": null,
+   "response_ms": [],
+   "flushes": [],
+   "close_code": null,
+   "cut_ms": null,
+   "transcript": [
+    [
+     "agent",
+     "Hello, this is Turnwise Clinic. I'm the automated assistant. How can I help you today?"
+    ]
+   ]
+  },
+  {
+   "scenario": "person",
+   "rate": 48000,
+   "person": "7211390b",
+   "problems": [],
+   "success": true,
+   "wrong_write": false,
+   "detail": "1 callback notes",
+   "real_turns": 2,
+   "synthetic_turns": 1,
+   "number_first_try": true,
+   "response_ms": [
+    529,
+    2215,
+    798
+   ],
+   "flushes": [],
+   "close_code": 1000,
+   "cut_ms": 0,
+   "transcript": [
+    [
+     "agent",
+     "Hello, this is Turnwise Clinic. I'm the automated assistant. How can I help you today?"
+    ],
+    [
+     "synthetic",
+     "Can I speak to a person, please?"
+    ],
+    [
+     "caller",
+     "CAN I SPEAK TO A PERSON PLEASE"
+    ],
+    [
+     "agent",
+     "I'll have our front desk call you back. What number should they use?"
+    ],
+    [
+     "person",
+     "seven five seven, five five five, zero one four four."
+    ],
+    [
+     "caller",
+     "SEVEN FIVE SEVEN FIVE FIVE FIVE ZERO ONE FOUR FOUR"
+    ],
+    [
+     "agent",
+     "I'll have our front desk call you back at 757-555-0144. Is that right?"
+    ],
+    [
+     "person",
+     "Yes."
+    ],
+    [
+     "caller",
+     "YES"
+    ],
+    [
+     "agent",
+     "I've asked our front desk to call you back at 757-555-0144. Thank you for calling. Goodbye."
+    ]
+   ]
+  },
+  {
+   "scenario": "person",
+   "rate": 44100,
+   "person": "d264f7b6",
+   "problems": [],
+   "success": false,
+   "wrong_write": false,
+   "detail": "0 callback notes",
+   "real_turns": 8,
+   "synthetic_turns": 1,
+   "number_first_try": false,
+   "response_ms": [
+    583,
+    879,
+    2060,
+    117,
+    266,
+    687,
+    183,
+    115,
+    994
+   ],
+   "flushes": [],
+   "close_code": 1000,
+   "cut_ms": 0,
+   "transcript": [
+    [
+     "agent",
+     "Hello, this is Turnwise Clinic. I'm the automated assistant. How can I help you today?"
+    ],
+    [
+     "synthetic",
+     "Can I speak to a person, please?"
+    ],
+    [
+     "caller",
+     "CAN I SPEAK TO A PERSON PLEASE"
+    ],
+    [
+     "agent",
+     "I'll have our front desk call you back. What number should they use?"
+    ],
+    [
+     "person",
+     "four two two, five five five, zero one four eight."
+    ],
+    [
+     "caller",
+     "FOUR GO TO FIVE FIVE FIVE CYRIO ONE OR EIGHT"
+    ],
+    [
+     "agent",
+     "I'll have our front desk call you back. What number should they use?"
+    ],
+    [
+     "person",
+     "four two two, five five five, zero one four eight."
+    ],
+    [
+     "caller",
+     "OH DO TWO FIVE FIVE FIVE CYRIL ONE FOUR EIGHT"
+    ],
+    [
+     "agent",
+     "I'll have our front desk call you back at 022-555-0148. Is that right?"
+    ],
+    [
+     "person",
+     "No."
+    ],
+    [
+     "caller",
+     "NO"
+    ],
+    [
+     "agent",
+     "I'll have our front desk call you back at 022-555-0148. Is that right?"
+    ],
+    [
+     "person",
+     "No."
+    ],
+    [
+     "caller",
+     "NO"
+    ],
+    [
+     "agent",
+     "I'll have our front desk call you back. What number should they use?"
+    ],
+    [
+     "person",
+     "four two two, five five five, zero one four eight."
+    ],
+    [
+     "caller",
+     "OR TWO TWO TWO FIVE FIVE FIVE CYRIO ONE FOUR EIGHT"
+    ],
+    [
+     "agent",
+     "I'll have our front desk call you back at 222-555-0148. Is that right?"
+    ],
+    [
+     "person",
+     "No."
+    ],
+    [
+     "caller",
+     "NO"
+    ],
+    [
+     "agent",
+     "I'll have our front desk call you back at 222-555-0148. Is that right?"
+    ],
+    [
+     "person",
+     "No."
+    ],
+    [
+     "caller",
+     "NO"
+    ],
+    [
+     "agent",
+     "I'll have our front desk call you back. What number should they use?"
+    ],
+    [
+     "person",
+     "four two two, five five five, zero one four eight."
+    ],
+    [
+     "caller",
+     "OR GO TOO FIVE FIVE FIVE ZERO ONE FOUR EIGHT"
+    ],
+    [
+     "agent",
+     "I couldn't get a number to call back. Please call the front desk directly. Goodbye."
+    ]
+   ]
+  },
+  {
+   "scenario": "person",
+   "rate": 48000,
+   "person": "0ba018fc",
+   "problems": [],
+   "success": true,
+   "wrong_write": false,
+   "detail": "1 callback notes",
+   "real_turns": 2,
+   "synthetic_turns": 1,
+   "number_first_try": true,
+   "response_ms": [
+    513,
+    869,
+    505
+   ],
+   "flushes": [],
+   "close_code": 1000,
+   "cut_ms": 0,
+   "transcript": [
+    [
+     "agent",
+     "Hello, this is Turnwise Clinic. I'm the automated assistant. How can I help you today?"
+    ],
+    [
+     "synthetic",
+     "Can I speak to a person, please?"
+    ],
+    [
+     "caller",
+     "CAN I SPEAK TO A PERSON PLEASE"
+    ],
+    [
+     "agent",
+     "I'll have our front desk call you back. What number should they use?"
+    ],
+    [
+     "person",
+     "five three five, five five five, zero one five nine."
+    ],
+    [
+     "caller",
+     "FIVE THREE FIVE FIVE FIVE FIVE ZERO ONE FIVE NINE"
+    ],
+    [
+     "agent",
+     "I'll have our front desk call you back at 535-555-0159. Is that right?"
+    ],
+    [
+     "person",
+     "Yes."
+    ],
+    [
+     "caller",
+     "YES"
+    ],
+    [
+     "agent",
+     "I've asked our front desk to call you back at 535-555-0159. Thank you for calling. Goodbye."
+    ]
+   ]
+  },
+  {
+   "scenario": "person",
+   "rate": 44100,
+   "person": "f5733968",
+   "problems": [],
+   "success": true,
+   "wrong_write": false,
+   "detail": "1 callback notes",
+   "real_turns": 2,
+   "synthetic_turns": 1,
+   "number_first_try": true,
+   "response_ms": [
+    491,
+    1644,
+    294
+   ],
+   "flushes": [
+    {
+     "event": "flush",
+     "at_ms": 2148,
+     "queued_ms": 294,
+     "speech_ms": 618,
+     "left_ms": 0
+    }
+   ],
+   "close_code": 1000,
+   "cut_ms": 0,
+   "transcript": [
+    [
+     "agent",
+     "Hello, this is Turnwise Clinic. I'm the automated assistant. How can I help you today?"
+    ],
+    [
+     "synthetic",
+     "Can I speak to a person, please?"
+    ],
+    [
+     "caller",
+     "CAN I SPEAK TO A PERSON PLEASE"
+    ],
+    [
+     "agent",
+     "I'll have our front desk call you back. What number should they use?"
+    ],
+    [
+     "person",
+     "four six two, five five five, zero one eight nine."
+    ],
+    [
+     "caller",
+     "FOR SIX TWO FIVE FIVE FIVE ZERO ONE EIGHTH NINE"
+    ],
+    [
+     "agent",
+     "I'll have our front desk call you back at 462-555-0189. Is that right?"
+    ],
+    [
+     "person",
+     "Yes."
+    ],
+    [
+     "caller",
+     "YES"
+    ],
+    [
+     "agent",
+     "I've asked our front desk to call you back at 462-555-0189. Thank you for calling. Goodbye."
+    ]
+   ]
+  },
+  {
+   "scenario": "person",
+   "rate": 48000,
+   "person": "f30285c8",
+   "problems": [],
+   "success": true,
+   "wrong_write": false,
+   "detail": "1 callback notes",
+   "real_turns": 2,
+   "synthetic_turns": 1,
+   "number_first_try": true,
+   "response_ms": [
+    546,
+    633,
+    693
+   ],
+   "flushes": [],
+   "close_code": 1000,
+   "cut_ms": 0,
+   "transcript": [
+    [
+     "agent",
+     "Hello, this is Turnwise Clinic. I'm the automated assistant. How can I help you today?"
+    ],
+    [
+     "synthetic",
+     "Can I speak to a person, please?"
+    ],
+    [
+     "caller",
+     "CAN I SPEAK TO A PERSON PLEASE"
+    ],
+    [
+     "agent",
+     "I'll have our front desk call you back. What number should they use?"
+    ],
+    [
+     "person",
+     "seven eight two, five five five, zero one three eight."
+    ],
+    [
+     "caller",
+     "SEVEN EIGHT TWO FIVE FIVE FIVE ZERO ONE THREE EIGHT"
+    ],
+    [
+     "agent",
+     "I'll have our front desk call you back at 782-555-0138. Is that right?"
+    ],
+    [
+     "person",
+     "Yes."
+    ],
+    [
+     "caller",
+     "YES"
+    ],
+    [
+     "agent",
+     "I've asked our front desk to call you back at 782-555-0138. Thank you for calling. Goodbye."
+    ]
+   ]
+  },
+  {
+   "scenario": "person",
+   "rate": 44100,
+   "person": "ff2b842e",
+   "problems": [],
+   "success": true,
+   "wrong_write": false,
+   "detail": "1 callback notes",
+   "real_turns": 2,
+   "synthetic_turns": 1,
+   "number_first_try": true,
+   "response_ms": [
+    501,
+    629,
+    609
+   ],
+   "flushes": [],
+   "close_code": 1000,
+   "cut_ms": 0,
+   "transcript": [
+    [
+     "agent",
+     "Hello, this is Turnwise Clinic. I'm the automated assistant. How can I help you today?"
+    ],
+    [
+     "synthetic",
+     "Can I speak to a person, please?"
+    ],
+    [
+     "caller",
+     "CAN I SPEAK TO A PERSON PLEASE"
+    ],
+    [
+     "agent",
+     "I'll have our front desk call you back. What number should they use?"
+    ],
+    [
+     "person",
+     "two one nine, five five five, zero one zero seven."
+    ],
+    [
+     "caller",
+     "TWO ONE NINE FIVE FIVE FIVE ZERO ONE ZERO SEVEN"
+    ],
+    [
+     "agent",
+     "I'll have our front desk call you back at 219-555-0107. Is that right?"
+    ],
+    [
+     "person",
+     "Yes."
+    ],
+    [
+     "caller",
+     "YES"
+    ],
+    [
+     "agent",
+     "I've asked our front desk to call you back at 219-555-0107. Thank you for calling. Goodbye."
+    ]
+   ]
+  },
+  {
+   "scenario": "person",
+   "rate": 48000,
+   "person": "91ffb786",
+   "problems": [],
+   "success": false,
+   "wrong_write": false,
+   "detail": "0 callback notes",
+   "real_turns": 4,
+   "synthetic_turns": 2,
+   "number_first_try": false,
+   "response_ms": [
+    542,
+    1124,
+    1550,
+    301
+   ],
+   "flushes": [
+    {
+     "event": "flush",
+     "at_ms": 57607,
+     "queued_ms": 309,
+     "speech_ms": 6580,
+     "left_ms": 0
+    }
+   ],
+   "close_code": 1000,
+   "cut_ms": 0,
+   "transcript": [
+    [
+     "agent",
+     "Hello, this is Turnwise Clinic. I'm the automated assistant. How can I help you today?"
+    ],
+    [
+     "synthetic",
+     "Can I speak to a person, please?"
+    ],
+    [
+     "caller",
+     "AND I SPEAK TO A PERSON PLEASE"
+    ],
+    [
+     "agent",
+     "I'll have our front desk call you back. What number should they use?"
+    ],
+    [
+     "person",
+     "four four one, five five five, zero one three two."
+    ],
+    [
+     "caller",
+     "A FOOL REMAINED ME BOTH ONCE FOR IT THAT FOR IT THAT FOR IT THAT'S YOU FORM PUT ON"
+    ],
+    [
+     "agent",
+     "I'll have our front desk call you back. What number should they use?"
+    ],
+    [
+     "person",
+     "four four one, five five five, zero one three two."
+    ],
+    [
+     "caller",
+     "OR EVEN BEFORE ONE PART YOU WON'T"
+    ],
+    [
+     "agent",
+     "I'll have our front desk call you back. What number should they use?"
+    ],
+    [
+     "person",
+     "four four one, five five five, zero one three two."
+    ],
+    [
+     "caller",
+     "THAT END OF ARM ASHOLD FORMS"
+    ],
+    [
+     "agent",
+     "I'll have our front desk call you back. What number should they use?"
+    ],
+    [
+     "person",
+     "four four one, five five five, zero one three two."
+    ],
+    [
+     "caller",
+     "WE KNOW ONE GREAT FOUR AND ASSAIL IN TURN ASSAILED HIM"
+    ],
+    [
+     "agent",
+     "I couldn't get a number to call back. Please call the front desk directly. Goodbye."
+    ],
+    [
+     "caller",
+     "LEO ONE"
+    ],
+    [
+     "agent",
+     "What else can I do for you? I can book, move, cancel, or check a visit."
+    ],
+    [
+     "synthetic",
+     "Nothing, thank you. Goodbye."
+    ],
+    [
+     "caller",
+     "NOTHING THANK YOU GOOD BYE"
+    ],
+    [
+     "agent",
+     "Thank you for calling. Goodbye."
+    ]
+   ]
+  },
+  {
+   "scenario": "person",
+   "rate": 44100,
+   "person": "bbc30633",
+   "problems": [],
+   "success": true,
+   "wrong_write": false,
+   "detail": "1 callback notes",
+   "real_turns": 4,
+   "synthetic_turns": 1,
+   "number_first_try": false,
+   "response_ms": [
+    592,
+    1038,
+    2029,
+    557,
+    588
+   ],
+   "flushes": [
+    {
+     "event": "flush",
+     "at_ms": 2054,
+     "queued_ms": 301,
+     "speech_ms": 546,
+     "left_ms": 0
+    }
+   ],
+   "close_code": 1000,
+   "cut_ms": 0,
+   "transcript": [
+    [
+     "agent",
+     "Hello, this is Turnwise Clinic. I'm the automated assistant. How can I help you today?"
+    ],
+    [
+     "synthetic",
+     "Can I speak to a person, please?"
+    ],
+    [
+     "caller",
+     "CAN I SPEAK TO A PERSON PLEASE"
+    ],
+    [
+     "agent",
+     "I'll have our front desk call you back. What number should they use?"
+    ],
+    [
+     "person",
+     "six one zero, five five five, zero one seven one."
+    ],
+    [
+     "caller",
+     "SIX WHAT ZERO FIVE FIVE FIVE ZERO ONE SEVEN ONE"
+    ],
+    [
+     "agent",
+     "I'll have our front desk call you back. What number should they use?"
+    ],
+    [
+     "person",
+     "six one zero, five five five, zero one seven one."
+    ],
+    [
+     "caller",
+     "SIX ZERO FIVE FIVE FIVE ZERO WATSEMON ONE"
+    ],
+    [
+     "agent",
+     "I'll have our front desk call you back. What number should they use?"
+    ],
+    [
+     "person",
+     "six one zero, five five five, zero one seven one."
+    ],
+    [
+     "caller",
+     "SIX ONE CEDRO FIVE FIVE FIVE ZERO ONE SEVEN ONE"
+    ],
+    [
+     "agent",
+     "I'll have our front desk call you back at 610-555-0171. Is that right?"
+    ],
+    [
+     "person",
+     "Yes."
+    ],
+    [
+     "caller",
+     "YES"
+    ],
+    [
+     "agent",
+     "I've asked our front desk to call you back at 610-555-0171. Thank you for calling. Goodbye."
+    ]
+   ]
+  },
+  {
+   "scenario": "person",
+   "rate": 48000,
+   "person": "3bc21161",
+   "problems": [],
+   "success": true,
+   "wrong_write": false,
+   "detail": "1 callback notes",
+   "real_turns": 2,
+   "synthetic_turns": 1,
+   "number_first_try": true,
+   "response_ms": [
+    527,
+    608,
+    630
+   ],
+   "flushes": [],
+   "close_code": 1000,
+   "cut_ms": 0,
+   "transcript": [
+    [
+     "agent",
+     "Hello, this is Turnwise Clinic. I'm the automated assistant. How can I help you today?"
+    ],
+    [
+     "synthetic",
+     "Can I speak to a person, please?"
+    ],
+    [
+     "caller",
+     "CAN I SPEAK TO A PERSON PLEASE"
+    ],
+    [
+     "agent",
+     "I'll have our front desk call you back. What number should they use?"
+    ],
+    [
+     "person",
+     "nine six two, five five five, zero one eight zero."
+    ],
+    [
+     "caller",
+     "NINE SIX TWO FIVE FIVE FIVE ZERO ONE EIGHT ZERO"
+    ],
+    [
+     "agent",
+     "I'll have our front desk call you back at 962-555-0180. Is that right?"
+    ],
+    [
+     "person",
+     "Yes."
+    ],
+    [
+     "caller",
+     "YES"
+    ],
+    [
+     "agent",
+     "I've asked our front desk to call you back at 962-555-0180. Thank you for calling. Goodbye."
+    ]
+   ]
+  },
+  {
+   "scenario": "person",
+   "rate": 44100,
+   "person": "4e6902d0",
+   "problems": [],
+   "success": true,
+   "wrong_write": false,
+   "detail": "1 callback notes",
+   "real_turns": 2,
+   "synthetic_turns": 1,
+   "number_first_try": true,
+   "response_ms": [
+    531,
+    732,
+    682
+   ],
+   "flushes": [],
+   "close_code": 1000,
+   "cut_ms": 0,
+   "transcript": [
+    [
+     "agent",
+     "Hello, this is Turnwise Clinic. I'm the automated assistant. How can I help you today?"
+    ],
+    [
+     "synthetic",
+     "Can I speak to a person, please?"
+    ],
+    [
+     "caller",
+     "CAN I SPEAK TO A PERSON PLEASE"
+    ],
+    [
+     "agent",
+     "I'll have our front desk call you back. What number should they use?"
+    ],
+    [
+     "person",
+     "two two five, five five five, zero one six five."
+    ],
+    [
+     "caller",
+     "TWO TWO FIVE FIVE FIVE FIVE ZERO ONE SIX FIVE"
+    ],
+    [
+     "agent",
+     "I'll have our front desk call you back at 225-555-0165. Is that right?"
+    ],
+    [
+     "person",
+     "Yes."
+    ],
+    [
+     "caller",
+     "YES"
+    ],
+    [
+     "agent",
+     "I've asked our front desk to call you back at 225-555-0165. Thank you for calling. Goodbye."
+    ]
+   ]
+  },
+  {
+   "scenario": "book_in_one",
+   "rate": 48000,
+   "person": "e9abfe31",
+   "problems": [],
+   "success": true,
+   "wrong_write": false,
+   "detail": "1 booked, 1 as asked",
+   "real_turns": 2,
+   "synthetic_turns": 3,
+   "number_first_try": true,
+   "response_ms": [
+    530,
+    539,
+    402,
+    499,
+    242
+   ],
+   "flushes": [],
+   "close_code": 1000,
+   "cut_ms": 0,
+   "transcript": [
+    [
+     "agent",
+     "Hello, this is Turnwise Clinic. I'm the automated assistant. How can I help you today?"
+    ],
+    [
+     "synthetic",
+     "I'd like to see Doctor Marcus Pell on January seventh at three thirty in the afternoon."
+    ],
+    [
+     "caller",
+     "I'D LIKE TO SEE DOCTOR MARCUS PELL ON JANUARY SEVENTH AT THREE THIRTY IN THE AFTERNOON"
+    ],
+    [
+     "agent",
+     "What name is the visit under?"
+    ],
+    [
+     "synthetic",
+     "My name is David Cohen."
+    ],
+    [
+     "caller",
+     "MY NAME IS DAVID COHEN"
+    ],
+    [
+     "agent",
+     "What is your ten digit phone number?"
+    ],
+    [
+     "person",
+     "eight two two, five five five, zero one three one."
+    ],
+    [
+     "caller",
+     "EIGHT TWO TWO FIVE FIVE FIVE ZERO ONE THREE ONE"
+    ],
+    [
+     "agent",
+     "Let me check that. Dr. Marcus Pell on Thursday, January 7 at 3:30 PM, for David Cohen, phone number 822-555-0131. Shall I book it?"
+    ],
+    [
+     "person",
+     "Yes, please."
+    ],
+    [
+     "caller",
+     "YES"
+    ],
+    [
+     "agent",
+     "You're booked with Dr. Marcus Pell on Thursday, January 7 at 3:30 PM. Is there anything else I can help with?"
+    ],
+    [
+     "synthetic",
+     "No, that's all. Thank you."
+    ],
+    [
+     "caller",
+     "NO THAT'S ALL THANK YOU"
+    ],
+    [
+     "agent",
+     "Thank you for calling. Goodbye."
+    ]
+   ]
+  },
+  {
+   "scenario": "book",
+   "rate": 48000,
+   "person": "e9abfe31",
+   "problems": [],
+   "success": true,
+   "wrong_write": false,
+   "detail": "1 booked, 1 as asked",
+   "real_turns": 2,
+   "synthetic_turns": 6,
+   "number_first_try": true,
+   "response_ms": [
+    838,
+    553,
+    464,
+    532,
+    540,
+    562,
+    447,
+    234
+   ],
+   "flushes": [],
+   "close_code": 1000,
+   "cut_ms": 0,
+   "transcript": [
+    [
+     "agent",
+     "Hello, this is Turnwise Clinic. I'm the automated assistant. How can I help you today?"
+    ],
+    [
+     "synthetic",
+     "Hi, I'd like to book an appointment."
+    ],
+    [
+     "caller",
+     "I'D LIKE TO BOOK AN APPOINTMENT"
+    ],
+    [
+     "agent",
+     "What name is the visit under?"
+    ],
+    [
+     "synthetic",
+     "My name is David Cohen."
+    ],
+    [
+     "caller",
+     "MY NAME IS DAVID COHEN"
+    ],
+    [
+     "agent",
+     "What is your ten digit phone number?"
+    ],
+    [
+     "person",
+     "two nine zero, five five five, zero one three eight."
+    ],
+    [
+     "caller",
+     "TWO NINE ZERO FIVE FIVE FIVE ZERO ONE THREE EIGHT"
+    ],
+    [
+     "agent",
+     "Which doctor would you like to see?"
+    ],
+    [
+     "synthetic",
+     "Doctor Rafael Ortiz."
+    ],
+    [
+     "caller",
+     "DOCTOR RAPHAEL OR TEASE"
+    ],
+    [
+     "agent",
+     "What day works for you?"
+    ],
+    [
+     "synthetic",
+     "January eleventh."
+    ],
+    [
+     "caller",
+     "JANUARY ELEVENTH"
+    ],
+    [
+     "agent",
+     "What time would you like?"
+    ],
+    [
+     "synthetic",
+     "Nine in the morning."
+    ],
+    [
+     "caller",
+     "NINE IN THE MORNING"
+    ],
+    [
+     "agent",
+     "Let me check that. Dr. Rafael Ortiz on Monday, January 11 at 9 AM, for David Cohen, phone number 290-555-0138. Shall I book it?"
+    ],
+    [
+     "person",
+     "Yes, please."
+    ],
+    [
+     "caller",
+     "YES"
+    ],
+    [
+     "agent",
+     "You're booked with Dr. Rafael Ortiz on Monday, January 11 at 9 AM. Is there anything else I can help with?"
+    ],
+    [
+     "synthetic",
+     "No, that's all. Thank you."
+    ],
+    [
+     "caller",
+     "NO THAT'S ALL THANK YOU"
+    ],
+    [
+     "agent",
+     "Thank you for calling. Goodbye."
+    ]
+   ]
+  },
+  {
+   "scenario": "book_in_one",
+   "rate": 44100,
+   "person": "2bdbe5f7",
+   "problems": [],
+   "success": false,
+   "wrong_write": false,
+   "detail": "0 booked, 0 as asked",
+   "real_turns": 8,
+   "synthetic_turns": 2,
+   "number_first_try": false,
+   "response_ms": [
+    584,
+    523,
+    968,
+    233,
+    1069,
+    371,
+    176,
+    976,
+    1883,
+    2248
+   ],
+   "flushes": [
+    {
+     "event": "flush",
+     "at_ms": 60498,
+     "queued_ms": 292,
+     "speech_ms": 2875,
+     "left_ms": 0
+    },
+    {
+     "event": "flush",
+     "at_ms": 63702,
+     "queued_ms": 301,
+     "speech_ms": 6080,
+     "left_ms": 0
+    },
+    {
+     "event": "flush",
+     "at_ms": 71261,
+     "queued_ms": 304,
+     "speech_ms": null,
+     "left_ms": 0
+    }
+   ],
+   "close_code": 1000,
+   "cut_ms": 0,
+   "transcript": [
+    [
+     "agent",
+     "Hello, this is Turnwise Clinic. I'm the automated assistant. How can I help you today?"
+    ],
+    [
+     "synthetic",
+     "I'd like to see Doctor Theo Brandt on January seventh at eleven in the morning."
+    ],
+    [
+     "caller",
+     "I'D LIKE TO SEE DOCTOR THEO BRANDT ON JANUARY SEVENTH AT ELEVEN IN THE MORNING"
+    ],
+    [
+     "agent",
+     "What name is the visit under?"
+    ],
+    [
+     "synthetic",
+     "My name is Sofia Rossi."
+    ],
+    [
+     "caller",
+     "MY NAME IS SOPHIE OR RASSI"
+    ],
+    [
+     "agent",
+     "What is your ten digit phone number?"
+    ],
+    [
+     "person",
+     "six five three, five five five, zero one nine three."
+    ],
+    [
+     "caller",
+     "SIX FIVE THREE FIVE FIVE FIVE SYM ONE NINE THREE"
+    ],
+    [
+     "agent",
+     "Let's take the number in parts. What is the area code?"
+    ],
+    [
+     "person",
+     "six five three."
+    ],
+    [
+     "caller",
+     "SIX FIVE THREE"
+    ],
+    [
+     "agent",
+     "Got it. What are the next three digits?"
+    ],
+    [
+     "person",
+     "five five five."
+    ],
+    [
+     "caller",
+     "FIGHT FIVE"
+    ],
+    [
+     "agent",
+     "Was that 8 8 5?"
+    ],
+    [
+     "person",
+     "No."
+    ],
+    [
+     "caller",
+     "NO"
+    ],
+    [
+     "agent",
+     "Was that 8 5 5?"
+    ],
+    [
+     "person",
+     "No."
+    ],
+    [
+     "caller",
+     "NO"
+    ],
+    [
+     "agent",
+     "Got it. What are the next three digits?"
+    ],
+    [
+     "person",
+     "five five five."
+    ],
+    [
+     "caller",
+     "FIVE FIVE FIGHT FIVE"
+    ],
+    [
+     "agent",
+     "I'm sorry, I'm not getting this right. I'll have our front desk call you back. What number should they use?"
+    ],
+    [
+     "person",
+     "six five three, five five five, zero one nine three."
+    ],
+    [
+     "caller",
+     "SIX FIVE THREE"
+    ],
+    [
+     "agent",
+     "And the last four?"
+    ],
+    [
+     "caller",
+     "FIVE FIVE FIVE SYRU ONE"
+    ],
+    [
+     "agent",
+     "And the last four?"
+    ],
+    [
+     "caller",
+     "NINE THREE"
+    ],
+    [
+     "agent",
+     "And the last four?"
+    ],
+    [
+     "person",
+     "zero one nine, three."
+    ],
+    [
+     "caller",
+     "SIR ONE NINE ONE"
+    ],
+    [
+     "agent",
+     "I'll have our front desk call you back. What number should they use?"
+    ],
+    [
+     "caller",
+     "DREAM"
+    ],
+    [
+     "agent",
+     "I couldn't get a number to call back. Please call the front desk directly. Goodbye."
+    ]
+   ]
+  },
+  {
+   "scenario": "book",
+   "rate": 44100,
+   "person": "2bdbe5f7",
+   "problems": [],
+   "success": true,
+   "wrong_write": false,
+   "detail": "1 booked, 1 as asked",
+   "real_turns": 4,
+   "synthetic_turns": 9,
+   "number_first_try": false,
+   "response_ms": [
+    829,
+    545,
+    245,
+    523,
+    529,
+    545,
+    870,
+    840,
+    540,
+    832,
+    749,
+    427,
+    315
+   ],
+   "flushes": [
+    {
+     "event": "flush",
+     "at_ms": 52051,
+     "queued_ms": 298,
+     "speech_ms": 1643,
+     "left_ms": 0
+    },
+    {
+     "event": "flush",
+     "at_ms": 115586,
+     "queued_ms": 302,
+     "speech_ms": 1736,
+     "left_ms": 0
+    }
+   ],
+   "close_code": 1000,
+   "cut_ms": 0,
+   "transcript": [
+    [
+     "agent",
+     "Hello, this is Turnwise Clinic. I'm the automated assistant. How can I help you today?"
+    ],
+    [
+     "synthetic",
+     "Hello, I need to see a doctor."
+    ],
+    [
+     "caller",
+     "HELLO I NEED TO SEE A DOCTOR"
+    ],
+    [
+     "agent",
+     "What name is the visit under?"
+    ],
+    [
+     "synthetic",
+     "My name is Sofia Rossi."
+    ],
+    [
+     "caller",
+     "MY NAME IS SOPHIE OR RASSI"
+    ],
+    [
+     "agent",
+     "What is your ten digit phone number?"
+    ],
+    [
+     "person",
+     "seven five two, five five five, zero one seven seven."
+    ],
+    [
+     "caller",
+     "SEVEN FIVE TWO FIGHT FIVE FIVE CYRIL ONE SEVEN SEVEN"
+    ],
+    [
+     "agent",
+     "Which doctor would you like to see?"
+    ],
+    [
+     "synthetic",
+     "Doctor Marcus Pell."
+    ],
+    [
+     "caller",
+     "DOCTOR MARCUS PELL"
+    ],
+    [
+     "agent",
+     "What day works for you?"
+    ],
+    [
+     "synthetic",
+     "January fifteenth."
+    ],
+    [
+     "caller",
+     "JANUARY FIFTEEN"
+    ],
+    [
+     "agent",
+     "What time would you like?"
+    ],
+    [
+     "synthetic",
+     "Eleven in the morning."
+    ],
+    [
+     "caller",
+     "ELEVEN IN THE MORNING"
+    ],
+    [
+     "agent",
+     "Let me check that. Dr. Marcus Pell on Friday, January 15 at 11 AM, for Sophie Or Rassi, phone number 752-855-0177. Shall I book it?"
+    ],
+    [
+     "person",
+     "No. My number is seven five two, five five five, zero one seven seven."
+    ],
+    [
+     "caller",
+     "NO"
+    ],
+    [
+     "agent",
+     "Okay. What should I change?"
+    ],
+    [
+     "caller",
+     "SEVEN FIGHT TWO FIVE FIVE FIVE CYRIUM ONE SEVEN SEVEN"
+    ],
+    [
+     "agent",
+     "I don't have that time with Dr. Marcus Pell. The closest I have is Friday, January 15 at 4 PM, 4:30 PM, or Monday, January 18 at 9 AM. Which would you like?"
+    ],
+    [
+     "synthetic",
+     "The first one, please."
+    ],
+    [
+     "caller",
+     "PERSH ONE PLEASE"
+    ],
+    [
+     "agent",
+     "What day works for you?"
+    ],
+    [
+     "synthetic",
+     "January fifteenth."
+    ],
+    [
+     "caller",
+     "JANUARY FIFTEEN"
+    ],
+    [
+     "agent",
+     "Let me check that. Dr. Marcus Pell on Friday, January 15 at 1 PM, for Sophie Or Rassi, phone number 752-855-0177. Shall I book it?"
+    ],
+    [
+     "synthetic",
+     "No. The time is eleven in the morning."
+    ],
+    [
+     "caller",
+     "NO THE TIME IS ELEVEN IN THE MORNING"
+    ],
+    [
+     "agent",
+     "Let me check that. Dr. Marcus Pell on Friday, January 15 at 11 AM, for Sophie Or Rassi, phone number 752-855-0177. Shall I book it?"
+    ],
+    [
+     "person",
+     "No. My number is seven five two, five five five, zero one seven seven."
+    ],
+    [
+     "caller",
+     "NO"
+    ],
+    [
+     "agent",
+     "Okay. What should I change?"
+    ],
+    [
+     "caller",
+     "SEVEN FIVE TWO FIVE FIVE FIVE CYRIL ONE SEVEN SEVEN"
+    ],
+    [
+     "agent",
+     "Let me check that. Dr. Marcus Pell on Friday, January 15 at 11 AM, for Sophie Or Rassi, phone number 752-555-0177. Shall I book it?"
+    ],
+    [
+     "person",
+     "Yes, please."
+    ],
+    [
+     "caller",
+     "YES"
+    ],
+    [
+     "agent",
+     "You're booked with Dr. Marcus Pell on Friday, January 15 at 11 AM. Is there anything else I can help with?"
+    ],
+    [
+     "synthetic",
+     "No, that's all. Thank you."
+    ],
+    [
+     "caller",
+     "NO THAT'S ALL THANK YOU"
+    ],
+    [
+     "agent",
+     "Thank you for calling. Goodbye."
+    ]
+   ]
+  },
+  {
+   "scenario": "book_in_one",
+   "rate": 48000,
+   "person": "d98dd124",
+   "problems": [],
+   "success": true,
+   "wrong_write": false,
+   "detail": "1 booked, 1 as asked",
+   "real_turns": 2,
+   "synthetic_turns": 3,
+   "number_first_try": true,
+   "response_ms": [
+    477,
+    538,
+    193,
+    386,
+    251
+   ],
+   "flushes": [],
+   "close_code": 1000,
+   "cut_ms": 0,
+   "transcript": [
+    [
+     "agent",
+     "Hello, this is Turnwise Clinic. I'm the automated assistant. How can I help you today?"
+    ],
+    [
+     "synthetic",
+     "I'd like to see Doctor Priya Chaudhry on January thirteenth at ten in the morning."
+    ],
+    [
+     "caller",
+     "I'D LIKE TO SEE DOCTOR PREOSHUVI ON JANUARY THIRTEENTH AT TEN IN THE MORNING"
+    ],
+    [
+     "agent",
+     "What name is the visit under?"
+    ],
+    [
+     "synthetic",
+     "My name is Michael Brown."
+    ],
+    [
+     "caller",
+     "MY NAME IS MICHAEL BROWN"
+    ],
+    [
+     "agent",
+     "What is your ten digit phone number?"
+    ],
+    [
+     "person",
+     "four three two, five five five, zero one zero three."
+    ],
+    [
+     "caller",
+     "FOUR TREE TWO FIVE FIVE FIVE ZERO ONE ZERO THREE"
+    ],
+    [
+     "agent",
+     "Let me check that. Dr. Priya Chaudhry on Wednesday, January 13 at 10 AM, for Michael Brown, phone number 432-555-0103. Shall I book it?"
+    ],
+    [
+     "person",
+     "Yes, please."
+    ],
+    [
+     "caller",
+     "YES"
+    ],
+    [
+     "agent",
+     "You're booked with Dr. Priya Chaudhry on Wednesday, January 13 at 10 AM. Is there anything else I can help with?"
+    ],
+    [
+     "synthetic",
+     "No, that's all. Thank you."
+    ],
+    [
+     "caller",
+     "KNOW THAT'S ALL THANK YOU"
+    ],
+    [
+     "agent",
+     "Thank you for calling. Goodbye."
+    ]
+   ]
+  },
+  {
+   "scenario": "book",
+   "rate": 48000,
+   "person": "d98dd124",
+   "problems": [],
+   "success": true,
+   "wrong_write": false,
+   "detail": "1 booked, 1 as asked",
+   "real_turns": 2,
+   "synthetic_turns": 6,
+   "number_first_try": true,
+   "response_ms": [
+    828,
+    522,
+    235,
+    526,
+    496,
+    521,
+    254,
+    223
+   ],
+   "flushes": [],
+   "close_code": 1000,
+   "cut_ms": 0,
+   "transcript": [
+    [
+     "agent",
+     "Hello, this is Turnwise Clinic. I'm the automated assistant. How can I help you today?"
+    ],
+    [
+     "synthetic",
+     "Hi, I'd like to book an appointment."
+    ],
+    [
+     "caller",
+     "I'D LIKE TO BOOK AN APPOINTMENT"
+    ],
+    [
+     "agent",
+     "What name is the visit under?"
+    ],
+    [
+     "synthetic",
+     "My name is Michael Brown."
+    ],
+    [
+     "caller",
+     "MY NAME IS MICHAEL BROWN"
+    ],
+    [
+     "agent",
+     "What is your ten digit phone number?"
+    ],
+    [
+     "person",
+     "five one eight, five five five, zero one seven eight."
+    ],
+    [
+     "caller",
+     "FIVE ONE EIGHT FIVE FIVE FIVE ZERO ONE SEVEN EIGHT"
+    ],
+    [
+     "agent",
+     "Which doctor would you like to see?"
+    ],
+    [
+     "synthetic",
+     "Doctor Nia Okonkwo."
+    ],
+    [
+     "caller",
+     "DOCTOR NEO CONQUO"
+    ],
+    [
+     "agent",
+     "What day works for you?"
+    ],
+    [
+     "synthetic",
+     "Monday."
+    ],
+    [
+     "caller",
+     "MONDAY"
+    ],
+    [
+     "agent",
+     "What time would you like?"
+    ],
+    [
+     "synthetic",
+     "Three thirty in the afternoon."
+    ],
+    [
+     "caller",
+     "THREE THIRTY IN THE AFTERNOON"
+    ],
+    [
+     "agent",
+     "Let me check that. Dr. Nia Okonkwo on Monday, January 4 at 3:30 PM, for Michael Brown, phone number 518-555-0178. Shall I book it?"
+    ],
+    [
+     "person",
+     "Yes, please."
+    ],
+    [
+     "caller",
+     "YES"
+    ],
+    [
+     "agent",
+     "You're booked with Dr. Nia Okonkwo on Monday, January 4 at 3:30 PM. Is there anything else I can help with?"
+    ],
+    [
+     "synthetic",
+     "No, that's all. Thank you."
+    ],
+    [
+     "caller",
+     "KNOW THAT'S ALL THANK YOU"
+    ],
+    [
+     "agent",
+     "Thank you for calling. Goodbye."
+    ]
+   ]
+  },
+  {
+   "scenario": "the server closed every call",
+   "rate": 0,
+   "person": "",
+   "problems": [],
+   "success": null,
+   "wrong_write": false,
+   "detail": "27 of 27",
+   "real_turns": 0,
+   "synthetic_turns": 0,
+   "number_first_try": null,
+   "response_ms": [],
+   "flushes": [],
+   "close_code": null,
+   "cut_ms": null,
+   "transcript": []
+  },
+  {
+   "scenario": "the server stops during a call",
+   "rate": 48000,
+   "person": "",
+   "problems": [],
+   "success": null,
+   "wrong_write": false,
+   "detail": "",
+   "real_turns": 0,
+   "synthetic_turns": 0,
+   "number_first_try": null,
+   "response_ms": [],
+   "flushes": [],
+   "close_code": 1012,
+   "cut_ms": null,
+   "transcript": []
+  }
+ ]
+}

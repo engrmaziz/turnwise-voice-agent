@@ -64,7 +64,6 @@ def _zipformer(settings: Settings, speech_wav: Path) -> BenchRow:
             tokens=tokens,
             sample_rate=settings.ws_sample_rate_hz,
             hotword_score=settings.hotword_score,
-            bpe_vocab=Path(settings.asr_zipformer_bpe_vocab_path),
             bpe_model=Path(settings.asr_zipformer_bpe_model_path),
         )
         warmup_recognizer(recognizer, settings.ws_sample_rate_hz)

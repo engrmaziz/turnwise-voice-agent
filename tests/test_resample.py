@@ -7,9 +7,10 @@ import math
 import struct
 import time
 
+import numpy as np
 import pytest
 
-from pipeline.audio.format import resample_mono_pcm16
+from pipeline.audio.format import PhoneUpsampler, resample_mono_pcm16
 
 
 def _sine(hz: float, rate: int, seconds: float, amp: float = 0.2) -> bytes:
@@ -68,3 +69,26 @@ def test_resample_p50_logged() -> None:
     p50 = measured[len(measured) // 2]
     assert p50 < 50.0
     test_resample_p50_logged.p50_ms = p50  # type: ignore[attr-defined]
+
+
+def test_the_phone_upsampler_is_continuous_and_leaves_no_image() -> None:
+    pcm = _sine(3000, 8000, 0.4)
+    frames = [pcm[at : at + 320] for at in range(0, len(pcm), 320)]
+    upsampler = PhoneUpsampler()
+    out = b"".join(upsampler.push(frame) for frame in frames)
+    assert out == PhoneUpsampler().push(pcm)
+    assert len(out) == 2 * len(pcm)
+
+    def power(pcm16: bytes, hz: int) -> float:
+        spectrum = np.abs(np.fft.rfft(np.frombuffer(pcm16, dtype="<i2")[640:].astype(float)))
+        size = len(pcm16) // 2 - 640
+        return float(np.max(spectrum[(hz - 50) * size // 16000 : (hz + 50) * size // 16000]))
+
+    # 3 kHz mirrored at 4 kHz is 5 kHz. Straight lines leave it nearly as loud.
+    assert power(out, 5000) < power(out, 3000) / 100
+    assert power(resample_mono_pcm16(pcm, 8000, 16000), 5000) > power(out, 3000) / 5
+
+
+def test_the_phone_upsampler_keeps_the_level() -> None:
+    out = PhoneUpsampler().push(struct.pack("<h", 1000) * 800)
+    assert set(struct.unpack(f"<{len(out) // 2}h", out)[100:]) == {1000}

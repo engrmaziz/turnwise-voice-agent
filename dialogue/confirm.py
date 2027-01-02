@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dialogue.repair import bump_attempt
 from dialogue.slots import CRITICAL_SLOTS, DialogueState, SlotValue
 from server.config import Settings
 
@@ -35,17 +36,5 @@ def apply_yes(state: DialogueState, played_text: str) -> DialogueState:
 
 
 def apply_no(state: DialogueState) -> DialogueState:
-    """Clear pending slots and increment attempts. Confirmed slots stay."""
-    slots = {key: item for key, item in state.slots.items() if item.status == "confirmed"}
-    attempts = dict(state.attempts)
-    for key, item in state.slots.items():
-        if item.status == "pending":
-            attempts[key] = attempts.get(key, 0) + 1
-    return state.model_copy(
-        update={
-            "slots": slots,
-            "attempts": attempts,
-            "played_text": "",
-            "played_slots": {},
-        }
-    )
+    """Withdraw the readback and keep the values, so one wrong detail costs one answer."""
+    return bump_attempt(state, "confirm").model_copy(update={"played_text": "", "played_slots": {}})

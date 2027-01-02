@@ -39,7 +39,7 @@ class EmotionHandler:
         if event.kind is not EventKind.TURN_END:
             return
         get_current_span().set_attribute("model", self._scorer.model_name)
-        pcm = _concat_pcm(self._session.snapshot_pcm())
+        pcm = self._session.utterance_pcm()
         stamped = event.generation
         started = time.perf_counter()
         try:
@@ -64,9 +64,3 @@ class EmotionHandler:
             return
         self._session.last_emotion = probs
         self.emitted += 1
-
-
-def _concat_pcm(frames: dict[int, bytes]) -> bytes:
-    if not frames:
-        return b""
-    return b"".join(frames[index] for index in sorted(frames))

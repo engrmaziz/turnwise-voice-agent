@@ -65,3 +65,12 @@ def test_on_disk_zipformer_bpe_model_matches_lock() -> None:
     assert len(expected) == 64
     verify_file(_BPE_MODEL, expected)
     assert _BPE_MODEL.stat().st_size == 244_865
+
+
+@pytest.mark.parametrize("name", ["parakeet_ctc_110m_int8", "parakeet_ctc_110m_tokens"])
+def test_on_disk_number_reader_matches_lock(name: str) -> None:
+    row = _row(name)
+    path = Path(str(row["path"]))
+    if not path.is_file():
+        pytest.skip("number reader not on this checkout")
+    verify_file(path, str(row["sha256"]))

@@ -1,29 +1,48 @@
-"""Empty retrieval refuses. Ungrounded counter stays 0."""
+"""The FAQ answers with its own text or says it does not know."""
 
 from pathlib import Path
 
-from prometheus_client import CollectorRegistry
+import pytest
 
-from pipeline.metrics import build_stage_metrics
-from tests.support import counter_value
+from server.config import Settings
 from tools.faq import load_chunks, retrieve
 
-
-def test_empty_retrieval_returns_refusal() -> None:
-    chunks = load_chunks(Path("data/faq.md"))
-    hit = retrieve("zzzzzyyyyy xxxxxwwww qqqqvvvv", chunks, min_score=0.2)
-    assert hit is None
-    hours = retrieve("what are your hours", chunks, min_score=0.2)
-    assert hours is not None
-    assert hours.chunk_id
-    assert hours.chunk_id in hours.reply
+CHUNKS = load_chunks(Path("data/faq.md"))
+MIN_SCORE = Settings().faq_min_score
 
 
-def test_ungrounded_counter_stays_zero_on_empty() -> None:
-    registry = CollectorRegistry()
-    metrics = build_stage_metrics(registry)
-    chunks = load_chunks(Path("data/faq.md"))
-    hit = retrieve("zzzzzyyyyy xxxxxwwww qqqqvvvv", chunks, min_score=0.2)
-    assert hit is None
-    # Refusal is not an ungrounded answer. Do not increment.
-    assert counter_value(metrics.faq_ungrounded) == 0.0
+@pytest.mark.parametrize(
+    ("question", "heading"),
+    [
+        ("what are your hours", "Hours"),
+        ("are you open on saturday", "Hours"),
+        ("where are you located", "Location"),
+        ("is there parking", "Location"),
+        ("do you take walk ins", "Walk-ins"),
+        ("do i need a referral", "Referral"),
+    ],
+)
+def test_a_known_question_gets_its_section(question: str, heading: str) -> None:
+    hit = retrieve(question, CHUNKS, min_score=MIN_SCORE)
+    assert hit is not None
+    chunk = next(item for item in CHUNKS if item.chunk_id == hit.chunk_id)
+    assert chunk.heading == heading
+    assert hit.reply == chunk.text
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "do you take my insurance",
+        "how much does a visit cost",
+        "can you prescribe antibiotics",
+        "zyzzyva xylophone",
+        "",
+    ],
+)
+def test_an_unknown_question_is_refused(question: str) -> None:
+    assert retrieve(question, CHUNKS, min_score=MIN_SCORE) is None
+
+
+def test_keywords_are_never_spoken() -> None:
+    assert all("Keywords" not in chunk.text and "[" not in chunk.text for chunk in CHUNKS)

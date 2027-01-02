@@ -52,7 +52,7 @@ def test_health_and_empty_ttfa_histogram(settings: Settings) -> None:
     assert "turnwise_fsm_transitions_total" in body
     assert "turnwise_calendar_conflicts_total" in body
     assert "turnwise_urgent_keyword_total" in body
-    assert "turnwise_faq_ungrounded_total" in body
+    assert "turnwise_handoff_webhook_errors_total" in body
     assert "turnwise_planner_paraphrase_discard_total" in body
     assert "turnwise_chunk_flush_total" in body
     assert "turnwise_tts_cache_hits_total" in body

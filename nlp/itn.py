@@ -172,8 +172,8 @@ def apply_rules(spoken: str) -> str:
 
 def _clocks(text: str) -> str:
     def repl(match: re.Match[str]) -> str:
-        hour = _HOUR_WORDS[match.group("hour")]
-        minute_key = match.group("minute").replace("  ", " ").strip()
+        hour = _HOUR_WORDS[match.group("hour").lower()]
+        minute_key = " ".join(match.group("minute").lower().split())
         minute = _MINUTE_WORDS[minute_key]
         return f"{hour}:{minute:02d}"
 

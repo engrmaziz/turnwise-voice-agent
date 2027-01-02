@@ -56,6 +56,10 @@ class StageMetrics:
     audio_clipped: Counter
     asr_finalize: Histogram
     asr_dropped_generation: Counter
+    asr_timeouts: Counter
+    numbers_reread: Counter
+    no_input: Counter
+    intent_source: Counter
     asr_stable_lag: Histogram
     hotword_updates: Counter
     itn_errors: Counter
@@ -70,7 +74,6 @@ class StageMetrics:
     playback_unmap: Counter
     playback_ack_ahead: Counter
     cancel_latency: Histogram
-    response_gap: Histogram
     early_cutoff: Counter
     false_barge_in: Counter
     missed_barge_in: Counter
@@ -83,9 +86,10 @@ class StageMetrics:
     confirm_explicit: Counter
     repair_total: Counter
     handoff_total: Counter
+    handoff_webhook_errors: Counter
     llm_seconds: Histogram
     llm_timeouts: Counter
-    faq_ungrounded: Counter
+    faq_total: Counter
     proposal_rejects: Counter
     calendar_seconds: Histogram
     calendar_conflicts: Counter
@@ -223,12 +227,34 @@ def build_stage_metrics(registry: CollectorRegistry) -> StageMetrics:
         ),
         audio_dead=Counter(
             "turnwise_audio_dead",
-            "Sessions closed after a silent microphone window.",
+            "Times a call was flagged for a silent microphone window.",
+            registry=registry,
+        ),
+        asr_timeouts=Counter(
+            "turnwise_asr_timeouts",
+            "ASR calls that missed the deadline, by push or finish.",
+            ["call"],
+            registry=registry,
+        ),
+        intent_source=Counter(
+            "turnwise_intent_source",
+            "Which layer named the caller's intent: rules, model, or none.",
+            ["source"],
+            registry=registry,
+        ),
+        no_input=Counter(
+            "turnwise_no_input",
+            "Times the caller stayed quiet past no_input_ms.",
             registry=registry,
         ),
         audio_clipped=Counter(
             "turnwise_audio_clipped",
             "Sessions flagged for clipping.",
+            registry=registry,
+        ),
+        numbers_reread=Counter(
+            "turnwise_numbers_reread",
+            "Phone numbers that the second listen heard differently.",
             registry=registry,
         ),
         asr_finalize=Histogram(
@@ -319,12 +345,6 @@ def build_stage_metrics(registry: CollectorRegistry) -> StageMetrics:
             buckets=(0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0),
             registry=registry,
         ),
-        response_gap=Histogram(
-            "turnwise_response_gap_seconds",
-            "TURN_END to first server outbound PCM write. Not TTFA.",
-            buckets=_TTFA_BUCKETS,
-            registry=registry,
-        ),
         early_cutoff=Counter(
             "turnwise_early_cutoff",
             "TURN_END labeled as firing before the scenario's last token.",
@@ -384,6 +404,11 @@ def build_stage_metrics(registry: CollectorRegistry) -> StageMetrics:
             labelnames=("slot",),
             registry=registry,
         ),
+        handoff_webhook_errors=Counter(
+            "turnwise_handoff_webhook_errors",
+            "Callback requests the webhook did not accept. The database row remains.",
+            registry=registry,
+        ),
         handoff_total=Counter(
             "turnwise_handoff",
             "Handoffs by reason.",
@@ -401,9 +426,10 @@ def build_stage_metrics(registry: CollectorRegistry) -> StageMetrics:
             "LLM client calls that exceeded llm_timeout_ms.",
             registry=registry,
         ),
-        faq_ungrounded=Counter(
-            "turnwise_faq_ungrounded",
-            "FAQ replies emitted with zero chunk ids.",
+        faq_total=Counter(
+            "turnwise_faq",
+            "FAQ questions, answered from a chunk or refused.",
+            labelnames=("outcome",),
             registry=registry,
         ),
         proposal_rejects=Counter(
@@ -532,11 +558,6 @@ def build_stage_metrics(registry: CollectorRegistry) -> StageMetrics:
             registry=registry,
         ),
     )
-
-
-def observe_response_gap(metrics: StageMetrics, turn_end_ts: float, first_audio_ts: float) -> None:
-    """Record first outbound write minus TURN_END. Both clocks are monotonic."""
-    metrics.response_gap.observe(max(0.0, first_audio_ts - turn_end_ts))
 
 
 def observe_ttfa(

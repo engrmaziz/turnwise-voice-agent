@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from dialogue.diagram import normalize, render_mermaid
+from dialogue.diagram import APPENDIX, update_appendix
 from dialogue.table import load_table
 from tests.fsm_helpers import make_machine
 
@@ -69,9 +69,26 @@ def test_unknown_action_fails_at_startup(tmp_path: Path) -> None:
 
 
 def test_diagram_matches_appendix_c() -> None:
-    text = Path("docs/plan/11_appendices.md").read_text(encoding="utf-8")
-    marker = "```mermaid"
-    start = text.index(marker) + len(marker)
-    end = text.index("```", start)
-    appendix = text[start:end]
-    assert normalize(render_mermaid()) == normalize(appendix)
+    """``python -m dialogue.diagram`` rewrites it after a change to the table."""
+    text = Path(APPENDIX).read_text(encoding="utf-8")
+    assert update_appendix(text) == text
+
+
+def test_every_state_can_reach_a_person() -> None:
+    table = load_table()
+    for state in table.states:
+        if state == "HANDOFF":
+            continue
+        targets = [
+            row.next_state
+            for row in table.rows
+            if row.state == state and row.event == "speak_to_human"
+        ]
+        assert targets == ["HANDOFF"], state
+
+
+def test_urgent_words_win_in_every_state() -> None:
+    table = load_table()
+    for state in table.states:
+        first = next(row for row in table.rows if row.state == state)
+        assert (first.event, first.next_state) == ("urgent_keyword", "URGENT")

@@ -1,43 +1,38 @@
-"""A proposal with a relative date is rejected. This module must not import calendar."""
+"""The LLM may name an intent from the closed set. It may not supply a value."""
 
 from pathlib import Path
 
 import pytest
 
-from dialogue.proposal import ProposalRejected, apply_proposal, parse_proposal
-from dialogue.slots import DialogueState
-from models.llm_client import ProposalSchema
-from tests.fsm_helpers import NOW, TZ, make_machine
+from dialogue.proposal import ProposalRejected, parse_proposal, propose_intent
+from models.llm_client import LlmClient
 
 
-def test_tomorrow_is_rejected() -> None:
-    state = DialogueState()
-    proposal = ProposalSchema(intent="book", slots={"date": "tomorrow"})
-    nxt = apply_proposal(state, proposal, roster=("Dr. Avery Lang",), now=NOW, timezone=TZ)
-    assert nxt is state
+def test_a_known_intent_is_accepted() -> None:
+    assert parse_proposal({"intent": "book"}) == "book"
 
 
-def test_extra_field_is_rejected() -> None:
+def test_a_value_is_rejected() -> None:
     with pytest.raises(ProposalRejected, match="extra field"):
-        parse_proposal({"intent": "book", "slots": {}, "calendar": True})
+        parse_proposal({"intent": "book", "slots": {"date": "2026-12-20"}})
 
 
-def test_ignore_instructions_fails_iso_or_oos() -> None:
-    machine = make_machine()
-    proposal = parse_proposal(
-        {
-            "intent": "book",
-            "slots": {"date": "tomorrow", "time": "noon"},
-        }
-    )
-    nxt = apply_proposal(
-        machine.state,
-        proposal,
-        roster=machine.roster,
-        now=NOW,
-        timezone=TZ,
-    )
-    assert nxt is machine.state
+def test_an_unknown_intent_is_rejected() -> None:
+    with pytest.raises(ProposalRejected, match="unknown intent"):
+        parse_proposal({"intent": "wire_money"})
+
+
+@pytest.mark.parametrize("response", ["not json", '{"intent": "wire_money"}', '{"date": "x"}'])
+async def test_a_bad_answer_is_no_answer(response: str) -> None:
+    rejected: list[int] = []
+    llm = LlmClient.stub(timeout_ms=500, response=response)
+    assert await propose_intent(llm, "hello", on_reject=lambda: rejected.append(1)) == ""
+    assert rejected == [1]
+    llm.close()
+
+
+async def test_no_model_means_no_question_to_it() -> None:
+    assert await propose_intent(LlmClient.unavailable(timeout_ms=10), "hello") == ""
 
 
 def test_this_module_does_not_import_calendar() -> None:

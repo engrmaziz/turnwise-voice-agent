@@ -87,9 +87,9 @@ class ChunkerHandler:
             flushed, rest = chunk_stream(self._buffer, self._first, self._settings)
             if not flushed:
                 break
+            self._buffer = rest
             for piece in flushed:
                 await self._emit_chunk(piece, reason="boundary")
-            self._buffer = rest
             self._first = False
 
     async def _hold(self) -> None:
@@ -113,6 +113,9 @@ class ChunkerHandler:
         payload: dict[str, JsonValue] = dict(self._payload)
         payload["text"] = text
         payload["first_chunk"] = 1 if self._first else 0
+        if self._buffer.strip():
+            # Only the last clause may end the call.
+            payload.pop("end_call", None)
         event = self._session.create_event(EventKind.TTS_CHUNK, payload)
         self.emitted += 1
         _LOG.info(

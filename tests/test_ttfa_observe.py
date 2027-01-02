@@ -38,7 +38,7 @@ def _handler(harness: Harness, pool: TtsPool, playback: PlaybackCursor) -> Audio
         settings=harness.settings,
         metrics=harness.metrics,
         pool=pool,
-        cache=TtsCache(warmup_ids=frozenset()),
+        cache=TtsCache(),
         playback=playback,
         send=None,
     )

@@ -1,0 +1,97 @@
+[
+ {
+  "speakers": 60,
+  "snr_db": null,
+  "hotword_score": 2.0,
+  "exact": {
+   "phone": "59/60",
+   "name": "58/60",
+   "doctor": "56/60",
+   "date": "60/60",
+   "time": "60/60",
+   "yes": "57/60",
+   "no": "60/60",
+   "book": "59/60",
+   "cancel": "59/60",
+   "reschedule": "60/60",
+   "urgent": "60/60"
+  },
+  "rate": {
+   "phone": 0.983,
+   "name": 0.967,
+   "doctor": 0.933,
+   "date": 1.0,
+   "time": 1.0,
+   "yes": 0.95,
+   "no": 1.0,
+   "book": 0.983,
+   "cancel": 0.983,
+   "reschedule": 1.0,
+   "urgent": 1.0
+  },
+  "misses": [
+   {
+    "said": "Yes, please.",
+    "heard": "IF PLEASE",
+    "got": ""
+   },
+   {
+    "said": "Doctor Khan, please.",
+    "heard": "DOCTOR COLEM PLEASE",
+    "got": ""
+   },
+   {
+    "said": "I'd like to book an appointment.",
+    "heard": "A LICTABLE GOOD APPOINTMENT",
+    "got": ""
+   },
+   {
+    "said": "Doctor Khan, please.",
+    "heard": "DOCTOR COMPLETE",
+    "got": ""
+   },
+   {
+    "said": "My name is Fatima Hassan.",
+    "heard": "MY NAME IS FAIN",
+    "got": "Fain"
+   },
+   {
+    "said": "Doctor Yasmin Farouk, please.",
+    "heard": "DOCTOR YVONSERIC PLEASE",
+    "got": ""
+   },
+   {
+    "said": "three three six, five five five, zero one three four.",
+    "heard": "TWO THREE SIX FIVE FIVE FIVE ZERO ONE THREE FOUR",
+    "got": "2365550134"
+   },
+   {
+    "said": "My name is Sofia Rossi.",
+    "heard": "MY NAME IS SOPHIE HURRAH",
+    "got": "Sophie Hurrah"
+   },
+   {
+    "said": "Yes, please.",
+    "heard": "HIS PLETE",
+    "got": ""
+   },
+   {
+    "said": "Yes, please.",
+    "heard": "IF PLEASE",
+    "got": ""
+   },
+   {
+    "said": "I want to cancel my appointment.",
+    "heard": "I WANT TO COUNT FOR MY APPOINTMENT",
+    "got": ""
+   },
+   {
+    "said": "Doctor Rafael Ortiz, please.",
+    "heard": "DOCTOR ROUGH WERE TEASED PLEASE",
+    "got": ""
+   }
+  ],
+  "channel": "phone",
+  "sample_rate": 8000
+ }
+]

@@ -140,63 +140,149 @@ Environment prefix `TURNWISE_`. Types are Python types on `Settings`. STARTING P
 
 ## C. FSM transition table
 
-Guards are named functions, not expressions. `kw` is the urgent keyword matcher. `nlu` is the validated NLU or proposal. `yes`/`no` are confirm slot values.
+Generated from `dialogue/transitions.toml` by `python -m dialogue.diagram`. For one state and event, the first row whose guard passes wins. An event with no row changes nothing.
 
-| State | Event / intent | Guard | Action | Next |
+| State | Event | Guard | Action | Next |
 |---|---|---|---|---|
-| `*` except `URGENT` | spoken contains keyword | `kw` | `urgent_message` | `URGENT` |
-| `*` except `HANDOFF` | `speak_to_human` | none | `handoff` | `HANDOFF` |
-| `GREET` | session start | none | `say_greeting` | `IDENTIFY_PATIENT` |
-| `IDENTIFY_PATIENT` | slots name+phone or name+dob | `valid_identity` | `set_patient` | `COLLECT_INTENT` |
-| `IDENTIFY_PATIENT` | missing identity | none | `ask_slot` | `IDENTIFY_PATIENT` |
-| `IDENTIFY_PATIENT` | attempts≥3 | `repair_handoff` | `handoff` | `HANDOFF` |
-| `COLLECT_INTENT` | `book`/`reschedule`/`cancel`/`check_appointment` | `known_intent` | `set_intent` | `COLLECT_SLOTS` |
-| `COLLECT_INTENT` | `faq` | none | `faq_enter` | `FAQ` |
-| `COLLECT_INTENT` | `out_of_scope` | none | `ask_intent` | `COLLECT_INTENT` |
-| `COLLECT_SLOTS` | slot filled valid | `schema_missing` | `ask_slot` | `COLLECT_SLOTS` |
-| `COLLECT_SLOTS` | all required valid | `schema_complete` | `confirm` | `CONFIRM` |
-| `COLLECT_SLOTS` | invalid slot | none | `repair` | `COLLECT_SLOTS` |
-| `CONFIRM` | `yes`, `played_text` non-empty and equals pending | `bind_played` | `execute` | `EXECUTE` |
-| `CONFIRM` | `yes`, `played_text` empty | none | `confirm` | `CONFIRM` |
-| `CONFIRM` | `no` | none | `clear_pending` | `COLLECT_SLOTS` |
-| `EXECUTE` | tool ok | none | `say_done` | `CLOSE` |
-| `EXECUTE` | conflict | none | `reoffer` | `COLLECT_SLOTS` |
-| `EXECUTE` | error after retry | none | `handoff` | `HANDOFF` |
-| `FAQ` | retrieval hit | `faq_hit` | `say_faq` | `COLLECT_INTENT` |
-| `FAQ` | miss | none | `say_faq_refuse` | `COLLECT_INTENT` |
-| `CLOSE` | new intent | none | `set_intent` | `COLLECT_SLOTS` |
-| `CLOSE` | goodbye | none | `say_goodbye` | `CLOSE` |
-| `URGENT` | any | none | `urgent_message` | `URGENT` |
-| `HANDOFF` | any | none | `handoff` | `HANDOFF` |
-| `*` | `offer_human` yes | `offer_latched` | `handoff` | `HANDOFF` |
+| `*` | `urgent_keyword` | `kw` | `urgent_message` | `URGENT` |
+| `*` except `URGENT`, `HANDOFF` | `urgent_intent` | `none` | `ask_emergency` | same |
+| `*` except `URGENT`, `HANDOFF` | `emergency_yes` | `none` | `urgent_message` | `URGENT` |
+| `*` except `URGENT`, `HANDOFF` | `emergency_no` | `none` | `resume` | same |
+| `*` except `HANDOFF` | `speak_to_human` | `none` | `handoff` | `HANDOFF` |
+| `*` except `URGENT`, `HANDOFF` | `asr_collapse` | `none` | `handoff_asr` | `HANDOFF` |
+| `*` except `HANDOFF` | `offer_human_yes` | `offer_latched` | `handoff` | `HANDOFF` |
+| `*` except `URGENT`, `HANDOFF` | `offer_human_no` | `none` | `resume` | same |
+| `*` except `URGENT`, `HANDOFF` | `goodbye` | `none` | `say_goodbye` | `CLOSE` |
+| `*` except `URGENT` | `not_heard` | `none` | `say_again` | same |
+| `*` except `URGENT` | `no_input` | `none` | `still_there` | same |
+| `*` except `URGENT` | `no_input_end` | `none` | `hang_up_quiet` | `CLOSE` |
+| `GREET` | `session_start` | `none` | `say_greeting` | `IDENTIFY_PATIENT` |
+| `IDENTIFY_PATIENT` | `abandon` | `none` | `abandon` | `CLOSE` |
+| `IDENTIFY_PATIENT` | `nlu` | `repair_handoff` | `handoff` | `HANDOFF` |
+| `IDENTIFY_PATIENT` | `nlu` | `faq_intent` | `faq_enter` | `FAQ` |
+| `IDENTIFY_PATIENT` | `nlu` | `slot_invalid` | `repair` | `IDENTIFY_PATIENT` |
+| `IDENTIFY_PATIENT` | `nlu` | `ready_to_confirm` | `confirm` | `CONFIRM` |
+| `IDENTIFY_PATIENT` | `nlu` | `needs_lookup` | `lookup` | `LOOKUP` |
+| `IDENTIFY_PATIENT` | `nlu` | `identified_request` | `ask_slot` | `COLLECT_SLOTS` |
+| `IDENTIFY_PATIENT` | `nlu` | `valid_identity` | `set_patient` | `COLLECT_INTENT` |
+| `IDENTIFY_PATIENT` | `nlu` | `no_request` | `ask_intent` | `IDENTIFY_PATIENT` |
+| `IDENTIFY_PATIENT` | `nlu` | `none` | `ask_slot` | `IDENTIFY_PATIENT` |
+| `COLLECT_INTENT` | `nlu` | `repair_handoff` | `handoff` | `HANDOFF` |
+| `COLLECT_INTENT` | `nlu` | `faq_intent` | `faq_enter` | `FAQ` |
+| `COLLECT_INTENT` | `nlu` | `slot_invalid` | `repair` | `COLLECT_INTENT` |
+| `COLLECT_INTENT` | `nlu` | `ready_to_confirm` | `confirm` | `CONFIRM` |
+| `COLLECT_INTENT` | `nlu` | `needs_lookup` | `lookup` | `LOOKUP` |
+| `COLLECT_INTENT` | `nlu` | `known_intent` | `set_intent` | `COLLECT_SLOTS` |
+| `COLLECT_INTENT` | `nlu` | `none` | `ask_intent` | `COLLECT_INTENT` |
+| `COLLECT_SLOTS` | `abandon` | `none` | `abandon` | `CLOSE` |
+| `COLLECT_SLOTS` | `nlu` | `repair_handoff` | `handoff` | `HANDOFF` |
+| `COLLECT_SLOTS` | `nlu` | `faq_intent` | `faq_enter` | `FAQ` |
+| `COLLECT_SLOTS` | `nlu` | `slot_invalid` | `repair` | `COLLECT_SLOTS` |
+| `COLLECT_SLOTS` | `nlu` | `names_change` | `drop_slot` | `COLLECT_SLOTS` |
+| `COLLECT_SLOTS` | `nlu` | `ready_to_confirm` | `confirm` | `CONFIRM` |
+| `COLLECT_SLOTS` | `nlu` | `needs_lookup` | `lookup` | `LOOKUP` |
+| `COLLECT_SLOTS` | `nlu` | `none` | `ask_slot` | `COLLECT_SLOTS` |
+| `LOOKUP` | `visits_none_new` | `none` | `book_instead` | `COLLECT_SLOTS` |
+| `LOOKUP` | `visits_none` | `lookup_exhausted` | `handoff` | `HANDOFF` |
+| `LOOKUP` | `visits_none` | `none` | `not_found` | `COLLECT_SLOTS` |
+| `LOOKUP` | `visits_found` | `check_request` | `say_visits` | `CLOSE` |
+| `LOOKUP` | `visits_found` | `ready_to_confirm` | `confirm` | `CONFIRM` |
+| `LOOKUP` | `visits_found` | `one_visit` | `ask_slot` | `COLLECT_SLOTS` |
+| `LOOKUP` | `visits_found` | `none` | `ask_which` | `COLLECT_SLOTS` |
+| `LOOKUP` | `tool_error` | `none` | `handoff` | `HANDOFF` |
+| `CONFIRM` | `slot_taken` | `none` | `reoffer` | `COLLECT_SLOTS` |
+| `CONFIRM` | `tool_error` | `none` | `handoff` | `HANDOFF` |
+| `CONFIRM` | `abandon` | `none` | `abandon` | `CLOSE` |
+| `CONFIRM` | `yes` | `bind_played` | `execute` | `EXECUTE` |
+| `CONFIRM` | `yes` | `none` | `confirm` | `CONFIRM` |
+| `CONFIRM` | `no` | `repair_handoff` | `handoff` | `HANDOFF` |
+| `CONFIRM` | `no` | `names_detail` | `drop_slot` | `COLLECT_SLOTS` |
+| `CONFIRM` | `no` | `none` | `ask_change` | `COLLECT_SLOTS` |
+| `CONFIRM` | `nlu` | `repair_handoff` | `handoff` | `HANDOFF` |
+| `CONFIRM` | `nlu` | `faq_intent` | `faq_enter` | `FAQ` |
+| `CONFIRM` | `nlu` | `slot_invalid` | `repair` | `COLLECT_SLOTS` |
+| `CONFIRM` | `nlu` | `ready_to_confirm` | `confirm` | `CONFIRM` |
+| `CONFIRM` | `nlu` | `needs_lookup` | `lookup` | `LOOKUP` |
+| `CONFIRM` | `nlu` | `none` | `ask_slot` | `COLLECT_SLOTS` |
+| `EXECUTE` | `tool_ok` | `none` | `say_done` | `CLOSE` |
+| `EXECUTE` | `tool_conflict` | `none` | `reoffer` | `COLLECT_SLOTS` |
+| `EXECUTE` | `tool_error` | `retry_exhausted` | `handoff` | `HANDOFF` |
+| `EXECUTE` | `tool_error` | `none` | `execute` | `EXECUTE` |
+| `FAQ` | `faq_hit` | `faq_hit_mid_request` | `say_faq` | `COLLECT_SLOTS` |
+| `FAQ` | `faq_hit` | `faq_hit` | `say_faq` | `COLLECT_INTENT` |
+| `FAQ` | `faq_miss` | `mid_request` | `say_faq_refuse` | `COLLECT_SLOTS` |
+| `FAQ` | `faq_miss` | `none` | `say_faq_refuse` | `COLLECT_INTENT` |
+| `CLOSE` | `nlu` | `faq_intent` | `faq_enter` | `FAQ` |
+| `CLOSE` | `nlu` | `slot_invalid` | `repair` | `COLLECT_SLOTS` |
+| `CLOSE` | `nlu` | `ready_to_confirm` | `confirm` | `CONFIRM` |
+| `CLOSE` | `nlu` | `needs_lookup` | `lookup` | `LOOKUP` |
+| `CLOSE` | `nlu` | `known_intent` | `set_intent` | `COLLECT_SLOTS` |
+| `CLOSE` | `nlu` | `none` | `ask_more` | `CLOSE` |
+| `URGENT` | `nlu` | `not_urgent` | `resume` | `COLLECT_INTENT` |
+| `URGENT` | `any` | `none` | `urgent_message` | `URGENT` |
+| `HANDOFF` | `yes` | `has_phone` | `handoff_done` | `HANDOFF` |
+| `HANDOFF` | `no` | `none` | `handoff` | `HANDOFF` |
+| `HANDOFF` | `nlu` | `number_unsure` | `handoff_unsure` | `HANDOFF` |
+| `HANDOFF` | `nlu` | `has_phone` | `handoff` | `HANDOFF` |
+| `HANDOFF` | `nlu` | `asked_twice` | `handoff_no_phone` | `CLOSE` |
+| `HANDOFF` | `any` | `none` | `handoff` | `HANDOFF` |
+
+`ANY_STATE` below stands for the `*` rows.
 
 ```mermaid
 stateDiagram-v2
   [*] --> GREET
   GREET --> IDENTIFY_PATIENT
-  IDENTIFY_PATIENT --> COLLECT_INTENT
+  IDENTIFY_PATIENT --> CLOSE
   IDENTIFY_PATIENT --> HANDOFF
-  COLLECT_INTENT --> COLLECT_SLOTS
+  IDENTIFY_PATIENT --> FAQ
+  IDENTIFY_PATIENT --> IDENTIFY_PATIENT
+  IDENTIFY_PATIENT --> CONFIRM
+  IDENTIFY_PATIENT --> LOOKUP
+  IDENTIFY_PATIENT --> COLLECT_SLOTS
+  IDENTIFY_PATIENT --> COLLECT_INTENT
+  COLLECT_INTENT --> HANDOFF
   COLLECT_INTENT --> FAQ
-  FAQ --> COLLECT_INTENT
-  COLLECT_SLOTS --> CONFIRM
+  COLLECT_INTENT --> COLLECT_INTENT
+  COLLECT_INTENT --> CONFIRM
+  COLLECT_INTENT --> LOOKUP
+  COLLECT_INTENT --> COLLECT_SLOTS
+  COLLECT_SLOTS --> CLOSE
+  COLLECT_SLOTS --> HANDOFF
+  COLLECT_SLOTS --> FAQ
   COLLECT_SLOTS --> COLLECT_SLOTS
-  CONFIRM --> EXECUTE
+  COLLECT_SLOTS --> CONFIRM
+  COLLECT_SLOTS --> LOOKUP
+  LOOKUP --> COLLECT_SLOTS
+  LOOKUP --> HANDOFF
+  LOOKUP --> CLOSE
+  LOOKUP --> CONFIRM
   CONFIRM --> COLLECT_SLOTS
+  CONFIRM --> HANDOFF
+  CONFIRM --> CLOSE
+  CONFIRM --> EXECUTE
+  CONFIRM --> CONFIRM
+  CONFIRM --> FAQ
+  CONFIRM --> LOOKUP
   EXECUTE --> CLOSE
   EXECUTE --> COLLECT_SLOTS
   EXECUTE --> HANDOFF
+  EXECUTE --> EXECUTE
+  FAQ --> COLLECT_SLOTS
+  FAQ --> COLLECT_INTENT
+  CLOSE --> FAQ
   CLOSE --> COLLECT_SLOTS
-  GREET --> URGENT
-  IDENTIFY_PATIENT --> URGENT
-  COLLECT_INTENT --> URGENT
-  COLLECT_SLOTS --> URGENT
-  CONFIRM --> URGENT
-  FAQ --> URGENT
-  CLOSE --> HANDOFF
+  CLOSE --> CONFIRM
+  CLOSE --> LOOKUP
+  CLOSE --> CLOSE
+  URGENT --> COLLECT_INTENT
+  URGENT --> URGENT
+  HANDOFF --> HANDOFF
+  HANDOFF --> CLOSE
+  ANY_STATE --> URGENT
+  ANY_STATE --> HANDOFF
+  ANY_STATE --> CLOSE
 ```
-
-T6.1.4 generates this diagram from `dialogue/transitions.toml`. Whitespace-normalized equality is the test.
 
 ## D. Slot schemas and validators
 
@@ -204,14 +290,14 @@ Intents: `book`, `reschedule`, `cancel`, `check_appointment`, `faq`, `speak_to_h
 
 | Intent | Required slots | Optional | Validators |
 |---|---|---|---|
-| `book` | `patient_name`, `phone`, `doctor`, `date`, `time` | `dob`, `reason` | phone digits 10 US STARTING POINT (clinic may set 7), doctor in roster, date not past in `clinic_timezone`, time on a 5-minute grid |
-| `reschedule` | `appointment_id` or (`patient_name`+`phone`+`date`) plus new `date`+`time` | `doctor` | same date/time rules; appointment_id exists and not cancelled |
-| `cancel` | `appointment_id` or (`patient_name`+`phone`+`date`) | none | exists |
-| `check_appointment` | `patient_name`+`phone` or `appointment_id` | `date` | exists |
-| `faq` | none | `faq_query` (the spoken text) | retrieval score ≥ `faq_min_score` for an answer, else refuse |
-| `speak_to_human` | none | `reason` | none |
-| `urgent_symptom` | none | none | keyword path; NLU intent is informational |
-| `out_of_scope` | none | none | stay or proposal |
+| `book` | `patient_name`, `phone`, `doctor`, `date`, `time` | none | phone has 10 digits, doctor in roster or `any`, date not past in `clinic_timezone`, time on a 5-minute grid, slot free when read back |
+| `reschedule` | `patient_name`, `phone`, new `date`, new `time` | `doctor` (default: keep the visit's) | the visit is found by name and number and chosen by the caller when there are several |
+| `cancel` | `patient_name`, `phone` | `date` or `doctor` to pick one of several | as above |
+| `check_appointment` | `patient_name`, `phone` | none | as above |
+| `faq` | none | none | share of the question's words found in a section's heading and keywords ≥ `faq_min_score`, else refuse |
+| `speak_to_human` | `phone`, asked for if missing | none | a row in `handoffs` for the front desk |
+| `urgent_symptom` | none | none | the keyword path decides; a model's guess only leads to a question |
+| `out_of_scope` | none | none | ask again |
 
 `patient_name` is not closed-set. `doctor` and `service` (if a service list is added later; this plan does not add it) are closed-set. Slot status is `pending` or `confirmed` (T6.2.3). Raw ASR text is never the value stored for `doctor`.
 
@@ -419,6 +505,10 @@ License strings are copied from the source in the cited task. This table is the 
 | 011 | Emotion default-off | 8 T8.4.3 | Flag false until ECE |
 | 012 | Eval clocks | 9 T9.4.3 | What may be quoted |
 | 013 | GPU contention | 10 T10.2.5 | A CPU Piper; B/C blocked |
+| 014 | Judge by phoning | after 10 | Real server, spoken calls, database decides |
+| 015 | Rules before models | after 10 | Trained models off by default |
+| 016 | One shared token | after 10 | Closed by default |
+| 017 | Listen twice to numbers | after 10 | A second model, digits only |
 
 ## J. Traceability matrix
 

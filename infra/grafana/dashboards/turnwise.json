@@ -197,17 +197,60 @@
     },
     {
       "datasource": { "type": "prometheus", "uid": "prometheus" },
-      "gridPos": { "h": 4, "w": 24, "x": 0, "y": 40 },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 40 },
       "id": 13,
       "targets": [
         {
-          "expr": "vector(0)",
-          "legendFormat": "no nvidia-smi on the event loop",
+          "expr": "sum by (reason) (increase(turnwise_handoff_total[1h]))",
+          "legendFormat": "handoff {{reason}}",
+          "refId": "A"
+        },
+        {
+          "expr": "increase(turnwise_urgent_keyword_total[1h])",
+          "legendFormat": "urgent words",
+          "refId": "B"
+        },
+        {
+          "expr": "increase(turnwise_handoff_webhook_errors_total[1h])",
+          "legendFormat": "webhook failed",
+          "refId": "C"
+        }
+      ],
+      "title": "Calls that need a person",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 40 },
+      "id": 14,
+      "targets": [
+        {
+          "expr": "increase(turnwise_calendar_errors_total[1h])",
+          "legendFormat": "errors",
+          "refId": "A"
+        },
+        {
+          "expr": "increase(turnwise_calendar_conflicts_total[1h])",
+          "legendFormat": "slot taken meanwhile",
+          "refId": "B"
+        }
+      ],
+      "title": "Calendar trouble",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 48 },
+      "id": 15,
+      "targets": [
+        {
+          "expr": "sum by (reason) (increase(turnwise_ws_rejects_total[5m]))",
+          "legendFormat": "{{reason}}",
           "refId": "A"
         }
       ],
-      "title": "GPU (skip panel)",
-      "type": "stat"
+      "title": "Refused connections",
+      "type": "timeseries"
     }
   ],
   "schemaVersion": 39,

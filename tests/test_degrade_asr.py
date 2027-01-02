@@ -33,7 +33,7 @@ async def test_three_low_confidence_turns_handoff(tmp_path: Path) -> None:
                 "intent": "book",
                 "slots": "{}",
                 "nlu_ok": 1,
-                "slot_conf": 0.2,
+                "asr_conf": 0.2,
             },
         )
         await handler(event)

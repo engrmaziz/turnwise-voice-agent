@@ -1,0 +1,147 @@
+[
+ {
+  "speakers": 60,
+  "snr_db": null,
+  "hotword_score": 2.0,
+  "exact": {
+   "phone": "59/60",
+   "name": "60/60",
+   "doctor": "60/60",
+   "date": "60/60",
+   "time": "60/60",
+   "yes": "60/60",
+   "no": "60/60",
+   "book": "60/60",
+   "cancel": "60/60",
+   "reschedule": "60/60",
+   "urgent": "60/60"
+  },
+  "rate": {
+   "phone": 0.983,
+   "name": 1.0,
+   "doctor": 1.0,
+   "date": 1.0,
+   "time": 1.0,
+   "yes": 1.0,
+   "no": 1.0,
+   "book": 1.0,
+   "cancel": 1.0,
+   "reschedule": 1.0,
+   "urgent": 1.0
+  },
+  "misses": [
+   {
+    "said": "three five five, five five five, zero one four seven.",
+    "heard": "THREE FIVE FIVE FIVE FIVE ZERO ONE FOUR SEVEN",
+    "got": ""
+   }
+  ],
+  "channel": null,
+  "sample_rate": 16000
+ },
+ {
+  "speakers": 60,
+  "snr_db": 15.0,
+  "hotword_score": 2.0,
+  "exact": {
+   "phone": "60/60",
+   "name": "57/60",
+   "doctor": "56/60",
+   "date": "59/60",
+   "time": "57/60",
+   "yes": "60/60",
+   "no": "60/60",
+   "book": "58/60",
+   "cancel": "59/60",
+   "reschedule": "60/60",
+   "urgent": "60/60"
+  },
+  "rate": {
+   "phone": 1.0,
+   "name": 0.95,
+   "doctor": 0.933,
+   "date": 0.983,
+   "time": 0.95,
+   "yes": 1.0,
+   "no": 1.0,
+   "book": 0.967,
+   "cancel": 0.983,
+   "reschedule": 1.0,
+   "urgent": 1.0
+  },
+  "misses": [
+   {
+    "said": "Doctor Theo Brandt, please.",
+    "heard": "DOCTOR FIELD BRANT PLEASE",
+    "got": ""
+   },
+   {
+    "said": "January fifteenth.",
+    "heard": "GENERY FIFTEEN",
+    "got": ""
+   },
+   {
+    "said": "At four in the afternoon.",
+    "heard": "BEFORE THE AFTERNOON",
+    "got": ""
+   },
+   {
+    "said": "I'd like to book an appointment.",
+    "heard": "I'D LIKE TO BOOK AN APPOIN",
+    "got": ""
+   },
+   {
+    "said": "My name is Laura Bennett.",
+    "heard": "MY NAME IS WARBEN",
+    "got": "Warben"
+   },
+   {
+    "said": "My name is Fatima Hassan.",
+    "heard": "MY NAME IS MADAMASIN",
+    "got": "Madamasin"
+   },
+   {
+    "said": "Doctor Lila Nguyen, please.",
+    "heard": "DOCTOR WEELNDARY AND PLEASE",
+    "got": ""
+   },
+   {
+    "said": "Doctor Khan, please.",
+    "heard": "DOCTOR COMPLETE",
+    "got": ""
+   },
+   {
+    "said": "At one thirty in the afternoon.",
+    "heard": "AT ONE THIRTY ONE IN THE AFTERNOON",
+    "got": "13:00"
+   },
+   {
+    "said": "I'd like to book an appointment.",
+    "heard": "I LIKED VOCAN APPOINTMENT",
+    "got": ""
+   },
+   {
+    "said": "My name is Olivia Martin.",
+    "heard": "MY NAME IS LYDIA MARTIN",
+    "got": "Lydia Martin"
+   },
+   {
+    "said": "Doctor Yasmin Farouk, please.",
+    "heard": "DOCTOR HAS BEEN SERVED PLEASE",
+    "got": ""
+   },
+   {
+    "said": "I want to cancel my appointment.",
+    "heard": "I WENT TO CANT ON MY APPOINTMENT",
+    "got": ""
+   },
+   {
+    "said": "At one in the afternoon.",
+    "heard": "I'VE WON'T BE AFTERNOON",
+    "got": ""
+   }
+  ],
+  "channel": null,
+  "sample_rate": 16000
+ }
+]

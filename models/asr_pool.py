@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import threading
 import time
 from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor
@@ -18,6 +19,7 @@ from models.asr_zipformer import (
     load_zipformer_recognizer,
     warmup_recognizer,
 )
+from models.number_reader import NumberReader
 from nlp.local_agreement import LocalAgreement2
 from pipeline.metrics import StageMetrics
 from server.config import Settings
@@ -70,6 +72,8 @@ class AsrStream:
         self._pcm = bytearray()
         self._agreement = LocalAgreement2()
         self._finished = False
+        # Two worker threads must never decode the same stream at once.
+        self._lock = threading.Lock()
         self._zip: ZipformerUtterance | None = None
         if pool.recognizer is not None:
             self._zip = ZipformerUtterance(
@@ -97,6 +101,17 @@ class AsrStream:
             speaking=self._speaking(),
         )
 
+    async def settle(self, silent_s: float) -> AsrHypothesis | None:
+        """The whole text as of this pause, a moment after it began."""
+        if self._finished:
+            raise RuntimeError("settle after finish")
+        return await self._pool.submit(
+            lambda: self._settle_sync(silent_s),
+            generation=self.generation,
+            live=self._live,
+            speaking=self._speaking(),
+        )
+
     async def finish(self) -> AsrHypothesis | None:
         if self._finished:
             raise RuntimeError("finish called twice")
@@ -109,6 +124,18 @@ class AsrStream:
         )
 
     def _push_sync(self, pcm: bytes) -> AsrHypothesis:
+        with self._lock:
+            return self._push_locked(pcm)
+
+    def _settle_sync(self, silent_s: float) -> AsrHypothesis:
+        with self._lock:
+            return self._zip.settle(silent_s) if self._zip is not None else self._stub_final()
+
+    def _finish_sync(self) -> AsrHypothesis:
+        with self._lock:
+            return self._finish_locked()
+
+    def _push_locked(self, pcm: bytes) -> AsrHypothesis:
         if self._zip is not None:
             hypo = self._zip.push(pcm)
             stable = self._agreement.push(hypo.text)
@@ -132,9 +159,10 @@ class AsrStream:
             is_final=False,
         )
 
-    def _finish_sync(self) -> AsrHypothesis:
-        if self._zip is not None:
-            return self._zip.finish()
+    def _finish_locked(self) -> AsrHypothesis:
+        return self._zip.finish() if self._zip is not None else self._stub_final()
+
+    def _stub_final(self) -> AsrHypothesis:
         if self._sleep_s > 0:
             time.sleep(self._sleep_s)
         text = self._transcript
@@ -190,9 +218,11 @@ class AsrPool:
         self._closed = False
         self._queue: asyncio.PriorityQueue[tuple[int, int]] | None = None
         self._jobs: dict[int, _Job] = {}
-        self._worker: asyncio.Task[None] | None = None
+        self._slots = slots
+        self._workers: list[asyncio.Task[None]] = []
         self.recognizer: ZipformerRecognizer | None = None
         self.sample_rate_hz: int = 16000
+        self.numbers = NumberReader.unavailable()
 
     @classmethod
     def stub(cls, settings: Settings, metrics: StageMetrics, *, sleep_s: float = 0.0) -> AsrPool:
@@ -223,7 +253,8 @@ class AsrPool:
         decoder = Path(settings.asr_zipformer_decoder_path)
         joiner = Path(settings.asr_zipformer_joiner_path)
         tokens = Path(settings.asr_zipformer_tokens_path)
-        for path in (encoder, decoder, joiner, tokens):
+        bpe_model = Path(settings.asr_zipformer_bpe_model_path)
+        for path in (encoder, decoder, joiner, tokens, bpe_model):
             if not path.is_file():
                 raise FileNotFoundError(f"zipformer weight missing: {path}")
         recognizer = load_zipformer_recognizer(
@@ -233,8 +264,7 @@ class AsrPool:
             tokens=tokens,
             sample_rate=settings.ws_sample_rate_hz,
             hotword_score=settings.hotword_score,
-            bpe_vocab=Path(settings.asr_zipformer_bpe_vocab_path),
-            bpe_model=Path(settings.asr_zipformer_bpe_model_path),
+            bpe_model=bpe_model,
         )
         warmup_recognizer(recognizer, settings.ws_sample_rate_hz)
         pool = cls(
@@ -247,6 +277,13 @@ class AsrPool:
         )
         pool.recognizer = recognizer
         pool.sample_rate_hz = settings.ws_sample_rate_hz
+        if settings.number_model_path:
+            pool.numbers = NumberReader.load(
+                Path(settings.number_model_path),
+                Path(settings.number_tokens_path),
+                threads=settings.number_threads,
+                timeout_ms=settings.number_timeout_ms,
+            )
         return pool
 
     @classmethod
@@ -259,8 +296,6 @@ class AsrPool:
             return cls.stub(settings, metrics)
         if backend == "zipformer":
             return cls.zipformer(settings, metrics)
-        if backend == "whisper_la2":
-            raise FileNotFoundError("asr backend whisper_la2 weights are not pinned")
         raise AsrBackendError(f"unknown asr_backend {backend}")
 
     def start_stream(
@@ -310,18 +345,20 @@ class AsrPool:
         assert self._queue is not None
         await self._queue.put((job.priority, seq))
         try:
-            return await asyncio.wait_for(future, timeout=self._timeout_s)
+            # Shield: giving up on the answer must not skip the audio. A frame that
+            # never reaches the decoder is a hole in the caller's sentence.
+            return await asyncio.wait_for(asyncio.shield(future), timeout=self._timeout_s)
         except TimeoutError:
             _LOG.warning("asr_timeout", timeout_s=self._timeout_s, session_generation=generation)
-            future.cancel()
+            future.add_done_callback(_consume_exception)
             raise
 
     def close(self) -> None:
         self._closed = True
-        worker = self._worker
-        if worker is not None and not worker.done():
+        for worker in self._workers:
             worker.cancel()
-        self._worker = None
+        self._workers.clear()
+        self.numbers.close()
         if self._owns_executor:
             self._executor.shutdown(wait=False)
 
@@ -331,8 +368,10 @@ class AsrPool:
         loop = asyncio.get_running_loop()
         if self._queue is None:
             self._queue = asyncio.PriorityQueue()
-        if self._worker is None or self._worker.done():
-            self._worker = loop.create_task(self._run(), name="asr-pool")
+        self._workers = [worker for worker in self._workers if not worker.done()]
+        while len(self._workers) < self._slots:
+            name = f"asr-pool-{len(self._workers)}"
+            self._workers.append(loop.create_task(self._run(), name=name))
 
     async def _run(self) -> None:
         assert self._queue is not None
@@ -341,6 +380,10 @@ class AsrPool:
                 _priority, seq = await self._queue.get()
                 job = self._jobs.pop(seq, None)
                 if job is None or job.future.done():
+                    continue
+                if job.live() != job.generation:
+                    self._metrics.asr_dropped_generation.inc()
+                    job.future.set_result(None)
                     continue
                 try:
                     if self._closed:
@@ -370,6 +413,12 @@ class AsrPool:
                     job.future.set_result(result)
         except asyncio.CancelledError:
             return
+
+
+def _consume_exception(future: asyncio.Future[AsrHypothesis | None]) -> None:
+    """Nobody awaits a timed-out job any more; read its error so asyncio stays quiet."""
+    if not future.cancelled():
+        future.exception()
 
 
 def _words_without_scores(text: str) -> tuple[WordConf, ...]:

@@ -35,3 +35,9 @@ async def test_timeout_keeps_spoken() -> None:
     assert result.ok is False
     assert result.spoken == "two thirty"
     assert result.engine == "timeout"
+
+
+def test_uppercase_asr_text_is_normalized() -> None:
+    result = inverse_normalize_sync("BOOK TUESDAY AT TWO THIRTY")
+    assert result.ok is True
+    assert "2:30" in result.normalized

@@ -8,7 +8,7 @@ from pathlib import Path
 from tools.timeouts import run_with_filler
 
 
-async def test_filler_then_success_writes_delta() -> None:
+async def test_filler_then_success_writes_delta(tmp_path: Path) -> None:
     started = time.perf_counter()
     filler_at: list[float] = []
 
@@ -26,11 +26,10 @@ async def test_filler_then_success_writes_delta() -> None:
     assert filler_at
     delta_ms = filler_at[0] * 1000.0
     assert 200.0 <= delta_ms <= 550.0
-    await asyncio.to_thread(_write_filler_delta, delta_ms)
+    await asyncio.to_thread(_write_filler_delta, tmp_path / "phase6_filler.json", delta_ms)
 
 
-def _write_filler_delta(delta_ms: float) -> None:
-    path = Path("docs/results/phase6_filler.json")
+def _write_filler_delta(path: Path, delta_ms: float) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(
         json.dumps(

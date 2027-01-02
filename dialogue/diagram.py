@@ -1,44 +1,67 @@
-"""Render Mermaid from the transition table. The table is the source of truth."""
+"""Render the FSM as Markdown. ``transitions.toml`` is the source of truth.
+
+``python -m dialogue.diagram`` rewrites appendix C, and a test keeps them equal.
+"""
 
 from __future__ import annotations
 
+import re
+from pathlib import Path
+
 from dialogue.table import Table, load_table
 
-# Display order matches appendix C so whitespace-normalized equality can hold.
-_EDGE_ORDER = (
-    ("GREET", "IDENTIFY_PATIENT"),
-    ("IDENTIFY_PATIENT", "COLLECT_INTENT"),
-    ("IDENTIFY_PATIENT", "HANDOFF"),
-    ("COLLECT_INTENT", "COLLECT_SLOTS"),
-    ("COLLECT_INTENT", "FAQ"),
-    ("FAQ", "COLLECT_INTENT"),
-    ("COLLECT_SLOTS", "CONFIRM"),
-    ("COLLECT_SLOTS", "COLLECT_SLOTS"),
-    ("CONFIRM", "EXECUTE"),
-    ("CONFIRM", "COLLECT_SLOTS"),
-    ("EXECUTE", "CLOSE"),
-    ("EXECUTE", "COLLECT_SLOTS"),
-    ("EXECUTE", "HANDOFF"),
-    ("CLOSE", "COLLECT_SLOTS"),
-    ("GREET", "URGENT"),
-    ("IDENTIFY_PATIENT", "URGENT"),
-    ("COLLECT_INTENT", "URGENT"),
-    ("COLLECT_SLOTS", "URGENT"),
-    ("CONFIRM", "URGENT"),
-    ("FAQ", "URGENT"),
-    ("CLOSE", "HANDOFF"),
-)
+APPENDIX = Path("docs/plan/11_appendices.md")
+_SECTION = re.compile(r"(## C\. FSM transition table\n\n).*?(?=\n## D\.)", re.DOTALL)
 
 
 def render_mermaid(table: Table | None = None) -> str:
+    """One edge per pair of states. Rows for every state are one shared node."""
     loaded = table if table is not None else load_table()
-    edges = {(row.state, row.next_state) for row in loaded.rows}
+    edges: dict[tuple[str, str], None] = {}
+    shared: dict[tuple[str, str], None] = {}
+    for row in loaded.rows:
+        if row.shared:
+            if row.next_state != row.state:
+                shared[("ANY_STATE", row.next_state)] = None
+        else:
+            edges[(row.state, row.next_state)] = None
     lines = ["stateDiagram-v2", "  [*] --> GREET"]
-    for src, dst in _EDGE_ORDER:
-        if (src, dst) in edges:
-            lines.append(f"  {src} --> {dst}")
+    lines += [f"  {src} --> {dst}" for src, dst in [*edges, *shared]]
     return "\n".join(lines) + "\n"
 
 
-def normalize(text: str) -> str:
-    return "\n".join(line.strip() for line in text.strip().splitlines() if line.strip())
+def render_rows(table: Table | None = None) -> str:
+    """Every row in the order it is tried."""
+    loaded = table if table is not None else load_table()
+    lines = ["| State | Event | Guard | Action | Next |", "|---|---|---|---|---|"]
+    for row in loaded.source:
+        state = f"`{row.state}`"
+        if row.except_states:
+            state += " except " + ", ".join(f"`{name}`" for name in row.except_states)
+        target = "same" if row.next_state == "*" else f"`{row.next_state}`"
+        lines.append(f"| {state} | `{row.event}` | `{row.guard}` | `{row.action}` | {target} |")
+    return "\n".join(lines) + "\n"
+
+
+def render_appendix(table: Table | None = None) -> str:
+    return (
+        "Generated from `dialogue/transitions.toml` by `python -m dialogue.diagram`. "
+        "For one state and event, the first row whose guard passes wins. "
+        "An event with no row changes nothing.\n\n"
+        f"{render_rows(table)}\n"
+        "`ANY_STATE` below stands for the `*` rows.\n\n"
+        f"```mermaid\n{render_mermaid(table)}```\n"
+    )
+
+
+def update_appendix(text: str) -> str:
+    return _SECTION.sub(lambda match: match.group(1) + render_appendix(), text, count=1)
+
+
+def main() -> int:
+    APPENDIX.write_text(update_appendix(APPENDIX.read_text(encoding="utf-8")), encoding="utf-8")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

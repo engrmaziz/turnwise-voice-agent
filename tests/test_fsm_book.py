@@ -3,11 +3,8 @@
 from pathlib import Path
 
 from dialogue.context import StepContext
-from dialogue.execute import start_iso_for, write_booking
-from dialogue.proposal import apply_proposal
-from dialogue.slots import confirmed_only
-from models.llm_client import ProposalSchema
-from tests.fsm_helpers import DOCTOR, NOW, TZ, book_slots, identity_slots, make_machine
+from dialogue.execute import start_iso_for, write_request
+from tests.fsm_helpers import DATE, DOCTOR, TIME, TZ, book_slots, identity_slots, make_machine
 from tools.calendar import appointment_count, load_appointment, migrate, seed_slot
 
 
@@ -15,8 +12,8 @@ def test_book_path_reaches_confirm_without_database() -> None:
     machine = make_machine()
     machine.start()
     machine.nlu(spoken="Jordan Pike 5550101234", intent="out_of_scope", slots=identity_slots())
-    machine.nlu(spoken="book with Avery", intent="book", slots=book_slots())
-    machine.nlu(spoken="book with Avery", intent="book", slots=book_slots())
+    machine.nlu(spoken="book with Avery", intent="book", slots={"doctor": DOCTOR})
+    machine.nlu(spoken="tuesday at three", intent="", slots={"date": DATE, "time": TIME})
     assert machine.history == [
         "GREET",
         "IDENTIFY_PATIENT",
@@ -41,13 +38,7 @@ def test_yes_writes_one_row(tmp_path: Path) -> None:
     machine.state = machine.state.model_copy(update={"offered_slot_id": "S1", "offered_version": 1})
     machine.step(StepContext(event="yes", spoken="yes", settings=machine.settings))
     assert machine.state.state_id == "EXECUTE"
-    result = write_booking(
-        db,
-        machine.state,
-        session_id="11111111-1111-4111-8111-111111111111",
-        turn_id=1,
-        timezone=TZ,
-    )
+    result = write_request(db, machine.state, call_id="c1", timezone=TZ)
     assert result.ok
     assert appointment_count(db) == 1
     row = load_appointment(db, result.appointment_id)
@@ -60,22 +51,5 @@ def test_yes_writes_one_row(tmp_path: Path) -> None:
         )
     )
     assert machine.state.state_id == "CLOSE"
-    assert confirmed_only(machine.state.slots)["doctor"] == DOCTOR
-
-
-def test_proposal_does_not_insert(tmp_path: Path) -> None:
-    db = tmp_path / "clinic.sqlite"
-    migrate(db, ("Dr. Avery Lang",))
-    machine = make_machine()
-    proposal = ProposalSchema(
-        intent="book",
-        slots={**book_slots(), "date": "2026-12-20"},
-    )
-    apply_proposal(
-        machine.state,
-        proposal,
-        roster=machine.roster,
-        now=NOW,
-        timezone=TZ,
-    )
-    assert appointment_count(db) == 0
+    # The next request in this call starts clean, but knows who is calling.
+    assert set(machine.state.slots) == {"patient_name", "phone"}

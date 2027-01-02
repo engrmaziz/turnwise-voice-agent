@@ -1,0 +1,77 @@
+{
+ "date": "2027-01-02",
+ "host": "x86_64, 4 CPUs, no GPU",
+ "note": "Ten-digit numbers by 100 people from the half used for choosing, understood by the same parser. One thread, four models at once, so the seconds are only good for comparing.",
+ "models": [
+  {
+   "name": "streaming-zipformer-en-2023-06-26 (the first recognizer)",
+   "license": "Apache 2.0",
+   "megabytes": 73,
+   "right": 73,
+   "seconds_per_second": 0.088
+  },
+  {
+   "name": "moonshine-base-en",
+   "license": "MIT",
+   "megabytes": 271,
+   "right": 5,
+   "seconds_per_second": 0.024
+  },
+  {
+   "name": "nemo-streaming-fast-conformer-transducer-480ms",
+   "license": "CC BY 4.0",
+   "megabytes": 131,
+   "right": 41,
+   "seconds_per_second": 0.124
+  },
+  {
+   "name": "zipformer-gigaspeech-2023-12-12",
+   "license": "Apache 2.0",
+   "megabytes": 70,
+   "right": 81,
+   "seconds_per_second": 0.023
+  },
+  {
+   "name": "nemo-parakeet-tdt-ctc-110m, free text",
+   "license": "CC BY 4.0",
+   "megabytes": 126,
+   "right": 86,
+   "seconds_per_second": 0.038
+  },
+  {
+   "name": "whisper-base.en",
+   "license": "MIT",
+   "megabytes": 151,
+   "right": 87,
+   "seconds_per_second": 0.107
+  },
+  {
+   "name": "nemo-streaming-fast-conformer-ctc-480ms",
+   "license": "CC BY 4.0",
+   "megabytes": 125,
+   "right": 88,
+   "seconds_per_second": 0.122
+  },
+  {
+   "name": "nemo-parakeet-tdt-0.6b-v2",
+   "license": "CC BY 4.0",
+   "megabytes": 629,
+   "right": 90,
+   "seconds_per_second": 0.155
+  },
+  {
+   "name": "whisper-small.en",
+   "license": "MIT",
+   "megabytes": 357,
+   "right": 96,
+   "seconds_per_second": 0.268
+  },
+  {
+   "name": "nemo-parakeet-tdt-ctc-110m, digits only (chosen)",
+   "license": "CC BY 4.0",
+   "megabytes": 126,
+   "right": 94,
+   "seconds_per_second": 0.038
+  }
+ ]
+}

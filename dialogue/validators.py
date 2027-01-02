@@ -7,6 +7,8 @@ from collections.abc import Mapping
 from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
+from nlp.grounding import ANY_DOCTOR
+
 _PHONE_RE = re.compile(r"^\d{10}$")
 _ISO_DATE = re.compile(r"^(\d{4})-(\d{2})-(\d{2})$")
 _ISO_TIME = re.compile(r"^(\d{1,2}):(\d{2})$")
@@ -53,7 +55,7 @@ def validate_time(value: str) -> str | None:
 
 
 def validate_doctor(value: str, roster: tuple[str, ...]) -> str | None:
-    if value not in roster:
+    if value != ANY_DOCTOR and value not in roster:
         return "doctor is not in the roster"
     return None
 

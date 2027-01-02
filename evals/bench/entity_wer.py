@@ -110,6 +110,7 @@ def _pick_score(rows: list[BenchRow]) -> BenchRow:
     ok_rows = [row for row in rows if row.status == "ok"]
     if not ok_rows:
         return rows[-1]
+
     def rate_of(row: BenchRow) -> float:
         raw = row.extra.get("entity_error_rate", 1.0)
         return float(raw) if isinstance(raw, int | float) else 1.0
@@ -138,7 +139,6 @@ def _decode_row(
             tokens=Path(settings.asr_zipformer_tokens_path),
             sample_rate=settings.ws_sample_rate_hz,
             hotword_score=score,
-            bpe_vocab=Path(settings.asr_zipformer_bpe_vocab_path),
             bpe_model=Path(settings.asr_zipformer_bpe_model_path),
         )
         warmup_recognizer(recognizer, settings.ws_sample_rate_hz)

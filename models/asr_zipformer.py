@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import math
+import tempfile
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -14,7 +16,16 @@ from numpy.typing import NDArray
 from models.asr_types import AsrHypothesis, WordConf
 
 _LOG = structlog.get_logger("models.asr_zipformer")
-_SKIP_BPE_SYMBOLS = frozenset({"<blk>", "<sos/eos>", "<eps>"})
+# The encoder works in 320 ms chunks plus right context. A shorter tail leaves the
+# last word in the buffer: "two thirty" came back as "TWO THIR" with 0.5 s.
+_TAIL_PAD_S = 0.8
+# The model does not level its input. A quiet voice with line hiss came back empty, and
+# the same sound made louder came back right. Loudness is the root mean square of full
+# scale. A voice below the first number is brought up to the second, by 24 dB at most.
+_QUIET = 0.05
+_USUAL = 0.12
+_MAX_GAIN = 16.0
+_LEVEL_FRAME_S = 0.02
 
 
 class _SherpaStream(Protocol):
@@ -32,6 +43,10 @@ class ZipformerRecognizer(Protocol):
 
     def get_result(self, stream: _SherpaStream) -> object: ...
 
+    def tokens(self, stream: _SherpaStream) -> list[str]: ...
+
+    def ys_probs(self, stream: _SherpaStream) -> list[float]: ...
+
 
 def pcm16_to_float32(pcm: bytes) -> NDArray[np.float32]:
     if len(pcm) % 2 != 0:
@@ -39,33 +54,23 @@ def pcm16_to_float32(pcm: bytes) -> NDArray[np.float32]:
     return np.frombuffer(pcm, dtype=np.int16).astype(np.float32) / 32768.0
 
 
-def write_bpe_vocab(tokens: Path, dest: Path) -> Path:
-    """Fallback vocab when ``bpe.model`` cannot be exported.
+def quiet_gain(samples: NDArray[np.float32], sample_rate: int) -> float:
+    """How much louder to play an utterance, from the sound around its start.
 
-    Length-as-score makes sherpa's greedy piece picker prefer longer BPE units
-    instead of the all-zero scores that collapsed every name to unigrams.
+    One gain for the whole utterance, so the pauses inside it do not swell. A voice of
+    ordinary loudness is left as it is.
     """
-    lines = tokens.read_text(encoding="utf-8").splitlines()
-    if not lines:
-        raise FileNotFoundError(f"zipformer tokens empty: {tokens}")
-    rows: list[str] = []
-    for line in lines:
-        parts = line.split()
-        if len(parts) < 2:
-            continue
-        symbol = parts[0]
-        if symbol in _SKIP_BPE_SYMBOLS:
-            continue
-        rows.append(f"{symbol}\t{float(len(symbol))}")
-    if not rows:
-        raise FileNotFoundError(f"zipformer tokens have no symbols: {tokens}")
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    dest.write_text("\n".join(rows) + "\n", encoding="utf-8")
-    return dest
+    size = int(sample_rate * _LEVEL_FRAME_S)
+    frames = samples[: samples.size // size * size].reshape(-1, size)
+    # Loudest 100 ms. One frame alone may be a click.
+    if len(frames) < 5:
+        return 1.0
+    loud = float(np.mean(np.sort(np.sqrt(np.mean(frames**2, axis=1)))[-5:]))
+    return min(_MAX_GAIN, _USUAL / loud) if 0.0 < loud < _QUIET else 1.0
 
 
-def export_bpe_vocab_from_model(model: Path, dest: Path) -> Path:
-    """Write sherpa's two-column vocab from the locked SentencePiece model."""
+def write_bpe_vocab(model: Path, dest: Path) -> None:
+    """Sherpa wants the word pieces as text. The locked model has them in binary."""
     import sentencepiece as spm
 
     processor = spm.SentencePieceProcessor()
@@ -74,23 +79,7 @@ def export_bpe_vocab_from_model(model: Path, dest: Path) -> Path:
         f"{processor.id_to_piece(index)}\t{processor.get_score(index)}"
         for index in range(processor.get_piece_size())
     ]
-    if not rows:
-        raise FileNotFoundError(f"bpe.model has no pieces: {model}")
-    dest.parent.mkdir(parents=True, exist_ok=True)
     dest.write_text("\n".join(rows) + "\n", encoding="utf-8")
-    return dest
-
-
-def ensure_bpe_vocab(*, tokens: Path, vocab: Path, model: Path | None = None) -> Path:
-    """Prefer SentencePiece scores; fall back to a length-scored tokens dump."""
-    if model is not None and model.is_file():
-        try:
-            return export_bpe_vocab_from_model(model, vocab)
-        except ImportError:
-            _LOG.warning("sentencepiece_missing", model=str(model))
-    if vocab.is_file():
-        return vocab
-    return write_bpe_vocab(tokens, vocab)
 
 
 def join_hotword_phrases(words: tuple[str, ...]) -> str:
@@ -112,31 +101,32 @@ def load_zipformer_recognizer(
     tokens: Path,
     sample_rate: int,
     hotword_score: float,
-    bpe_vocab: Path | None = None,
     bpe_model: Path | None = None,
 ) -> ZipformerRecognizer:
     import sherpa_onnx
 
-    vocab = bpe_vocab if bpe_vocab is not None else tokens.with_name("bpe.vocab")
     model = bpe_model if bpe_model is not None else tokens.with_name("bpe.model")
-    ensure_bpe_vocab(tokens=tokens, vocab=vocab, model=model)
-    loaded = sherpa_onnx.OnlineRecognizer.from_transducer(
-        tokens=str(tokens),
-        encoder=str(encoder),
-        decoder=str(decoder),
-        joiner=str(joiner),
-        num_threads=1,
-        sample_rate=int(sample_rate),
-        feature_dim=80,
-        decoding_method="modified_beam_search",
-        max_active_paths=4,
-        enable_endpoint_detection=False,
-        hotwords_score=hotword_score,
-        modeling_unit="bpe",
-        bpe_vocab=str(vocab),
-        model_type="zipformer2",
-        provider="cpu",
-    )
+    # Read once while loading. The weights folder is read-only in the container.
+    with tempfile.TemporaryDirectory(prefix="turnwise-") as scratch:
+        vocab = Path(scratch) / "bpe.vocab"
+        write_bpe_vocab(model, vocab)
+        loaded = sherpa_onnx.OnlineRecognizer.from_transducer(
+            tokens=str(tokens),
+            encoder=str(encoder),
+            decoder=str(decoder),
+            joiner=str(joiner),
+            num_threads=1,
+            sample_rate=int(sample_rate),
+            feature_dim=80,
+            decoding_method="modified_beam_search",
+            max_active_paths=4,
+            enable_endpoint_detection=False,
+            hotwords_score=hotword_score,
+            modeling_unit="bpe",
+            bpe_vocab=str(vocab),
+            model_type="zipformer2",
+            provider="cpu",
+        )
     return cast(ZipformerRecognizer, loaded)
 
 
@@ -182,6 +172,8 @@ class ZipformerUtterance:
     sample_rate: int
     hotwords: tuple[str, ...] = ()
     _stream: _SherpaStream | None = field(default=None, repr=False)
+    # Set by the first sound pushed: the pre-roll and the start of the voice.
+    _gain: float = field(default=0.0, repr=False)
 
     def set_hotwords(self, words: tuple[str, ...]) -> None:
         self.hotwords = words
@@ -190,19 +182,44 @@ class ZipformerUtterance:
     def push(self, pcm: bytes) -> AsrHypothesis:
         stream = self._ensure_stream()
         samples = pcm16_to_float32(pcm)
+        if not self._gain:
+            self._gain = quiet_gain(samples, self.sample_rate)
+        if self._gain > 1.0:
+            # A soft start and a loud middle: turn down rather than clip.
+            peak = float(np.max(np.abs(samples), initial=0.0))
+            self._gain = max(1.0, min(self._gain, 1.0 / max(peak, 1e-6)))
+            samples = samples * np.float32(self._gain)
         stream.accept_waveform(self.sample_rate, samples)
         self._decode(stream)
         text = str(self.recognizer.get_result(stream))
         return _hypothesis(text, self.generation, is_final=False)
 
+    def settle(self, silent_s: float) -> AsrHypothesis:
+        """The words so far, the last one included.
+
+        ``silent_s`` is the silence already heard. The rest of the pad is added at
+        once instead of waiting for it.
+        """
+        stream = self._ensure_stream()
+        pad_s = max(0.0, _TAIL_PAD_S - silent_s)
+        stream.accept_waveform(
+            self.sample_rate, np.zeros(int(pad_s * self.sample_rate), dtype=np.float32)
+        )
+        self._decode(stream)
+        return self._final(stream)
+
     def finish(self) -> AsrHypothesis:
         stream = self._ensure_stream()
-        tail = np.zeros(int(0.5 * self.sample_rate), dtype=np.float32)
+        tail = np.zeros(int(_TAIL_PAD_S * self.sample_rate), dtype=np.float32)
         stream.accept_waveform(self.sample_rate, tail)
         stream.input_finished()
         self._decode(stream)
+        return self._final(stream)
+
+    def _final(self, stream: _SherpaStream) -> AsrHypothesis:
         text = str(self.recognizer.get_result(stream))
-        return _hypothesis(text, self.generation, is_final=True)
+        scores = word_confidences(self.recognizer.tokens(stream), self.recognizer.ys_probs(stream))
+        return _hypothesis(text, self.generation, is_final=True, scores=scores)
 
     def _ensure_stream(self) -> _SherpaStream:
         if self._stream is None:
@@ -223,10 +240,29 @@ class ZipformerUtterance:
             self.recognizer.decode_stream(stream)
 
 
-def _hypothesis(text: str, generation: int, *, is_final: bool) -> AsrHypothesis:
+def word_confidences(tokens: list[str], log_probs: list[float]) -> tuple[float, ...]:
+    """Geometric mean of the BPE token probabilities in each word."""
+    if len(tokens) != len(log_probs):
+        return ()
+    words: list[list[float]] = []
+    for token, log_prob in zip(tokens, log_probs, strict=True):
+        if token.startswith((" ", "\u2581")) or not words:
+            words.append([])
+        words[-1].append(log_prob)
+    return tuple(math.exp(min(0.0, sum(word) / len(word))) for word in words)
+
+
+def _hypothesis(
+    text: str, generation: int, *, is_final: bool, scores: tuple[float, ...] = ()
+) -> AsrHypothesis:
     stripped = text.strip()
+    parts = stripped.split()
+    aligned: tuple[float | None, ...] = (
+        scores if len(scores) == len(parts) else (None,) * len(parts)
+    )
     words = tuple(
-        WordConf(text=token, start_ms=0, end_ms=0, confidence=None) for token in stripped.split()
+        WordConf(text=token, start_ms=0, end_ms=0, confidence=score)
+        for token, score in zip(parts, aligned, strict=True)
     )
     return AsrHypothesis(
         text=stripped,

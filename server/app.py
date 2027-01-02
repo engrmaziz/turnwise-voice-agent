@@ -1,8 +1,12 @@
-"""HTTP surface for this milestone: liveness and Prometheus scrape."""
+"""HTTP surface: the call page, the audio socket, health, readiness, and metrics."""
 
+import asyncio
+import contextlib
+from collections import deque
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
+from functools import partial
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -24,11 +28,14 @@ from models.vad_pool import VadEngine, VadPool
 from pipeline.metrics import StageMetrics, build_stage_metrics
 from pipeline.session import SessionStore
 from pipeline.stages.audio_in import AudioInHandler
+from server.access import bearer_matches
 from server.config import Settings, get_settings
 from server.log_setup import configure_logging
+from server.maintenance import calendar_answers, keep_calendar, prepare_calendar
 from server.pii import PiiRedactor
 from server.playback import ClosedCallSnapshot
 from server.telemetry import Tracing, start_tracing
+from tools.calendar import CalendarError
 
 _LOG = structlog.get_logger("server.app")
 
@@ -39,6 +46,16 @@ def new_audio_handler() -> AudioInHandler:
 
 def unavailable_vad() -> VadEngine:
     return VadPool.unavailable(timeout_ms=30)
+
+
+class ModelsMissingError(RuntimeError):
+    """``require_models`` is set and a speech model did not load."""
+
+
+class ReadyResponse(BaseModel):
+    ready: bool
+    # What a caller would notice. Empty when ready.
+    problems: list[str]
 
 
 class HealthResponse(BaseModel):
@@ -59,7 +76,7 @@ class AppContainer:
     sessions: SessionStore
     redactor: PiiRedactor
     tracing: Tracing | None = None
-    closed_snapshots: list[ClosedCallSnapshot] | None = None
+    closed_snapshots: deque[ClosedCallSnapshot] | None = None
     make_audio_handler: Callable[[], AudioInHandler] = field(default=new_audio_handler)
     vad_engine: VadEngine = field(default_factory=unavailable_vad)
     asr_pool: AsrPool | None = None
@@ -98,12 +115,10 @@ def create_app(settings: Settings | None = None) -> TurnwiseApp:
     llm_client = _load_llm(resolved, metrics)
     load_templates()
     tts_pool = load_tts_pool(resolved)
-    phrases = warmup_texts(resolved)
     tts_cache = TtsCache(
-        warmup_ids=frozenset(resolved.tts_warmup_list),
-        warmup_texts=frozenset(phrases.values()),
+        warmup_texts=frozenset(warmup_texts(resolved)), max_entries=resolved.tts_cache_max_entries
     )
-    warmup_cache(tts_cache, tts_pool, resolved, metrics)
+    warmup_cache(tts_cache, tts_pool, resolved)
     container = AppContainer(
         settings=resolved,
         registry=registry,
@@ -113,7 +128,7 @@ def create_app(settings: Settings | None = None) -> TurnwiseApp:
             timezone=ZoneInfo(resolved.clinic_timezone),
         ),
         redactor=PiiRedactor(resolved),
-        closed_snapshots=[],
+        closed_snapshots=deque(maxlen=64),
         vad_engine=vad_engine,
         asr_pool=asr_pool,
         turn_scorer=turn_scorer,
@@ -124,13 +139,30 @@ def create_app(settings: Settings | None = None) -> TurnwiseApp:
         emotion_scorer=emotion_scorer,
     )
 
+    if resolved.require_models and (missing := _missing_models(container)):
+        raise ModelsMissingError(
+            f"not loaded: {', '.join(missing)}. Run python scripts/download_models.py and set "
+            "TURNWISE_ASR_BACKEND=zipformer and TURNWISE_TTS_BACKEND=piper."
+        )
+
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         configure_logging(container.settings, container.redactor)
         container.tracing = start_tracing(container.settings)
         try:
+            await asyncio.to_thread(prepare_calendar, container.settings)
+        except CalendarError as exc:
+            # Calls still work up to the calendar, then go to a person. /ready says so.
+            _LOG.error("calendar_unavailable", error=str(exc))
+        upkeep = asyncio.create_task(keep_calendar(container.settings), name="calendar-upkeep")
+        try:
             yield
         finally:
+            upkeep.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await upkeep
+            if container.llm_client is not None:
+                container.llm_client.close()
             tracing = container.tracing
             container.tracing = None
             if tracing is not None:
@@ -163,13 +195,13 @@ def create_app(settings: Settings | None = None) -> TurnwiseApp:
 
         await handle_audio_socket(websocket, app.container)
 
-    @app.get("/")
-    async def ui() -> FileResponse:
-        return FileResponse(client_dir / "index.html")
-
-    @app.get("/main.js")
-    async def ui_js() -> FileResponse:
-        return FileResponse(client_dir / "main.js", media_type="text/javascript")
+    for route, filename in _CLIENT_FILES.items():
+        app.add_api_route(
+            route,
+            partial(_client_file, client_dir / filename),
+            methods=["GET"],
+            include_in_schema=False,
+        )
 
     @app.get("/health", response_model=HealthResponse)
     async def health(request: Request) -> HealthResponse:
@@ -182,15 +214,50 @@ def create_app(settings: Settings | None = None) -> TurnwiseApp:
             degraded_asr=_degraded_asr(current),
         )
 
+    @app.get("/ready", response_model=ReadyResponse)
+    async def ready(request: Request, response: Response) -> ReadyResponse:
+        """Can this process take a real call now? 503 keeps a load balancer away."""
+        current = _container(request)
+        problems = [f"{name} is not loaded" for name in _missing_models(current)]
+        if not await asyncio.to_thread(calendar_answers, current.settings):
+            problems.append("calendar does not answer")
+        if len(current.sessions) >= current.settings.ws_max_sessions:
+            problems.append("all lines are busy")
+        if problems:
+            response.status_code = 503
+        return ReadyResponse(ready=not problems, problems=problems)
+
     @app.get("/metrics")
     async def metrics_route(request: Request) -> Response:
         current = _container(request)
         if not current.settings.metrics_enabled:
             return Response(status_code=404)
+        header = request.headers.get("authorization", "")
+        if not bearer_matches(current.settings.metrics_token, header):
+            return Response(status_code=401, headers={"WWW-Authenticate": "Bearer"})
         payload = generate_latest(current.registry)
         return Response(content=payload, media_type=CONTENT_TYPE_LATEST)
 
     return app
+
+
+_CLIENT_FILES = {
+    "/": "index.html",
+    "/main.js": "main.js",
+    "/audio.js": "audio.js",
+    "/capture-worklet.js": "capture-worklet.js",
+    "/style.css": "style.css",
+}
+_CLIENT_HEADERS = {
+    "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'; base-uri 'none'",
+    "Referrer-Policy": "no-referrer",
+    "X-Content-Type-Options": "nosniff",
+    "Cache-Control": "no-cache",
+}
+
+
+async def _client_file(path: Path) -> FileResponse:
+    return FileResponse(path, headers=_CLIENT_HEADERS)
 
 
 def _load_llm(settings: Settings, metrics: StageMetrics) -> LlmClient:
@@ -219,6 +286,8 @@ def _load_llm(settings: Settings, metrics: StageMetrics) -> LlmClient:
             max_batch=settings.llm_max_batch,
         )
     client.queue_wait_observe = metrics.llm_queue_wait.observe
+    client.on_timeout = metrics.llm_timeouts.inc
+    client.seconds_observe = metrics.llm_seconds.observe
     return client
 
 
@@ -283,6 +352,16 @@ def _load_vad(settings: Settings) -> VadEngine:
         window_samples=settings.vad_window_samples,
         sample_rate_hz=settings.ws_sample_rate_hz,
     )
+
+
+def _missing_models(container: AppContainer) -> list[str]:
+    """Models without which a caller cannot hear or be heard."""
+    missing = [] if container.vad_engine.available else ["speech detection"]
+    if _degraded_asr(container):
+        missing.append("speech recognition")
+    if _degraded_tts(container):
+        missing.append("voice")
+    return missing
 
 
 def _degraded_llm(container: AppContainer) -> bool:

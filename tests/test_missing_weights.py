@@ -18,9 +18,9 @@ def test_health_200_with_empty_model_dir(tmp_path: Path, settings: Settings) -> 
             "nlu_model_path": "",
             "emotion_model_path": "",
             "emotion_model_enabled": False,
-                "asr_backend": "",
-                "tts_backend": "",
-                "llm_backend": "",
+            "asr_backend": "",
+            "tts_backend": "",
+            "llm_backend": "",
         }
     )
     app = create_app(configured)

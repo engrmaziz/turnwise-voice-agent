@@ -1,11 +1,19 @@
-.venv
-.git
-.pytest_cache
-.mypy_cache
-.ruff_cache
+# Everything stays out unless it is listed, so a secret or a database that
+# appears in the folder later never ends up in an image.
+*
+!pyproject.toml
+!uv.lock
+!scripts
+!models
+!server
+!pipeline
+!dialogue
+!nlp
+!tools
+!client
+!data/doctors.txt
+!data/faq.md
+models/weights
+client/test
 **/__pycache__
-.env
-tests
-docs
-infra
-.github
+**/*.py[cod]

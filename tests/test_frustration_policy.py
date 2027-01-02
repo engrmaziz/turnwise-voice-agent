@@ -3,13 +3,13 @@
 from dialogue.actions import offer_human
 from dialogue.context import StepContext
 from dialogue.frustration import FrustrationLatch
-from dialogue.planner import select_template_text
-from dialogue.slots import DialogueState
+from dialogue.planner import compose
+from dialogue.slots import DialogueState, SlotValue
 from pipeline.event import EventKind
 from pipeline.stages.tts_norm import TtsNormHandler
 from server.config import Settings
 from tests.conftest import Harness
-from tests.fsm_helpers import DOCTOR, identity_slots, make_machine
+from tests.fsm_helpers import DOCTOR, NOW, book_slots, identity_slots, make_machine
 from tests.test_urgent_keyword import (
     test_chest_pain_from_greet_is_urgent,
     test_nlu_book_cannot_veto_keyword,
@@ -80,13 +80,23 @@ def test_keyword_plus_high_score_is_still_urgent() -> None:
     assert machine.state.last_template == "seek_emergency"
 
 
-def test_short_templates_for_ask_and_confirm() -> None:
-    state = DialogueState(intent="book", last_action="ask_slot", last_template="ask_slot")
-    _, text = select_template_text("ask_slot", state, short=True)
-    assert text == "What next?"
-    confirm = DialogueState(intent="book", last_action="confirm", last_template="confirm_readback")
-    _, confirm_text = select_template_text("confirm", confirm, short=True)
-    assert confirm_text == "Is that right?"
+def test_a_frustrated_caller_gets_shorter_questions() -> None:
+    state = DialogueState(intent="book", state_id="COLLECT_SLOTS", last_action="ask_slot")
+    assert compose(state, Settings(), NOW)[1] == "What name is the visit under?"
+    assert compose(state, Settings(), NOW, short=True)[1] == "Your full name?"
+
+
+def test_a_readback_is_never_shortened() -> None:
+    state = DialogueState(
+        intent="book",
+        state_id="CONFIRM",
+        last_action="confirm",
+        slots={key: SlotValue(value=value) for key, value in book_slots().items()},
+    )
+    full = compose(state, Settings(), NOW)[1]
+    assert compose(state, Settings(), NOW, short=True)[1] == full
+    for part in (DOCTOR, "Tuesday, December 15", "3 PM", "Jordan Pike", "555-010-1234"):
+        assert part in full
 
 
 async def test_frustrated_speed_when_offer_latched(harness: Harness) -> None:

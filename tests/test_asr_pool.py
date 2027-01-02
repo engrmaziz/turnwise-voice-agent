@@ -55,3 +55,32 @@ def test_load_real_refuses_empty_backend(harness: Harness) -> None:
     empty = harness.settings.model_copy(update={"asr_backend": ""})
     with pytest.raises(AsrBackendError, match="empty"):
         AsrPool.load_real(empty, harness.metrics)
+
+
+async def test_a_late_answer_does_not_drop_the_audio(harness: Harness) -> None:
+    pool = AsrPool.stub(
+        harness.settings.model_copy(update={"asr_finish_timeout_ms": 20}),
+        harness.metrics,
+        sleep_s=0.05,
+    )
+    stream = pool.start_stream("late", 0, live=lambda: 0, speaking=lambda: False)
+    for _ in range(3):
+        with pytest.raises(TimeoutError):
+            await stream.push(_PCM)
+    await asyncio.sleep(0.3)
+    pool.close()
+    assert len(stream._pcm) == 3 * len(_PCM)
+
+
+async def test_two_slots_run_two_calls_at_once(harness: Harness) -> None:
+    pool = AsrPool.stub(
+        harness.settings.model_copy(update={"asr_pool_slots": 2}), harness.metrics, sleep_s=0.1
+    )
+    streams = [
+        pool.start_stream(name, 0, live=lambda: 0, speaking=lambda: False) for name in ("a", "b")
+    ]
+    loop = asyncio.get_running_loop()
+    started = loop.time()
+    await asyncio.gather(*(stream.push(_PCM) for stream in streams))
+    pool.close()
+    assert loop.time() - started < 0.18

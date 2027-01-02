@@ -2,24 +2,23 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>Turnwise</title>
-    <style>
-      body { font: 16px/1.4 sans-serif; max-width: 40rem; margin: 2rem auto; }
-      #log { white-space: pre-wrap; background: #111; color: #eee; padding: 1rem; min-height: 8rem; }
-      button { font-size: 1rem; padding: 0.4rem 0.8rem; }
-    </style>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Turnwise Clinic line</title>
+    <link rel="stylesheet" href="/style.css" />
   </head>
   <body>
-    <h1>Turnwise</h1>
+    <h1>Turnwise Clinic line</h1>
+    <p>Call the front desk from your browser. Headphones work best.</p>
     <p>
-      PCM16, 16 kHz, 20 ms frames. The browser requests
-      <code>echoCancellation</code> and <code>noiseSuppression</code>. Headphones
-      required until server AEC exists.
+      <button id="start" type="button">Call</button>
+      <button id="stop" type="button" disabled>Hang up</button>
+      <label>Access token <input id="token" type="password" autocomplete="off" size="12" /></label>
     </p>
-    <p>Frame counter: <strong id="frames">0</strong> · AEC: <span id="aec">?</span> · NS: <span id="ns">?</span></p>
-    <button id="start" type="button">Start</button>
-    <button id="stop" type="button" disabled>Stop</button>
-    <div id="log"></div>
-    <script src="/main.js"></script>
+    <p role="status"><span id="status">Not connected.</span> <code id="state"></code></p>
+    <ol id="transcript" aria-live="polite"></ol>
+    <footer>
+      A demo with an invented clinic. In a real emergency call your local emergency number.
+    </footer>
+    <script type="module" src="/main.js"></script>
   </body>
 </html>

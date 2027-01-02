@@ -86,6 +86,7 @@ class TtsNormHandler:
             "first_chunk": 1 if job.first_chunk else 0,
             "template_id": str(event.payload.get("template_id") or ""),
             "digit_mode": 1 if context.digit_mode else 0,
+            "end_call": int(event.payload.get("end_call") or 0),
         }
         out = self._session.create_event(EventKind.TTS_CHUNK, payload)
         self.emitted += 1

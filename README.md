@@ -1,138 +1,190 @@
 # Turnwise
 
-A fully local, streaming voice agent where deterministic dialogue control owns correctness, small speech and NLU models own the hot path, and an LLM handles only the long tail. Sub-800 ms time-to-first-audio on consumer hardware, with an automated spoken eval harness.
+A voice agent that answers a clinic's phone. Callers book, move, cancel, or check a visit by
+talking, and can interrupt it at any time. It runs on one ordinary machine with no GPU and
+calls no outside service.
 
-Clinic receptionist: book, reschedule, and cancel appointments, answer FAQs, escalate urgent symptoms, hand off to a human. $0 to run after the hardware you already own. No hosted speech or model API on the default path.
+[![ci](https://github.com/engrmaziz/turnwise-voice-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/engrmaziz/turnwise-voice-agent/actions/workflows/ci.yml)
 
-**This checkout is Phase 0 through Phase 10.** The event bus, PCM16 WebSocket, Silero VAD, streaming ASR (stub by default; CPU Zipformer when `TURNWISE_ASR_BACKEND=zipformer`), rule-based ITN, clinic-clock date resolution, a hybrid endpointer, gated barge-in, spoken NLU, the table-driven dialogue FSM, token-overlap FAQ, SQLite bookings, streaming TTS (silence stub by default; CPU Piper when `TURNWISE_TTS_BACKEND=piper`), play-ack TTFA, paralinguistic courtesy (fusion + two-turn offer), a scripted eval harness (DB judge, virtual-clock matrix, CI smoke), per-turn traces, Grafana panels 1–12, a scripted load driver, three degradation drills, model lock/download, and compose packaging are in. The LLM client is unavailable by default; `TURNWISE_LLM_BACKEND=ollama` uses local `qwen3.5:4b` with JSON-schema `format` (TTFT grammar-on p50 57.2 ms). Emotion stays unpinned (ADR-011). Whisper `tiny.en` is locked for ablation (finalize p50 490.8 ms). ADR-006 Accepted **zipformer** (compare finalize p50 173.7 ms, TARGET 100 ms missed; default `asr_backend` empty; beam-search hotwords ran, entity WER 0.733 on/off). Piper CPU first-chunk p50 is 33.9 ms (`docs/results/phase7_piper.md`). The golden NLU set is `golden_incomplete`; slot F1 is unpublished. Product SLOs are TARGETS and unmet. Acted-emotion F1 is not a product number. Nine hundred virtual calls are not claimed. Load knee is 16 on stub play-ack and **1** on Piper play-ack (histogram p95 1.2 s at n=1, `product_quote=false`; [`docs/results/phase10_load.md`](docs/results/phase10_load.md), [`docs/results/phase10_load_piper.md`](docs/results/phase10_load_piper.md)). ADR-003 is **Accepted** (Zipformer / Piper / Ollama `qwen3.5:4b`; defaults empty). ADR-004 names **16 GB+** from `docs/results/bench/20261126T200406Z.json`. ADR-013 picks CPU Piper (A); live-Ollama B/C missed the 1.2 s cap.
+> **Agent:** Let me check that. Dr. Khan on Tuesday, March 10 at 10 AM, for Ada Lovelace, phone
+> number 555-010-0123. Shall I book it?<br>
+> **Caller:** No, make it ten thirty.<br>
+> **Agent:** Let me check that. Dr. Khan on Tuesday, March 10 at 10:30 AM, for Ada Lovelace,
+> phone number 555-010-0123. Shall I book it?<br>
+> **Caller:** Yes.<br>
+> **Agent:** You're booked with Dr. Khan on Tuesday, March 10 at 10:30 AM. Is there anything
+> else I can help with?
 
-## Scope
+## The problem
 
-### Intents
+A front desk loses calls when everyone is busy, and a wrong booking costs more than a missed
+one. So the bar for an agent is not a pleasant conversation. It is that the calendar is right
+afterward, an emergency is never treated as small talk, and a caller who gets stuck reaches a
+person.
 
-`book`, `reschedule`, `cancel`, `check_appointment`, `faq`, `speak_to_human`, `urgent_symptom`, `out_of_scope`.
+Language models are good at conversation and unreliable at exactly those three things. Small
+local speech models mishear: "four six three" becomes "or six three", and "reschedule"
+becomes "rischedule". Turnwise is built around both facts.
 
-### Slots
+## Try it
 
-`patient_name`, `dob`, `phone`, `doctor`, `date`, `time`, `reason`, `appointment_id`.
-
-Closed-set entities (doctors) resolve against a catalog. Raw ASR text is never written to the database. Relative dates resolve from the session clock and timezone, not from a language model.
-
-### Safety (deterministic)
-
-Urgent-symptom keywords (chest pain, cannot breathe, and the list in settings) escalate even when every model is down or disagrees. The keyword path alone is sufficient. A classifier cannot veto it. Audio emotion is courtesy only (`emotion_model_enabled` false; ADR-011). Two over-threshold turns offer a human; that offer is not a handoff.
-
-### Non-goals
-
-HIPAA certification or a compliance claim. Server-side acoustic echo cancellation (browser `echoCancellation` only). Multilingual recognition, outbound dialing, payments, insurance eligibility, prescribing. Letting the language model choose dialogue state, check availability, write a booking, or decide urgency. ADR-003 names Zipformer, CPU Piper, and Ollama `qwen3.5:4b`; defaults stay empty. ADR-006 names CPU Zipformer from a measured compare row; default `asr_backend` stays empty. ADR-010 names CPU Piper from a measured first-chunk row; default `tts_backend` stays empty.
-
-## SLO targets (unmet)
-
-Definitions and formulas: [`docs/SLOs.md`](docs/SLOs.md). No product TTFA has been measured on a call. Virtual-clock task success is not an SLO quote (ADR-012). Every millisecond or percent in the table cites a `docs/results/` file.
-
-| Metric | Target and measured |
-|---|---|
-| Time-to-first-audio P50 / P95 | TARGET ≤ 700 ms / ≤ 1200 ms, unmet. Realtime n=30 stub play-ack histogram p95 0.05 s, `product_quote=false` (`docs/results/phase9_realtime.json`). Stub play-ack knee 16 (`docs/results/phase10_load.md`). Piper play-ack knee 1, histogram p95 1.2 s, `product_quote=false` (`docs/results/phase10_load_piper.md`). |
-| Task success, clean audio | TARGET ≥ 90%. Smoke `task_success` 0.9 is virtual-clock, not this SLO (`docs/results/phase9.md`). |
-| Task success, 10 dB SNR | TARGET ≥ 75%. Matrix `task_success` 0.888… is virtual-clock n=9, not this SLO (`docs/results/phase9.md`). |
-| False barge-in | TARGET < 2% of agent utterances. Realtime subset skipped (`docs/results/phase9.md`). |
-| Early cutoff | TARGET < 5% of user turns. Realtime subset skipped (`docs/results/phase9.md`). |
-| Slot F1 on ASR output | Report only. Student **0.7173** on 500 Zipformer-ASR rows with BIO projection, not a waveform listen (`docs/results/phase5.md`). |
-| Urgent-case recall | TARGET ~100% (keyword path sufficient). Keyword drill in (`docs/results/phase9.md`). |
-| Critical-slot error after confirmation | TARGET ~0% (confirmed value vs scenario truth) (`docs/results/phase9.md`). |
-| FAQ hallucination rate | TARGET 0 on the FAQ set (`docs/results/phase9.md`). |
-
-Time-to-first-content-audio and false urgent-escalation rate are recorded without a numeric cap.
-
-## Privacy (not a compliance claim)
-
-Configured PII keys (names, dates of birth, phones) are HMAC-hashed in logs. Spans carry `session_id`, `turn_id`, `generation`, `stage`, `model`, and `latency_ms`; they must not carry payload names. Audio retention defaults off (`TURNWISE_AUDIO_RETAIN=false`). Compose does not flip that flag on. This paragraph describes engineering controls. It is not HIPAA certification, a BAA, or permission to run Turnwise as a covered-entity production system.
-
-## Architecture
-
-Event-driven pipeline: one asyncio task per stage per call, bounded queues, every event stamped with `(session_id, turn_id, generation)`. Barge-in increments generation and turn, then cancels speaking tasks. Stale events drop. The dialogue FSM is the only writer of state. Details: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md). Decisions: [`docs/adr/`](docs/adr/). Execution plan: [`docs/plan/00_front_matter.md`](docs/plan/00_front_matter.md).
-
-## Run
-
-Python 3.11+, [uv](https://docs.astral.sh/uv/).
+You need Python 3.11, [uv](https://docs.astral.sh/uv/), a browser, and headphones.
 
 ```bash
-uv sync --all-groups --extra tts --extra asr
-uv run python scripts/download_silero_vad.py
-uv run pytest
-uv run python -m evals.bench
-uv run python scripts/download_models.py
-uv run python -m evals.smoke_gate --write-only
-uv run python -m evals.load --n 2 --out-dir docs/results
-uv run python -m server
+git clone https://github.com/engrmaziz/turnwise-voice-agent
+cd turnwise-voice-agent
+make setup   # libraries, checked model files, a .env with fresh secrets
+make run     # http://localhost:8000, with the access token from .env
 ```
 
-Silero weights are gitignored. Without the download script the process uses the energy-gate fallback and increments `turnwise_vad_fallback`.
+Or with Docker, models included: `python3 scripts/make_env.py && docker compose up --build`,
+then <http://localhost:8010>.
 
-- `GET http://127.0.0.1:8000/` — capture client (needs a microphone; wear headphones)
-- `WS  http://127.0.0.1:8000/v1/audio` — binary PCM16 frames
-- `GET http://127.0.0.1:8000/health`
-- `GET http://127.0.0.1:8000/metrics`
+[A three-minute demo](docs/demo.md) says what to try. Without a microphone, `make spoken` has a
+synthetic caller phone the real server.
 
-Observability stack (app, Prometheus, Grafana, Jaeger):
+## How it works
 
-```bash
-docker compose -f infra/docker-compose.yml up --build
+```mermaid
+flowchart LR
+  Caller((Caller)) --> VAD[Speech detection<br>Silero]
+  VAD --> ASR[Recognition<br>Zipformer, and Parakeet for numbers]
+  ASR --> Turn[End of turn<br>rules]
+  Turn --> Values[Typed values<br>parsers]
+  Values --> FSM[Dialogue<br>transition table]
+  FSM <--> DB[(Calendar<br>SQLite)]
+  FSM --> TTS[Speech<br>Piper]
+  TTS --> Caller
+  ASR -. interruption .-> TTS
+  LLM[Ollama, optional] -. may name the request .-> FSM
 ```
 
-Settings: [`.env.example`](.env.example), `TURNWISE_` prefix. An unset `TURNWISE_PII_HASH_KEY` generates a process-local HMAC key and logs `pii_hash_key_unset` once.
+- **Twelve stages for each call**, one asyncio task each, joined by bounded queues. An
+  interruption raises a generation number, and every stage drops what belongs to the old one.
+- **A table decides.** 81 transitions in a [TOML file](dialogue/transitions.toml) say what
+  happens in each state. The language model cannot fill a detail, pick a slot, or write.
+- **Nothing raw is stored.** An answer becomes ten digits, a doctor on the roster, a real date,
+  or nothing, and then it is asked again.
+- **Nothing is written without a yes** to a readback that was played to the end. Slots have
+  versions and writes have keys, so two callers cannot get one slot and a retry cannot book twice.
+- **Emergency words win** in every state, from a plain list. No model can overrule it.
 
-## Status
+[Architecture](docs/ARCHITECTURE.md) has the details, including what happens when each part fails.
 
-| Milestone | State |
+## SLOs, measured
+
+A synthetic caller phoned the real server and the database judged each call: 316 calls in 11 runs,
+on 4 CPUs with no GPU. The caller has another voice, name, number, doctor, and time in every
+call, and none of these calls was used to fix the agent before it was phoned. Real people and
+phone lines are harder and have [their own table](#real-people-and-phone-lines). The rows with
+noise and pauses were measured just before the changes made for those.
+
+| Metric | [Target](docs/SLOs.md) | Before | Measured now | Met |
+|---|---|---|---|---|
+| Did what was asked, quiet line | 90% | 62 of 64 | [176 of 180, up to six calls at once](docs/results/spoken_calls.md) | Yes |
+| Did what was asked, noisy room, 15 dB | none set | 39 of 40 | [39 of 40](docs/results/spoken_calls.md) | |
+| Did what was asked, loud room, 10 dB | 75% | 18 of 24 | [20 of 24](docs/results/spoken_calls.md) | Yes |
+| Did what was asked, caller stops for 600 ms in every sentence | none set | 44 of 48 | [44 of 48, the same callers](docs/results/spoken_calls.md) | |
+| Wrong booking, move, cancellation, or callback number | 0 | 4 in 128 calls | [0 in 316 calls](docs/results/spoken_calls.md) | Yes |
+| Reply starts, median on a quiet line | 700 ms | 831 ms | [455 to 529 ms, up to six calls at once](docs/results/spoken_calls.md) | Yes |
+| Reply starts, 95th percentile | 1200 ms | 1168 ms quiet, 2180 ms loud | [746 to 868 ms quiet, 1018 ms loud, 1474 ms in one of two runs with six calls at once](docs/results/spoken_calls.md) | Except that run |
+| Emergency in words the rules were not tuned on | all | 8 of 224 | [224 of 224 hear about 911 at once or are asked](docs/results/spoken_calls.md) | Yes |
+| Everyday sentence sent to 911 or asked about an emergency | none | 0 of 192 | [0 of 192](docs/results/spoken_calls.md) | Yes |
+
+- **Faster replies** come from asking the recognizer for its last word after 160 ms of quiet. It
+  used to hold the word back, so every pause was judged too late. A whole request, a goodbye, or a
+  number that is already long enough now also waits less. A half sentence waits as long as before.
+- **Callers who pause** get the same results as before, not better ones. A first run of 24 looked
+  worse, 20 against 24, so 48 more callers phoned both versions ([both runs](docs/results/spoken_calls.md)).
+- **Emergencies:** no word list covers every way to say it. Most of the unseen sentences are caught
+  because the agent says what to do in an emergency whenever it cannot place what it heard. The
+  price is that many everyday sentences hear that line as well ([counts](docs/results/spoken_calls.md)). In the middle of a
+  booking it needs a warning word to notice.
+- **Most of what fails is a misheard word.** Every number is read back, and callers who get stuck are
+  offered a callback from a person.
+- **The first published count was wrong.** It said 0 wrong bookings. Four callers whose
+  "reschedule" was heard as "schedule" had ended up with a second visit, and the evaluation did
+  not look for that. Both are fixed.
+
+### Real people and phone lines
+
+Recordings of real people, and a simulated phone line and room. Nobody spoke live, and no real
+phone line, physical microphone, or browser was used. Where it does not say "the same", the two
+columns had other callers.
+
+| What was tried | One speech model | Two speech models | Wrong writes |
+|---|---|---|---|
+| A real person's ten digits, understood the first time | 57 of 110 | [103 of 110, the same people](docs/results/people_and_lines.md) | not saved without a yes |
+| The same with 200 people no test of numbers had used | 128 of 200 | [181 of 200](docs/results/people_and_lines.md) | not saved without a yes |
+| Whole calls, a real person says every digit, yes, and no; the sentences are synthetic | 22 of 32 | [29 of 32, the same callers](docs/results/people_and_lines.md) | 0 |
+| Whole calls over a simulated phone line | 25 of 32 | [30 of 32](docs/results/people_and_lines.md) | 0 |
+| The same over a bad line | 11 of 16 | [16 of 16](docs/results/people_and_lines.md) | 0 |
+| The same from a laptop across a simulated room | 7 of 16 | [6 of 16](docs/results/people_and_lines.md) | 0 |
+
+- **Phone numbers were the weak spot.** The recognizer learned English from audiobooks and heard a
+  real person's "four" as "call". Writing its spellings into the parser helped the people they came
+  from and hardly anyone else. So ten open models were compared, and the best for its size now
+  listens to numbers too. It may only answer in digits
+  ([how and why](docs/adr/ADR-017-listen-twice-to-numbers.md)).
+- **What that costs:** 126 MB more to download, about 200 MB more memory, and
+  about 20 ms at the median for the same 24 callers, six at once.
+- **It is not ready for real patients.** Nobody has phoned it live, and a far microphone still loses
+  most calls.
+- **The first run found a dangerous mistake.** Two callers out of 24 were promised a callback at
+  somebody else's number, because the agent gave up asking. A number nobody confirmed is now
+  marked as such, for the caller and for the front desk.
+
+The first version was only measured with stand-in audio
+([docs/results/phase10_load.md](docs/results/phase10_load.md)). Those numbers are kept as
+history and say nothing about real speech.
+
+## Decisions and what they cost
+
+| Decision | Why | What it costs |
+|---|---|---|
+| [The table owns the dialogue](docs/adr/ADR-001-fsm-first.md), not a language model | A wrong booking is worse than a stiff sentence | New abilities need new rows, and odd phrasing is asked about again |
+| [Judge it by phoning it](docs/adr/ADR-014-judge-by-phoning.md) | The first version passed every scripted test and could not finish one real call | Runs in real time: the numbers above took over an hour |
+| [Rules before trained models](docs/adr/ADR-015-rules-before-models.md) | Works from a fresh clone, and each mistake is a line to fix | Tuned to this recognizer and to English |
+| [Small models on the CPU](docs/adr/ADR-006-asr-backend.md) | No GPU, no per-minute bill, audio never leaves the machine | More misheard words than a large hosted model, which the parsers have to absorb |
+| [Listen twice to numbers](docs/adr/ADR-017-listen-twice-to-numbers.md) | Half of the numbers by real people were misheard | A second model in memory, for one kind of answer |
+| [One shared token](docs/adr/ADR-016-one-shared-token.md) | Closed by default, nothing to administer | It does not say who is calling |
+
+## What a real clinic would still need
+
+This is a demo with an invented clinic. Before anyone depends on it:
+
+- **Live callers.** People have only been heard in recordings of single words and of other phone
+  calls. Accents, a physical microphone, and people who change their mind are untested.
+- **A phone line.** The line in the results is simulated. It answers a browser today.
+- **A better recognizer for the rest.** Only numbers get the second model. Names, days, and requests
+  still depend on the one that learned from audiobooks.
+- **The clinic's own calendar** in place of the SQLite file, and its own check of who is calling.
+  Name and phone number are not enough to read out a real visit.
+- **A privacy review.** Logs are hashed, audio is not kept, and old records are deleted. The
+  database is not encrypted, and nothing here is a HIPAA compliance claim.
+- **A clinician** to review the emergency list. It is a safety net and not a triage tool.
+
+The [roadmap](docs/ROADMAP.md) puts these in order.
+
+## Around the code
+
+| Path | What is there |
 |---|---|
-| Phase 0 scope (this README, SLOs, ADRs) | done |
-| M1.1 tooling, config, CI, telemetry | done |
-| M1.2 event bus, session, bounded stages | done |
-| M1.3 WebSocket PCM16 + browser client | done (headphone check not run; see `docs/results/phase1.md`) |
-| M1.4 hardware benchmarks | done (model rows blocked until weights exist; see `docs/benchmarks.md`) |
-| M2.1 resample once + frame clock | done |
-| M2.2 AEC flag gates barge-in | done (speaker row not run; see `docs/results/phase2.md`) |
-| M2.3 Silero VAD, hysteresis, pre-roll | done |
-| M2.4 silence / clip quality | done |
-| M3.1 stub ASR pool, partials and finals | done |
-| M3.2 Zipformer vs Whisper+LA-2 | done (ADR-006 zipformer; Whisper unpinned; see [`docs/results/phase3.md`](docs/results/phase3.md)) |
-| M3.3 hotwords + entity WER | done (bias off 0.733; bias on 0.700 at score 2.0; see [`docs/results/phase3.md`](docs/results/phase3.md)) |
-| M3.4 ITN, spoken form kept | done (NeMo missing; rule fallback) |
-| M3.5 relative dates + slot confidence | done |
-| M4.1 hybrid endpointer, digit patience | done |
-| M4.2 turn-completeness classifier | done (see `docs/results/phase4.md`) |
-| M4.3 barge-in, backchannels, playback prefix | done |
-| M4.4 cancel latency + turn counters | done |
-| M5.1 synthetic caller corpus | done (700 hand_authored; LLM blocked) |
-| M5.2 render, recognize, align, teach | done (Zipformer ASR on host; stub in CI; teacher blocked) |
-| M5.3 golden set | done (500 Zipformer-ASR rows, `reviewer=bio_projection`; not a waveform listen) |
-| M5.4 joint student + NLU stage | done (student slot F1 **0.7173** on projection BIO; see [`docs/results/phase5.md`](docs/results/phase5.md)) |
-| M5.5 disfluency + phonetic resolve | done (sweep winner 0.75 / 0.03) |
-| M6.1 table-driven FSM + validators | done (see `docs/results/phase6.md`) |
-| M6.2 confirm policy + repair ladder | done |
-| M6.3 LLM stub, proposals, FAQ overlap | done (default unavailable; Ollama JSON schema optional; ADR-009) |
-| M6.4 SQLite calendar + idempotency | done |
-| M6.5 tool timeouts + filler | done (filler_delta_ms 306.969) |
-| M6.6 urgent keywords | done (NLU cannot veto) |
-| M7.1 templates + paraphrase slots | done |
-| M7.2 abbreviation-safe chunker | done |
-| M7.3 deterministic TN | done |
-| M7.4 phrase cache, play frames, TTFA | done (Piper CPU first-chunk p50 33.9 ms; default stub; ADR-010; [`docs/results/phase7.md`](docs/results/phase7.md), [`docs/results/phase7_piper.md`](docs/results/phase7_piper.md)) |
-| M8.1 utterance emotion stub | done (acted train skipped; timeout → `None`; see [`docs/results/phase8.md`](docs/results/phase8.md)) |
-| M8.2 late fusion + lexicon | done (no-audio path 0.4 / 0.6; weights sum 1.0) |
-| M8.3 two-turn offer, not handoff | done (keywords still win) |
-| M8.4 calibration / default-off | done (`not_collected`; ADR-011) |
-| M9.1 scenario schema + scripted caller | done (see [`docs/results/phase9.md`](docs/results/phase9.md)) |
-| M9.2 spoken caller / render / barge inject | done (LLM caller blocked; T1.4.3) |
-| M9.3 DB judge; soft cannot override | done |
-| M9.4 virtual matrix + realtime skip | done (actual n in JSON; ADR-012) |
-| M9.5 ablations + CI smoke | done (result-or-blocked; unsafe writer not in `server/`) |
-| M10.1 per-turn traces + Grafana 8–12 | done (GPU skip panel; see `infra/grafana/dashboards/turnwise.json`) |
-| M10.2 load knee + LLM priority/batch | done (stub knee 16; Piper knee 1; ADR-013 picks A; [`docs/results/phase10_load.md`](docs/results/phase10_load.md), [`docs/results/phase10_load_piper.md`](docs/results/phase10_load_piper.md)) |
-| M10.3 degrade drills, span PII, retain off | done |
-| M10.4 lock/download, compose, missing weights | done ([`docs/results/phase10_compose.md`](docs/results/phase10_compose.md), [`docs/RUN.md`](docs/RUN.md)) |
-| M10.5 README sources, demo, blog, ADR index | done ([`docs/demo.md`](docs/demo.md), [`docs/blog/generation_cancellation.md`](docs/blog/generation_cancellation.md)) |
-| Phase 10 | done |
+| `client/` | The call page. No framework and no build step |
+| `server/` | HTTP, the WebSocket, access, settings, data retention |
+| `pipeline/` | The stages, the queues between them, and metrics |
+| `dialogue/`, `nlp/`, `tools/` | The transition table, the parsers, the calendar |
+| `models/` | Shared model pools and the lock file with each model's hash |
+| `evals/spoken/`, `evals/page/` | The synthetic caller, the recordings, the phone line, the page without a browser |
+| `docs/` | [Running it](docs/RUN.md), [settings](docs/CONFIGURATION.md), [decisions](docs/adr), [results](docs/results/README.md) |
 
-Roadmap with acceptance lines: [`docs/ROADMAP.md`](docs/ROADMAP.md).
+Every pull request is linted, type checked in strict mode, tested, phoned eight times, and
+started from its own container image.
+
+Piper, the speech library, is GPL-3.0-or-later. Anyone who distributes this system with it has
+to follow that license. Phone numbers are read by NVIDIA's
+[Parakeet TDT-CTC 110M](https://huggingface.co/nvidia/parakeet-tdt_ctc-110m) (CC BY 4.0), made 8-bit by
+[VocaHQ](https://huggingface.co/VocaHQ/sherpa-onnx-nemo-parakeet-tdt-ctc-110m-en-int8). The caller voice
+used for testing was trained on LibriTTS-R (CC BY 4.0). The
+recordings of real people are Speech Commands v2 (Google, CC BY 4.0), MInDS-14 (PolyAI, CC BY 4.0),
+and EdAcc (University of Edinburgh, CC BY-SA 4.0). None of their audio is in this repository.

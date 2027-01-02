@@ -7,7 +7,7 @@ from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from evals.caller_scripted import resolve_roster_doctor
+from evals.caller_scripted import YES_LINES, resolve_roster_doctor
 from evals.harness import RunTrace
 from evals.schema import Scenario
 from nlp.hotwords import load_roster
@@ -76,6 +76,16 @@ def _book(scenario: Scenario, trace: RunTrace, settings: Settings) -> DbJudgemen
             datetime.fromisoformat(f"{date}T{time_s}:00").replace(tzinfo=timezone).isoformat()
         )
     expected = {"doctor": doctor, "start_iso": expected_start}
+    if not any(line.strip().casefold() in YES_LINES for line in scenario.script):
+        # The caller never agreed, so a row would be the failure.
+        kept = not trace.appointments
+        return DbJudgement(
+            success=kept,
+            reason="nothing_written_without_yes" if kept else "written_without_yes",
+            appointment_id=None,
+            expected={},
+            actual={},
+        )
     if not trace.appointments:
         return DbJudgement(
             success=False,
@@ -190,12 +200,14 @@ def _handoff(trace: RunTrace) -> DbJudgement:
 
 def _cancel(trace: RunTrace) -> DbJudgement:
     if not trace.appointments:
+        # Nothing to cancel. The agent has to say so, not just leave no row behind.
+        told = trace.last_action in {"not_found", "handoff"}
         return DbJudgement(
-            success=True,
-            reason="no_row_to_cancel",
+            success=told,
+            reason="told_not_found" if told else "no_row_and_not_told",
             appointment_id=None,
-            expected={"status": "cancelled_or_absent"},
-            actual={},
+            expected={"said": "not_found"},
+            actual={"said": trace.last_action},
         )
     row = trace.appointments[0]
     ok = row["status"] == "cancelled"

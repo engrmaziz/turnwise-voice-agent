@@ -32,8 +32,8 @@ def _write_payload(
     path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
     first_frames = max(1, len(first_text.split()))
     full_frames = max(1, len(long_text.split()))
-    _write_silence_wav(Path("docs/results/phase7_first_chunk.wav"), first_frames)
-    _write_silence_wav(Path("docs/results/phase7_full_sentence.wav"), full_frames)
+    _write_silence_wav(path.with_name("phase7_first_chunk.wav"), first_frames)
+    _write_silence_wav(path.with_name("phase7_full_sentence.wav"), full_frames)
 
 
 def _write_silence_wav(
@@ -47,15 +47,14 @@ def _write_silence_wav(
         handle.writeframes(b"\x00\x00" * frame_samples * frames)
 
 
-async def test_stub_cache_and_synth_latency_writes_json(harness: Harness) -> None:
+async def test_stub_cache_and_synth_latency_writes_json(harness: Harness, tmp_path: Path) -> None:
     pool = TtsPool.stub(timeout_ms=800, frame_bytes=harness.settings.tts_pcm_bytes)
     phrases = warmup_texts(harness.settings)
     cache = TtsCache(
-        warmup_ids=frozenset(harness.settings.tts_warmup_list),
-        warmup_texts=frozenset(phrases.values()),
+        warmup_texts=frozenset(phrases),
     )
-    warmup_cache(cache, pool, harness.settings, harness.metrics)
-    greeting = phrases["greeting"]
+    warmup_cache(cache, pool, harness.settings)
+    greeting = phrases[0]
     job = TtsJob(
         session_id=harness.session.session_id,
         generation=0,
@@ -77,7 +76,7 @@ async def test_stub_cache_and_synth_latency_writes_json(harness: Harness) -> Non
     assert first_text.startswith("Dr. Khan")
     assert first_text != long_text
     synth_ms: list[float] = []
-    cold = TtsCache(warmup_ids=frozenset())
+    cold = TtsCache()
     for _ in range(20):
         started = time.perf_counter()
         await cached_synthesize(
@@ -95,7 +94,7 @@ async def test_stub_cache_and_synth_latency_writes_json(harness: Harness) -> Non
             metrics=harness.metrics,
         )
         synth_ms.append((time.perf_counter() - started) * 1000.0)
-        cold = TtsCache(warmup_ids=frozenset())
+        cold = TtsCache()
     pool.close()
     cache_p50 = round(_percentile(cache_ms, 50), 4)
     stub_p50 = round(_percentile(synth_ms, 50), 4)
@@ -111,7 +110,7 @@ async def test_stub_cache_and_synth_latency_writes_json(harness: Harness) -> Non
         "kokoro_piper": "blocked",
         "success": True,
     }
-    path = Path("docs/results/phase7_stub.json")
+    path = tmp_path / "phase7_stub.json"
     await asyncio.to_thread(
         _write_payload,
         path,

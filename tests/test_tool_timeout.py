@@ -27,7 +27,7 @@ def test_retry_same_key_never_writes_two_rows(tmp_path: Path) -> None:
     migrate(db, (DOCTOR,))
     start = f"{DATE}T{TIME}:00-05:00"
     seed_slot(db, doctor_id=DOCTOR, start_iso=start, slot_id="S1", version=1)
-    key = idempotency_key("11111111-1111-4111-8111-111111111111", 4)
+    key = idempotency_key("c1", DialogueState(intent="book"))
     first = execute_book(
         db,
         key=key,

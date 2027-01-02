@@ -27,3 +27,9 @@ Embeddings are a **rejected** option for this milestone. They come back only wit
 - Short queries that share stopwords with a chunk can false-hit; the 0.2 threshold is a starting point, not a tuned value.
 - The LLM may paraphrase a grounded reply later. It does not retrieve. It does not invent a chunk id.
 - `turnwise_faq_ungrounded_total` stays 0 when retrieval misses (`tests/test_faq_empty.py`).
+
+## Update, 2026-12-28
+
+Overlap alone matched on stray words that any question has. Each section now has a
+`Keywords:` line, and a question must hit one of them. The threshold is 0.5, the chunk id is
+no longer spoken, and the metric is `turnwise_faq_total` with an `outcome` label.

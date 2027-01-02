@@ -235,9 +235,7 @@ def main(argv: list[str] | None = None) -> int:
         if not args.skip_fixture
         else "fixture unchanged"
     )
-    print(
-        f"source={SOURCE_LABEL} seed={SEED} wrote {len(scripts)} to {args.out} {fixture_note}"
-    )
+    print(f"source={SOURCE_LABEL} seed={SEED} wrote {len(scripts)} to {args.out} {fixture_note}")
     return 0
 
 

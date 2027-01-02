@@ -1,75 +1,44 @@
-"""LLM proposals go through the same validators as NLU. Does not open SQLite."""
+"""Ask the LLM what a caller wants when neither the rules nor the small model can tell.
+
+It may only pick from the closed intent set. It never supplies a value: names,
+dates, times, and numbers come from the caller's own words through typed parsers.
+"""
 
 from __future__ import annotations
 
-from datetime import datetime
-from zoneinfo import ZoneInfo
+from collections.abc import Callable
 
-from dialogue.slots import DialogueState, merge_slots
-from dialogue.validators import (
-    validate_date,
-    validate_dob,
-    validate_doctor,
-    validate_phone,
-    validate_time,
-)
-from models.llm_client import ProposalSchema
+from models.llm_client import LlmClient, LlmError, ProposalSchema
 from nlp.nlu_vocab import INTENTS
 
 
 class ProposalRejected(ValueError):
-    """Proposal failed the closed schema or a slot validator."""
+    """Proposal failed the closed schema."""
 
 
-def parse_proposal(payload: dict[str, object]) -> ProposalSchema:
-    extra = set(payload) - {"intent", "slots"}
+def parse_proposal(payload: dict[str, object]) -> str:
+    extra = set(payload) - {"intent"}
     if extra:
         raise ProposalRejected(f"extra field {sorted(extra)[0]}")
     parsed = ProposalSchema.model_validate(payload)
     if parsed.intent not in INTENTS:
         raise ProposalRejected("unknown intent")
-    return parsed
+    return parsed.intent
 
 
-def apply_proposal(
-    state: DialogueState,
-    proposal: ProposalSchema,
-    *,
-    roster: tuple[str, ...],
-    now: datetime,
-    timezone: ZoneInfo,
-) -> DialogueState:
-    """Return the same state object when validation fails. Does not open SQLite."""
-    today = now.astimezone(timezone).date()
-    for key, value in proposal.slots.items():
-        if _slot_error(key, value, roster=roster, today=today) is not None:
-            return state
-    merged = merge_slots(state.slots, proposal.slots, source="proposal")
-    return state.model_copy(update={"intent": proposal.intent, "slots": merged})
-
-
-def _slot_error(
-    key: str,
-    value: str,
-    *,
-    roster: tuple[str, ...],
-    today: object,
-) -> str | None:
-    from datetime import date as date_cls
-
-    day = today if isinstance(today, date_cls) else None
-    if day is None:
-        return "clock missing"
-    if key == "date":
-        return validate_date(value, today=day)
-    if key == "time":
-        return validate_time(value)
-    if key == "phone":
-        return validate_phone(value)
-    if key == "doctor":
-        return validate_doctor(value, roster)
-    if key == "dob":
-        return validate_dob(value, today=day)
-    if value.casefold() in {"tomorrow", "today", "next tuesday"}:
-        return "relative date is not ISO"
-    return None
+async def propose_intent(
+    llm: LlmClient, spoken: str, *, on_reject: Callable[[], object] | None = None
+) -> str:
+    """An intent name, or an empty string when the model is absent, late, or wrong."""
+    if not llm.available or not spoken.strip():
+        return ""
+    prompt = (
+        "A caller to a medical clinic said something. Pick what they want from this list: "
+        f"{', '.join(INTENTS)}. Answer with JSON only. The caller said: {spoken!r}"
+    )
+    try:
+        return parse_proposal(await llm.complete_json(prompt, ProposalSchema, speaking=True))
+    except (LlmError, ProposalRejected):
+        if on_reject is not None:
+            on_reject()
+        return ""

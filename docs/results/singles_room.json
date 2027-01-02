@@ -1,0 +1,1692 @@
+[
+ {
+  "speakers": 60,
+  "snr_db": null,
+  "hotword_score": 2.0,
+  "exact": {
+   "phone": "47/60",
+   "name": "16/60",
+   "doctor": "26/60",
+   "date": "24/60",
+   "time": "30/60",
+   "yes": "48/60",
+   "no": "58/60",
+   "book": "17/60",
+   "cancel": "12/60",
+   "reschedule": "12/60",
+   "urgent": "39/60"
+  },
+  "rate": {
+   "phone": 0.783,
+   "name": 0.267,
+   "doctor": 0.433,
+   "date": 0.4,
+   "time": 0.5,
+   "yes": 0.8,
+   "no": 0.967,
+   "book": 0.283,
+   "cancel": 0.2,
+   "reschedule": 0.2,
+   "urgent": 0.65
+  },
+  "misses": [
+   {
+    "said": "My name is Ada Lovelace.",
+    "heard": "MY NAME IS A LOVELY",
+    "got": ""
+   },
+   {
+    "said": "Yes, please.",
+    "heard": "IT IS",
+    "got": ""
+   },
+   {
+    "said": "I need to move my appointment.",
+    "heard": "BY NEED OF MY APPOINTMENT",
+    "got": ""
+   },
+   {
+    "said": "My name is Alan Turing.",
+    "heard": "WHEN HE WAS OUT OF CHEE",
+    "got": ""
+   },
+   {
+    "said": "My name is Grace Hopper.",
+    "heard": "MONEY IS GRACE HARD",
+    "got": "Money"
+   },
+   {
+    "said": "Doctor Jonah Hale, please.",
+    "heard": "VERY YOUNG HERE PLEASE",
+    "got": ""
+   },
+   {
+    "said": "January fifteenth.",
+    "heard": "JANUARY DID HE",
+    "got": ""
+   },
+   {
+    "said": "I'd like to book an appointment.",
+    "heard": "I LAY AMONG THE WOMEN",
+    "got": ""
+   },
+   {
+    "said": "I want to cancel my appointment.",
+    "heard": "OH",
+    "got": ""
+   },
+   {
+    "said": "I need to move my appointment.",
+    "heard": "AND HE WHOM I WON'T",
+    "got": ""
+   },
+   {
+    "said": "My name is Maria Gonzalez.",
+    "heard": "AIN'T REALIZED",
+    "got": "Ain't Realized"
+   },
+   {
+    "said": "Wednesday.",
+    "heard": "MONDAY",
+    "got": "2027-01-04"
+   },
+   {
+    "said": "At four thirty in the afternoon.",
+    "heard": "VERY NOW HERE",
+    "got": ""
+   },
+   {
+    "said": "Yes, please.",
+    "heard": "INDEED",
+    "got": ""
+   },
+   {
+    "said": "I'd like to book an appointment.",
+    "heard": "ANYBODY FIRE",
+    "got": ""
+   },
+   {
+    "said": "I want to cancel my appointment.",
+    "heard": "OH YES MY HEART",
+    "got": ""
+   },
+   {
+    "said": "I need to move my appointment.",
+    "heard": "AND HE WHO NEVER",
+    "got": ""
+   },
+   {
+    "said": "I have chest pain and I can't breathe.",
+    "heard": "AS IT CAME AGREE",
+    "got": ""
+   },
+   {
+    "said": "My name is James Wilson.",
+    "heard": "MY LADY JAMES WILSON",
+    "got": ""
+   },
+   {
+    "said": "At ten thirty in the morning.",
+    "heard": "AND HIS EARLY IN THE MORNING",
+    "got": ""
+   },
+   {
+    "said": "I'd like to book an appointment.",
+    "heard": "I LAID A BIO PLACE",
+    "got": ""
+   },
+   {
+    "said": "I want to cancel my appointment.",
+    "heard": "ELLEN CAN'T BREATHED",
+    "got": ""
+   },
+   {
+    "said": "I need to move my appointment.",
+    "heard": "I LAID ALONE MY APPOINTED",
+    "got": ""
+   },
+   {
+    "said": "four six nine, five five five, zero one nine zero.",
+    "heard": "OR SUICIDE FIVE FIVE FIVE ZERO ONE IN ZERO",
+    "got": ""
+   },
+   {
+    "said": "My name is Olivia Martin.",
+    "heard": "WHEN THEY IS LOUIS",
+    "got": ""
+   },
+   {
+    "said": "Doctor Yasmin Farouk, please.",
+    "heard": "UNDER HIS EMBARACLES",
+    "got": "Dr. Marcus Pell"
+   },
+   {
+    "said": "Wednesday.",
+    "heard": "WELL SAY",
+    "got": ""
+   },
+   {
+    "said": "At three thirty in the afternoon.",
+    "heard": "EVERY THIRTY IN THE AFTERNOON",
+    "got": ""
+   },
+   {
+    "said": "Yes, please.",
+    "heard": "MYSTERIES",
+    "got": ""
+   },
+   {
+    "said": "I'd like to book an appointment.",
+    "heard": "I LAY A LITTLE WAY",
+    "got": ""
+   },
+   {
+    "said": "I want to cancel my appointment.",
+    "heard": "WHAT KISS I FORM",
+    "got": ""
+   },
+   {
+    "said": "I need to move my appointment.",
+    "heard": "AND WHO MY BOY",
+    "got": ""
+   },
+   {
+    "said": "I have chest pain and I can't breathe.",
+    "heard": "I JUST HERE HE AGREED",
+    "got": ""
+   },
+   {
+    "said": "My name is Daniel Kim.",
+    "heard": "MY LADY'S DANIEL CAME",
+    "got": ""
+   },
+   {
+    "said": "My name is Fatima Hassan.",
+    "heard": "MY NAME IS IVAS",
+    "got": "Ivas"
+   },
+   {
+    "said": "Doctor Samir Qadir, please.",
+    "heard": "DOCTOR SAID ARKADY HERE PLEASE",
+    "got": ""
+   },
+   {
+    "said": "At two in the afternoon.",
+    "heard": "THAT YOU IN THE AFTERNOON",
+    "got": ""
+   },
+   {
+    "said": "I want to cancel my appointment.",
+    "heard": "I ONLY CAN'T MY APPOINTMENT",
+    "got": ""
+   },
+   {
+    "said": "Yes, please.",
+    "heard": "YESLEYS",
+    "got": ""
+   },
+   {
+    "said": "I'd like to book an appointment.",
+    "heard": "I LEFT OVER EH",
+    "got": ""
+   },
+   {
+    "said": "I need to move my appointment.",
+    "heard": "ANITA NUMER FOR ME",
+    "got": ""
+   },
+   {
+    "said": "nine zero eight, five five five, zero one four nine.",
+    "heard": "NINE ZERO FIVE FIVE FIVE ZERO ONE FOUR NINE",
+    "got": ""
+   },
+   {
+    "said": "My name is Emily Foster.",
+    "heard": "MY NAME",
+    "got": ""
+   },
+   {
+    "said": "Doctor Mei Sorenson, please.",
+    "heard": "VERY EASILY",
+    "got": ""
+   },
+   {
+    "said": "January fifteenth.",
+    "heard": "GENERATIVE",
+    "got": ""
+   },
+   {
+    "said": "At four in the afternoon.",
+    "heard": "POOR THAT NEW",
+    "got": ""
+   },
+   {
+    "said": "I'd like to book an appointment.",
+    "heard": "LIKE A BOAT OF WEATHER",
+    "got": ""
+   },
+   {
+    "said": "I want to cancel my appointment.",
+    "heard": "A WORK HAS MY ROOM",
+    "got": ""
+   },
+   {
+    "said": "I need to move my appointment.",
+    "heard": "I LEAVE YOU MY BOY",
+    "got": ""
+   },
+   {
+    "said": "I have chest pain and I can't breathe.",
+    "heard": "AS YOU SAY I CAN'T READ",
+    "got": ""
+   },
+   {
+    "said": "My name is David Cohen.",
+    "heard": "WHEN THESE NEW COLD",
+    "got": ""
+   },
+   {
+    "said": "Doctor Ingrid Strom, please.",
+    "heard": "DOCTOR EUGESTRONG PLEASED",
+    "got": ""
+   },
+   {
+    "said": "Friday.",
+    "heard": "READY",
+    "got": ""
+   },
+   {
+    "said": "I'd like to book an appointment.",
+    "heard": "I LIKE TO LOOK AT WOMEN",
+    "got": ""
+   },
+   {
+    "said": "I want to cancel my appointment.",
+    "heard": "ONE OCCASIONALLY HAD WON'T",
+    "got": ""
+   },
+   {
+    "said": "I have chest pain and I can't breathe.",
+    "heard": "I JUST NAMED I GET READ",
+    "got": ""
+   },
+   {
+    "said": "My name is Sofia Rossi.",
+    "heard": "WHEN THEY SAW ME HER ROSSIE",
+    "got": ""
+   },
+   {
+    "said": "January twentieth.",
+    "heard": "ANYWHERE FOR ME",
+    "got": ""
+   },
+   {
+    "said": "At four thirty in the afternoon.",
+    "heard": "HANG AFTERNOON",
+    "got": ""
+   },
+   {
+    "said": "I want to cancel my appointment.",
+    "heard": "A WOMAN CAN'T LIKE A QUIN",
+    "got": ""
+   },
+   {
+    "said": "I need to move my appointment.",
+    "heard": "I MEAN TO DO MY APARTMENT",
+    "got": ""
+   },
+   {
+    "said": "I have chest pain and I can't breathe.",
+    "heard": "I HAVE JUST CAME LOOKING BREATHE",
+    "got": ""
+   },
+   {
+    "said": "My name is Michael Brown.",
+    "heard": "MANNINGS WENT ALONE",
+    "got": "Mannings Went Alone"
+   },
+   {
+    "said": "Doctor Jonah Hale, please.",
+    "heard": "THESE HE'S ON THE HEAD PLEASE",
+    "got": ""
+   },
+   {
+    "said": "January eleventh.",
+    "heard": "THEY WERE ALONE",
+    "got": ""
+   },
+   {
+    "said": "I'd like to book an appointment.",
+    "heard": "I LEFT THE ROOM WITH ONE",
+    "got": ""
+   },
+   {
+    "said": "I want to cancel my appointment.",
+    "heard": "OH YES MY BOOK",
+    "got": ""
+   },
+   {
+    "said": "I need to move my appointment.",
+    "heard": "I DO MY BROTHER",
+    "got": ""
+   },
+   {
+    "said": "My name is Hannah Schmidt.",
+    "heard": "MY NAME IS SHORT",
+    "got": "Short"
+   },
+   {
+    "said": "Doctor Lila Nguyen, please.",
+    "heard": "AFTER THEY KNEW THESE",
+    "got": "Dr. Quinn Adler"
+   },
+   {
+    "said": "At nine thirty in the morning.",
+    "heard": "THE TIME APPEARED IN THE MORNING",
+    "got": ""
+   },
+   {
+    "said": "I'd like to book an appointment.",
+    "heard": "I LIVE BOTH AWAY",
+    "got": ""
+   },
+   {
+    "said": "I want to cancel my appointment.",
+    "heard": "COME I WON'T",
+    "got": ""
+   },
+   {
+    "said": "I need to move my appointment.",
+    "heard": "AND HE KNEW MY WAY",
+    "got": ""
+   },
+   {
+    "said": "My name is Victor Morales.",
+    "heard": "MY NAME IS THE DOORS",
+    "got": ""
+   },
+   {
+    "said": "I have chest pain and I can't breathe.",
+    "heard": "I HAVE JUST CAME WHEN I CAME READING",
+    "got": ""
+   },
+   {
+    "said": "My name is Laura Bennett.",
+    "heard": "MY NAME IS LORVETTE",
+    "got": "Lorvette"
+   },
+   {
+    "said": "I'd like to book an appointment.",
+    "heard": "I LIKE TO LOOK IN A FOREMAN",
+    "got": ""
+   },
+   {
+    "said": "I want to cancel my appointment.",
+    "heard": "NO ONE CAN'T LIKE WOMAN",
+    "got": ""
+   },
+   {
+    "said": "I need to move my appointment.",
+    "heard": "AND HE DREW MY ACQUAINTMENT",
+    "got": ""
+   },
+   {
+    "said": "Doctor Marcus Pell, please.",
+    "heard": "DOCTOR MARTI'S FELL PLEASE",
+    "got": ""
+   },
+   {
+    "said": "Friday.",
+    "heard": "DRYLY",
+    "got": ""
+   },
+   {
+    "said": "At two thirty in the afternoon.",
+    "heard": "AS YOU DIRTY IN THE AFTERNOON",
+    "got": ""
+   },
+   {
+    "said": "I want to cancel my appointment.",
+    "heard": "A WOMAN CASTLE I AM POISONED",
+    "got": ""
+   },
+   {
+    "said": "I need to move my appointment.",
+    "heard": "I NEED TO MY ABUNDANCE",
+    "got": ""
+   },
+   {
+    "said": "My name is Rebecca Stone.",
+    "heard": "MY NAME IS VERY STONE",
+    "got": ""
+   },
+   {
+    "said": "Doctor Nia Okonkwo, please.",
+    "heard": "AFTER YOUR HUMPLE PLEASE",
+    "got": "Dr. Quinn Adler"
+   },
+   {
+    "said": "January twentieth.",
+    "heard": "JANUARY TONGUE",
+    "got": ""
+   },
+   {
+    "said": "At three thirty in the afternoon.",
+    "heard": "I THINK THERE IN THE AFTERNOONS",
+    "got": ""
+   },
+   {
+    "said": "I'd like to book an appointment.",
+    "heard": "I AM GOING TO WORK",
+    "got": ""
+   },
+   {
+    "said": "I want to cancel my appointment.",
+    "heard": "OR CAN'T BLOOD",
+    "got": ""
+   },
+   {
+    "said": "I need to move my appointment.",
+    "heard": "AIN'T LIVE MY HEART",
+    "got": ""
+   },
+   {
+    "said": "I have chest pain and I can't breathe.",
+    "heard": "I'VE JUST TAKE A BREATHE",
+    "got": ""
+   },
+   {
+    "said": "January fifteenth.",
+    "heard": "INWARD FIFTEENTH",
+    "got": ""
+   },
+   {
+    "said": "At three thirty in the afternoon.",
+    "heard": "REPAIR YOU MAY AFTER THEM",
+    "got": ""
+   },
+   {
+    "said": "I'd like to book an appointment.",
+    "heard": "I'D LIKE TO LOOK AT POINT",
+    "got": ""
+   },
+   {
+    "said": "I want to cancel my appointment.",
+    "heard": "OH BEGINS TO MY APPOINTMENT",
+    "got": ""
+   },
+   {
+    "said": "two seven five, five five five, zero one six five.",
+    "heard": "TWO SEVEN FIVE FIVE FIVE FIVE TWO ONE SIX FIVE",
+    "got": "2755552165"
+   },
+   {
+    "said": "My name is Angela Davis.",
+    "heard": "MY NAME IS END WERE DAVIS",
+    "got": "End"
+   },
+   {
+    "said": "Doctor Theo Brandt, please.",
+    "heard": "DOCTOR DEAR RAN PLEASE",
+    "got": ""
+   },
+   {
+    "said": "At one thirty in the afternoon.",
+    "heard": "I WONDERED IN THE AFTERNOON",
+    "got": ""
+   },
+   {
+    "said": "I need to move my appointment.",
+    "heard": "I AIN'T A LEVELIN",
+    "got": ""
+   },
+   {
+    "said": "I have chest pain and I can't breathe.",
+    "heard": "I'D JUST PAID LIKE A FREE",
+    "got": ""
+   },
+   {
+    "said": "nine eight six, five five five, zero one eight eight.",
+    "heard": "NINE EIGHT SIX FIVE FIVE FIVE ZERO ONE EIGHT",
+    "got": ""
+   },
+   {
+    "said": "My name is Ada Lovelace.",
+    "heard": "MANY IS THESE LOVELIEST",
+    "got": "Many"
+   },
+   {
+    "said": "Doctor Samir Qadir, please.",
+    "heard": "DOCTOR SUNDER KOASE",
+    "got": ""
+   },
+   {
+    "said": "January eleventh.",
+    "heard": "ANGRY ALONE",
+    "got": ""
+   },
+   {
+    "said": "I'd like to book an appointment.",
+    "heard": "I LIKE THE BOOK",
+    "got": ""
+   },
+   {
+    "said": "I want to cancel my appointment.",
+    "heard": "THE ONE TO CAREFULLY APPOINTMENT",
+    "got": ""
+   },
+   {
+    "said": "I need to move my appointment.",
+    "heard": "I THROUGH LIFE WEATHER",
+    "got": ""
+   },
+   {
+    "said": "My name is Alan Turing.",
+    "heard": "MY NAME IS OUR JOURNER",
+    "got": ""
+   },
+   {
+    "said": "Doctor Kofi Mensah, please.",
+    "heard": "DOCTOR HOVEY MEANT SOME PLEASE",
+    "got": ""
+   },
+   {
+    "said": "Yes, please.",
+    "heard": "THIS PLACE",
+    "got": ""
+   },
+   {
+    "said": "No, that's wrong.",
+    "heard": "HILLO",
+    "got": ""
+   },
+   {
+    "said": "I'd like to book an appointment.",
+    "heard": "I KNOW HIM WELL ENOUGH",
+    "got": ""
+   },
+   {
+    "said": "I want to cancel my appointment.",
+    "heard": "HELEN KILL MY PUDDING",
+    "got": ""
+   },
+   {
+    "said": "I need to move my appointment.",
+    "heard": "THEN HE'S MOVE MY WIFE",
+    "got": ""
+   },
+   {
+    "said": "I have chest pain and I can't breathe.",
+    "heard": "ANTICIPATED I CAN READ",
+    "got": ""
+   },
+   {
+    "said": "My name is Grace Hopper.",
+    "heard": "MY NAME IS GREYHOLE",
+    "got": "Greyhole"
+   },
+   {
+    "said": "Doctor Khan, please.",
+    "heard": "HOW HE CALMIES",
+    "got": "Dr. Jonah Hale"
+   },
+   {
+    "said": "January eighteenth.",
+    "heard": "FEBRUARY EIGHTEEN",
+    "got": "2027-02-18"
+   },
+   {
+    "said": "At two in the afternoon.",
+    "heard": "AS JULIA AFTERNOON",
+    "got": ""
+   },
+   {
+    "said": "No, that's wrong.",
+    "heard": "NONE AT ALL",
+    "got": ""
+   },
+   {
+    "said": "I'd like to book an appointment.",
+    "heard": "A LAND OF A LITTLE WOMEN",
+    "got": ""
+   },
+   {
+    "said": "I want to cancel my appointment.",
+    "heard": "I WENT THE END OF MY ACQUAINTED",
+    "got": ""
+   },
+   {
+    "said": "I need to move my appointment.",
+    "heard": "LEAVING ALL MY APPOINTMENT",
+    "got": ""
+   },
+   {
+    "said": "I have chest pain and I can't breathe.",
+    "heard": "I AM JUSTINIAN",
+    "got": ""
+   },
+   {
+    "said": "nine two five, five five five, zero one three five.",
+    "heard": "NINETY FIVE FIVE FIVE FIVE MY FIVE",
+    "got": ""
+   },
+   {
+    "said": "My name is Maria Gonzalez.",
+    "heard": "MY LADY LORRY IS ALL",
+    "got": ""
+   },
+   {
+    "said": "Doctor Mei Sorenson, please.",
+    "heard": "FATHER WAS HE",
+    "got": ""
+   },
+   {
+    "said": "January twelfth.",
+    "heard": "YET YOU VERY WELL",
+    "got": ""
+   },
+   {
+    "said": "At nine in the morning.",
+    "heard": "A LIE IN ONE",
+    "got": "13:00"
+   },
+   {
+    "said": "I'd like to book an appointment.",
+    "heard": "I LOVE YOU",
+    "got": ""
+   },
+   {
+    "said": "I want to cancel my appointment.",
+    "heard": "OH IT IS MY WOOD",
+    "got": ""
+   },
+   {
+    "said": "I need to move my appointment.",
+    "heard": "I KNEW MY BOY",
+    "got": ""
+   },
+   {
+    "said": "I have chest pain and I can't breathe.",
+    "heard": "I JUST SEE THAT HE AGREE",
+    "got": ""
+   },
+   {
+    "said": "three nine eight, five five five, zero one five six.",
+    "heard": "THREE NINETY FIVE FIVE FIVE ZERO ONE FIVE SIX",
+    "got": "3905550156"
+   },
+   {
+    "said": "Doctor Rafael Ortiz, please.",
+    "heard": "DOCTOR WALKFAIL THESE PLEASE",
+    "got": ""
+   },
+   {
+    "said": "I'd like to book an appointment.",
+    "heard": "I LIKED A BOAT AT ONCE",
+    "got": ""
+   },
+   {
+    "said": "I want to cancel my appointment.",
+    "heard": "I WON'T CARE TO LIE UPON ME",
+    "got": ""
+   },
+   {
+    "said": "I need to move my appointment.",
+    "heard": "I EVEN REBAR AT ONCE",
+    "got": ""
+   },
+   {
+    "said": "eight two five, five five five, zero one four four.",
+    "heard": "EIGHT FIVE FIVE FIVE FIVE ZERO ONE FOUR FOUR",
+    "got": ""
+   },
+   {
+    "said": "My name is Olivia Martin.",
+    "heard": "MY NAME IS LIVING MARGAR",
+    "got": "Living Margar"
+   },
+   {
+    "said": "At eleven thirty in the morning.",
+    "heard": "ALONE ARE YOU HORRIMENT",
+    "got": ""
+   },
+   {
+    "said": "Yes, please.",
+    "heard": "LISLEY",
+    "got": ""
+   },
+   {
+    "said": "I'd like to book an appointment.",
+    "heard": "I LEFT ALONG AN APPOINTMENT",
+    "got": ""
+   },
+   {
+    "said": "I need to move my appointment.",
+    "heard": "I NEEDED IN MY OPPONENT",
+    "got": ""
+   },
+   {
+    "said": "My name is Daniel Kim.",
+    "heard": "WHEN HE IS THEN KIN",
+    "got": ""
+   },
+   {
+    "said": "Doctor Samir Qadir, please.",
+    "heard": "I RESUME LEASE",
+    "got": ""
+   },
+   {
+    "said": "January twelfth.",
+    "heard": "AMORY FOLLOWED",
+    "got": ""
+   },
+   {
+    "said": "At four in the afternoon.",
+    "heard": "THAT WERE IN THE AFTERNOON",
+    "got": ""
+   },
+   {
+    "said": "Yes, please.",
+    "heard": "YESSES",
+    "got": ""
+   },
+   {
+    "said": "I'd like to book an appointment.",
+    "heard": "I LIKE A BOY THEN",
+    "got": ""
+   },
+   {
+    "said": "I want to cancel my appointment.",
+    "heard": "OH GET MY WAY",
+    "got": ""
+   },
+   {
+    "said": "I need to move my appointment.",
+    "heard": "THEY WHO MET WITHIN",
+    "got": ""
+   },
+   {
+    "said": "I have chest pain and I can't breathe.",
+    "heard": "I HAVE JUST SEEN LIKE AGREE",
+    "got": ""
+   },
+   {
+    "said": "My name is Fatima Hassan.",
+    "heard": "MY NAME IS DONE A THOUSAND",
+    "got": "Done Thousand"
+   },
+   {
+    "said": "Doctor Quinn Adler, please.",
+    "heard": "DOCTOR WHEN A PLEASED",
+    "got": "Dr. Marcus Pell"
+   },
+   {
+    "said": "I'd like to book an appointment.",
+    "heard": "I'D LIKE THE BUGAP AWAY",
+    "got": ""
+   },
+   {
+    "said": "I want to cancel my appointment.",
+    "heard": "OH HE HAS LAUGHTER",
+    "got": ""
+   },
+   {
+    "said": "I need to move my appointment.",
+    "heard": "I LEAVE YOU A LAUGH ONE",
+    "got": ""
+   },
+   {
+    "said": "My name is Robert Clark.",
+    "heard": "MONEY IS RATHER CORRECT",
+    "got": "Correct"
+   },
+   {
+    "said": "January twelfth.",
+    "heard": "THEN WE TWELT",
+    "got": ""
+   },
+   {
+    "said": "I want to cancel my appointment.",
+    "heard": "I AUNT CAN'T LIKE WOMEN",
+    "got": ""
+   },
+   {
+    "said": "I need to move my appointment.",
+    "heard": "I MEAN TO BE MY PLANT",
+    "got": ""
+   },
+   {
+    "said": "My name is Emily Foster.",
+    "heard": "MARY IS NOW BOBBED",
+    "got": "Mary"
+   },
+   {
+    "said": "Doctor Lila Nguyen, please.",
+    "heard": "AFTER WHEELING INDEED",
+    "got": "Dr. Avery Lang"
+   },
+   {
+    "said": "Friday.",
+    "heard": "RIGHT IT",
+    "got": ""
+   },
+   {
+    "said": "At nine thirty in the morning.",
+    "heard": "AND I'M THERE IN ONE",
+    "got": "13:00"
+   },
+   {
+    "said": "I'd like to book an appointment.",
+    "heard": "I LIKE HIM OVER",
+    "got": ""
+   },
+   {
+    "said": "I want to cancel my appointment.",
+    "heard": "I DON'T CARE MY UNC",
+    "got": ""
+   },
+   {
+    "said": "I need to move my appointment.",
+    "heard": "AND DO MY ONE",
+    "got": ""
+   },
+   {
+    "said": "I have chest pain and I can't breathe.",
+    "heard": "I HAVE JUST NAMED NOTHING BREED",
+    "got": ""
+   },
+   {
+    "said": "Doctor Yasmin Farouk, please.",
+    "heard": "AH YES HARM",
+    "got": ""
+   },
+   {
+    "said": "At four in the afternoon.",
+    "heard": "BEFORE THE AFTERNOON",
+    "got": ""
+   },
+   {
+    "said": "I'd like to book an appointment.",
+    "heard": "I LIVED OVER THE WOODEN",
+    "got": ""
+   },
+   {
+    "said": "I want to cancel my appointment.",
+    "heard": "ON THE CASE THE LIFE WOMEN",
+    "got": ""
+   },
+   {
+    "said": "I need to move my appointment.",
+    "heard": "I DREW MY WOMEN",
+    "got": ""
+   },
+   {
+    "said": "Doctor Nia Okonkwo, please.",
+    "heard": "AFTER ME HOMEWARD PEACE",
+    "got": "Dr. Quinn Adler"
+   },
+   {
+    "said": "At ten in the morning.",
+    "heard": "AND TELL IN THE MORNING",
+    "got": ""
+   },
+   {
+    "said": "I want to cancel my appointment.",
+    "heard": "OLD CANCELLENT POINT",
+    "got": ""
+   },
+   {
+    "said": "I need to move my appointment.",
+    "heard": "I NEED TO LEAVE MY APPOINTED",
+    "got": ""
+   },
+   {
+    "said": "I have chest pain and I can't breathe.",
+    "heard": "I HAVE JUST SEEN THAT HE AGREED",
+    "got": ""
+   },
+   {
+    "said": "My name is Michael Brown.",
+    "heard": "MY NAME",
+    "got": ""
+   },
+   {
+    "said": "Doctor Priya Chaudhry, please.",
+    "heard": "I REASSURING PLEASE",
+    "got": ""
+   },
+   {
+    "said": "January fifteenth.",
+    "heard": "HERE OCCASION",
+    "got": ""
+   },
+   {
+    "said": "Yes, please.",
+    "heard": "IS THESE",
+    "got": ""
+   },
+   {
+    "said": "I'd like to book an appointment.",
+    "heard": "AT LENGTH OF WOMEN CLOUD",
+    "got": ""
+   },
+   {
+    "said": "I want to cancel my appointment.",
+    "heard": "I WON'T HERE IN MY EARLY",
+    "got": ""
+   },
+   {
+    "said": "I need to move my appointment.",
+    "heard": "AND HE KNEW MY HARM",
+    "got": ""
+   },
+   {
+    "said": "I want to cancel my appointment.",
+    "heard": "I WONDER CAN'T SEE MY APPOINTMENT",
+    "got": ""
+   },
+   {
+    "said": "I need to move my appointment.",
+    "heard": "MY LADY MOVE MY A",
+    "got": ""
+   },
+   {
+    "said": "three three six, five five five, zero one three four.",
+    "heard": "IT IT FIVE ONE",
+    "got": ""
+   },
+   {
+    "said": "My name is Victor Morales.",
+    "heard": "HER HANDS ENOUGH",
+    "got": ""
+   },
+   {
+    "said": "Doctor Khan, please.",
+    "heard": "VALENTHE",
+    "got": ""
+   },
+   {
+    "said": "January fifteenth.",
+    "heard": "DAVIDUAL",
+    "got": ""
+   },
+   {
+    "said": "I'd like to book an appointment.",
+    "heard": "I WAS GOING HOME",
+    "got": ""
+   },
+   {
+    "said": "I want to cancel my appointment.",
+    "heard": "WILL YES MY HOME",
+    "got": ""
+   },
+   {
+    "said": "I need to move my appointment.",
+    "heard": "ONLY THE WORDS",
+    "got": ""
+   },
+   {
+    "said": "I have chest pain and I can't breathe.",
+    "heard": "EUGENE REALLY",
+    "got": ""
+   },
+   {
+    "said": "January fifteenth.",
+    "heard": "YEAR OF FIFTEEN",
+    "got": ""
+   },
+   {
+    "said": "I'd like to book an appointment.",
+    "heard": "I LIKE MOTOR HARM",
+    "got": ""
+   },
+   {
+    "said": "I want to cancel my appointment.",
+    "heard": "I WON'T LIE BOY",
+    "got": ""
+   },
+   {
+    "said": "I need to move my appointment.",
+    "heard": "AN EASILY HIGH UPON HER",
+    "got": ""
+   },
+   {
+    "said": "three eight eight, five five five, zero one two eight.",
+    "heard": "THREE FIVE FIVE FIVE ZERO ONE TWO EIGHT",
+    "got": ""
+   },
+   {
+    "said": "My name is Samuel Carter.",
+    "heard": "BUT HE SAID O KARL",
+    "got": "But He"
+   },
+   {
+    "said": "Doctor Theo Brandt, please.",
+    "heard": "EVERYBO RANK LEAVE",
+    "got": ""
+   },
+   {
+    "said": "January eighteenth.",
+    "heard": "YOUNGER IN EIGHTEEN",
+    "got": ""
+   },
+   {
+    "said": "At one in the afternoon.",
+    "heard": "A WOMAN IS",
+    "got": ""
+   },
+   {
+    "said": "I'd like to book an appointment.",
+    "heard": "I LIKE A WOMAN",
+    "got": ""
+   },
+   {
+    "said": "I want to cancel my appointment.",
+    "heard": "ONE CAN'T LIKE ONE",
+    "got": ""
+   },
+   {
+    "said": "I need to move my appointment.",
+    "heard": "I NEEDED MY APPOINTMENT",
+    "got": ""
+   },
+   {
+    "said": "I have chest pain and I can't breathe.",
+    "heard": "I JUST MEAN THAT HE HAD BREATHE",
+    "got": ""
+   },
+   {
+    "said": "My name is Peter Novak.",
+    "heard": "MY NAME IS PETER HOBEL",
+    "got": "Peter Hobel"
+   },
+   {
+    "said": "January twentieth.",
+    "heard": "CAN YOU TWENTIETH",
+    "got": ""
+   },
+   {
+    "said": "I want to cancel my appointment.",
+    "heard": "I WANT TO CANT MY APPOINTMENT",
+    "got": ""
+   },
+   {
+    "said": "I need to move my appointment.",
+    "heard": "I LEAVE MY WIFE WATER",
+    "got": ""
+   },
+   {
+    "said": "My name is Angela Davis.",
+    "heard": "WHEN THE EXAGGION OF DAVIS",
+    "got": ""
+   },
+   {
+    "said": "I'd like to book an appointment.",
+    "heard": "I LIKED A BOOK IN A QUIETLY",
+    "got": ""
+   },
+   {
+    "said": "I need to move my appointment.",
+    "heard": "I LEANED OVER MY APPOINTMENT",
+    "got": ""
+   },
+   {
+    "said": "My name is Ada Lovelace.",
+    "heard": "RENEE IS A LOVELY",
+    "got": "Renee"
+   },
+   {
+    "said": "Doctor Samir Qadir, please.",
+    "heard": "DOCTORS ENTERTAINED ME",
+    "got": "Dr. Kofi Mensah"
+   },
+   {
+    "said": "Monday.",
+    "heard": "LOWLY",
+    "got": ""
+   },
+   {
+    "said": "At ten in the morning.",
+    "heard": "AN END",
+    "got": ""
+   },
+   {
+    "said": "I'd like to book an appointment.",
+    "heard": "I LEFT BOTH A WOMAN",
+    "got": ""
+   },
+   {
+    "said": "I want to cancel my appointment.",
+    "heard": "ONE CAN'T",
+    "got": ""
+   },
+   {
+    "said": "I need to move my appointment.",
+    "heard": "I BELIEVE MY HOPE",
+    "got": ""
+   },
+   {
+    "said": "I have chest pain and I can't breathe.",
+    "heard": "AND JUST CAME THE",
+    "got": ""
+   },
+   {
+    "said": "Doctor Priya Chaudhry, please.",
+    "heard": "AFTER THREE AND SHOWING PLEASE",
+    "got": "Dr. Quinn Adler"
+   },
+   {
+    "said": "At ten thirty in the morning.",
+    "heard": "NINE THIRTY IN THE MORNING",
+    "got": "09:30"
+   },
+   {
+    "said": "I'd like to book an appointment.",
+    "heard": "I LIKE BLOODY",
+    "got": ""
+   },
+   {
+    "said": "I have chest pain and I can't breathe.",
+    "heard": "I HAVE JUST PAID MY HEIR BREATHE",
+    "got": ""
+   },
+   {
+    "said": "My name is Maria Gonzalez.",
+    "heard": "MY NAME IS REALLY AS ALWAYS",
+    "got": ""
+   },
+   {
+    "said": "Tuesday.",
+    "heard": "WHOSE DAY AT THAT",
+    "got": ""
+   },
+   {
+    "said": "Yes, please.",
+    "heard": "LESLIE",
+    "got": ""
+   },
+   {
+    "said": "I'd like to book an appointment.",
+    "heard": "I LIKE THE BOAT A POINTER",
+    "got": ""
+   },
+   {
+    "said": "I need to move my appointment.",
+    "heard": "I NEED TWO OF MY APPOINTMENT",
+    "got": ""
+   },
+   {
+    "said": "My name is James Wilson.",
+    "heard": "WHEN HE IS JAMES WILSON",
+    "got": ""
+   },
+   {
+    "said": "Doctor Marcus Pell, please.",
+    "heard": "UNDER THE SUPPLY'S",
+    "got": ""
+   },
+   {
+    "said": "Thursday.",
+    "heard": "THERE'S A",
+    "got": ""
+   },
+   {
+    "said": "At ten thirty in the morning.",
+    "heard": "AT ANOTHER MOMENT",
+    "got": ""
+   },
+   {
+    "said": "Yes, please.",
+    "heard": "THIS RACE",
+    "got": ""
+   },
+   {
+    "said": "I'd like to book an appointment.",
+    "heard": "I LEFT THE COMPLAINED",
+    "got": ""
+   },
+   {
+    "said": "I want to cancel my appointment.",
+    "heard": "BUT ON THE CAN'T I WON'T",
+    "got": ""
+   },
+   {
+    "said": "I need to move my appointment.",
+    "heard": "AND HE KNEW BY RIGHT",
+    "got": ""
+   },
+   {
+    "said": "three zero one, five five five, zero one one four.",
+    "heard": "IS ZERO ONE FIVE FIVE FIVE ZERO ONE ONE FOUR",
+    "got": ""
+   },
+   {
+    "said": "My name is Olivia Martin.",
+    "heard": "PRAY EASILY YOU ARE",
+    "got": "Pray Easily"
+   },
+   {
+    "said": "January eleventh.",
+    "heard": "JANE REMEMB",
+    "got": ""
+   },
+   {
+    "said": "At two in the afternoon.",
+    "heard": "AND TO ME AFTERNOON",
+    "got": ""
+   },
+   {
+    "said": "Yes, please.",
+    "heard": "BUSINESS",
+    "got": ""
+   },
+   {
+    "said": "I want to cancel my appointment.",
+    "heard": "OH WHEN CAN'T MY WINGS",
+    "got": ""
+   },
+   {
+    "said": "Doctor Mei Sorenson, please.",
+    "heard": "AFTER NY SILENCE PLEASE",
+    "got": "Dr. Quinn Adler"
+   },
+   {
+    "said": "January eleventh.",
+    "heard": "ANYWHERE HE LIVED",
+    "got": ""
+   },
+   {
+    "said": "I'd like to book an appointment.",
+    "heard": "I LIKE ONE",
+    "got": ""
+   },
+   {
+    "said": "I want to cancel my appointment.",
+    "heard": "OH HE IS LIFE WHEN",
+    "got": ""
+   },
+   {
+    "said": "I need to move my appointment.",
+    "heard": "AND YOU LAUGHING",
+    "got": ""
+   },
+   {
+    "said": "My name is Fatima Hassan.",
+    "heard": "MY NAME IS SADEN HASSEN",
+    "got": "Saden Hassen"
+   },
+   {
+    "said": "Doctor Lila Nguyen, please.",
+    "heard": "AFTER WHEELING HER YEARLY",
+    "got": "Dr. Avery Lang"
+   },
+   {
+    "said": "January fifteenth.",
+    "heard": "YEA HURRY BUSY",
+    "got": ""
+   },
+   {
+    "said": "I want to cancel my appointment.",
+    "heard": "I WANT A CASE LANGUAGE",
+    "got": ""
+   },
+   {
+    "said": "Doctor Samir Qadir, please.",
+    "heard": "DOCTOR ZENN MAY YOU PLEASE",
+    "got": ""
+   },
+   {
+    "said": "Monday.",
+    "heard": "MONEY",
+    "got": ""
+   },
+   {
+    "said": "I'd like to book an appointment.",
+    "heard": "I LEFT ABOVE THE POINT OF ME",
+    "got": ""
+   },
+   {
+    "said": "I want to cancel my appointment.",
+    "heard": "I WON'T LIKE IT",
+    "got": ""
+   },
+   {
+    "said": "I need to move my appointment.",
+    "heard": "I HE DREW MY APPOINTMENT",
+    "got": ""
+   },
+   {
+    "said": "My name is Emily Foster.",
+    "heard": "MANY ASSEMBLY FOSTER",
+    "got": "Many Assembly Foster"
+   },
+   {
+    "said": "January fourteenth.",
+    "heard": "HERE YOU ARE IN WAR K",
+    "got": ""
+   },
+   {
+    "said": "At one thirty in the afternoon.",
+    "heard": "WOODORE IN THE AFTERNOON",
+    "got": ""
+   },
+   {
+    "said": "I'd like to book an appointment.",
+    "heard": "I LIGHTED OPEN APPOINTMENT",
+    "got": ""
+   },
+   {
+    "said": "I want to cancel my appointment.",
+    "heard": "I WAS HERE TO MY APPOINTMENT",
+    "got": ""
+   },
+   {
+    "said": "My name is David Cohen.",
+    "heard": "WHEN HE IS EVEN CORE",
+    "got": ""
+   },
+   {
+    "said": "Doctor Yasmin Farouk, please.",
+    "heard": "DOCTOR ISN'T THERE PLEASE",
+    "got": "Dr. Theo Brandt"
+   },
+   {
+    "said": "Monday.",
+    "heard": "MOLAY",
+    "got": ""
+   },
+   {
+    "said": "At ten thirty in the morning.",
+    "heard": "WITHIN THE REPORT",
+    "got": ""
+   },
+   {
+    "said": "I'd like to book an appointment.",
+    "heard": "I LAY A BOOK AND WAITER",
+    "got": ""
+   },
+   {
+    "said": "I want to cancel my appointment.",
+    "heard": "I WON'T LIKE WAITER",
+    "got": ""
+   },
+   {
+    "said": "I need to move my appointment.",
+    "heard": "MANY DREW MY WIFE",
+    "got": ""
+   },
+   {
+    "said": "I have chest pain and I can't breathe.",
+    "heard": "I HAD JUST BEEN I GAVE READ",
+    "got": ""
+   },
+   {
+    "said": "three eight two, five five five, zero one one eight.",
+    "heard": "THREE EIGHT TWO FIVE FIVE FIVE ZERO ONE ONE",
+    "got": ""
+   },
+   {
+    "said": "My name is Sofia Rossi.",
+    "heard": "WHEN HE WAS SO EASY FELOSSIE",
+    "got": ""
+   },
+   {
+    "said": "Doctor Nia Okonkwo, please.",
+    "heard": "DOCTOR NEEDLE CALL WILL PLEASE",
+    "got": "Dr. Quinn Adler"
+   },
+   {
+    "said": "January fifteenth.",
+    "heard": "THEY WERE FIFTEEN",
+    "got": ""
+   },
+   {
+    "said": "I want to cancel my appointment.",
+    "heard": "I WON'T CARE FOR MY IMPORTANT",
+    "got": ""
+   },
+   {
+    "said": "I need to move my appointment.",
+    "heard": "I MEAN TO MOVE MY AUNT",
+    "got": ""
+   },
+   {
+    "said": "I'd like to book an appointment.",
+    "heard": "AS I CANNOT",
+    "got": ""
+   },
+   {
+    "said": "I want to cancel my appointment.",
+    "heard": "I WANT A CANDLE LAY APPOINTMENT",
+    "got": "book"
+   },
+   {
+    "said": "I need to move my appointment.",
+    "heard": "AND HE DREW MY APPOINTMENT",
+    "got": ""
+   },
+   {
+    "said": "My name is Hannah Schmidt.",
+    "heard": "MY NAME IS HEAD A SHIFT",
+    "got": "Head Shift"
+   },
+   {
+    "said": "January eleventh.",
+    "heard": "GANGBURY ELEVEN",
+    "got": ""
+   },
+   {
+    "said": "At ten thirty in the morning.",
+    "heard": "AT THE THIRTY MORNING",
+    "got": ""
+   },
+   {
+    "said": "I'd like to book an appointment.",
+    "heard": "I WENT TO A WINDS",
+    "got": ""
+   },
+   {
+    "said": "I want to cancel my appointment.",
+    "heard": "OLD CASUAL APPOINTMENT",
+    "got": ""
+   },
+   {
+    "said": "I need to move my appointment.",
+    "heard": "AND YOU DO NOT LIKE WHITE",
+    "got": ""
+   },
+   {
+    "said": "My name is Victor Morales.",
+    "heard": "WHEN HE IS IGNORANCE",
+    "got": ""
+   },
+   {
+    "said": "Doctor Samir Qadir, please.",
+    "heard": "AFTER SEVERE",
+    "got": "Dr. Quinn Adler"
+   },
+   {
+    "said": "January twenty-first.",
+    "heard": "DANGER IS",
+    "got": ""
+   },
+   {
+    "said": "At eleven in the morning.",
+    "heard": "NO ONE",
+    "got": "13:00"
+   },
+   {
+    "said": "Yes, please.",
+    "heard": "LESLIESE",
+    "got": ""
+   },
+   {
+    "said": "I'd like to book an appointment.",
+    "heard": "AND THAT HE LOOKED IN THE MORTALLY",
+    "got": ""
+   },
+   {
+    "said": "I want to cancel my appointment.",
+    "heard": "ON HIS PONY",
+    "got": ""
+   },
+   {
+    "said": "I need to move my appointment.",
+    "heard": "AND YOU MY HEART",
+    "got": ""
+   },
+   {
+    "said": "I have chest pain and I can't breathe.",
+    "heard": "I'VE JUST BEEN LOOKING BREATHE",
+    "got": ""
+   },
+   {
+    "said": "two three two, five five five, zero one seven four.",
+    "heard": "THREE TWO FIVE FIVE FIVE ZERO ONE SEVEN FOUR",
+    "got": ""
+   },
+   {
+    "said": "My name is Laura Bennett.",
+    "heard": "MY NAME IS LOUDENT",
+    "got": "Loudent"
+   },
+   {
+    "said": "January fourteenth.",
+    "heard": "YET YOU REFORTUNATE",
+    "got": ""
+   },
+   {
+    "said": "At two thirty in the afternoon.",
+    "heard": "A TINY IN THE AFTERNOON",
+    "got": ""
+   },
+   {
+    "said": "I'd like to book an appointment.",
+    "heard": "I LAID GO NOWHERE",
+    "got": ""
+   },
+   {
+    "said": "I want to cancel my appointment.",
+    "heard": "A WOMAN CAN'T",
+    "got": ""
+   },
+   {
+    "said": "I need to move my appointment.",
+    "heard": "AND LEAVE YOU MY POET",
+    "got": ""
+   },
+   {
+    "said": "I'd like to book an appointment.",
+    "heard": "I LIKE THE BOOK OF POINTER",
+    "got": ""
+   },
+   {
+    "said": "I want to cancel my appointment.",
+    "heard": "A WOMAN CAN THE LION WAS THEN",
+    "got": ""
+   },
+   {
+    "said": "I need to move my appointment.",
+    "heard": "IRELAND TO MOVE LIGHTLY",
+    "got": ""
+   },
+   {
+    "said": "Doctor Rafael Ortiz, please.",
+    "heard": "AFTER ALL THEY OVERT YOU PLEASE",
+    "got": "Dr. Quinn Adler"
+   },
+   {
+    "said": "January twenty-first.",
+    "heard": "AMORY TWELVE BIRD",
+    "got": ""
+   },
+   {
+    "said": "At three in the afternoon.",
+    "heard": "THE GREET IN THE AFTERNOON",
+    "got": ""
+   },
+   {
+    "said": "I'd like to book an appointment.",
+    "heard": "I LIKE A BOOK",
+    "got": ""
+   },
+   {
+    "said": "I want to cancel my appointment.",
+    "heard": "ONE CAN'T LIKELY",
+    "got": ""
+   },
+   {
+    "said": "I need to move my appointment.",
+    "heard": "AND BLUE LADDLE",
+    "got": ""
+   },
+   {
+    "said": "I have chest pain and I can't breathe.",
+    "heard": "THEY'RE JUST A MAGNANT BREATHE",
+    "got": ""
+   },
+   {
+    "said": "five eight eight, five five five, zero one five zero.",
+    "heard": "FIVE EIGHT IS FIVE FIVE FIVE ZERO ONE FIVE ZERO",
+    "got": ""
+   },
+   {
+    "said": "My name is Peter Novak.",
+    "heard": "REALLY IS PETER MILLER",
+    "got": ""
+   },
+   {
+    "said": "January thirteenth.",
+    "heard": "A YEAR THIRTEEN",
+    "got": ""
+   },
+   {
+    "said": "I'd like to book an appointment.",
+    "heard": "I LIKED THE BLUE APPOINTMENT",
+    "got": ""
+   },
+   {
+    "said": "I want to cancel my appointment.",
+    "heard": "I WANT A HANDS IN MY OPINION",
+    "got": ""
+   },
+   {
+    "said": "I need to move my appointment.",
+    "heard": "LADY KNEW MY CLAIM",
+    "got": ""
+   },
+   {
+    "said": "My name is Angela Davis.",
+    "heard": "MY NAME IS",
+    "got": ""
+   },
+   {
+    "said": "Doctor Mei Sorenson, please.",
+    "heard": "AFTER THESE ARMS AND PLEASED",
+    "got": "Dr. Quinn Adler"
+   },
+   {
+    "said": "At two thirty in the afternoon.",
+    "heard": "THE TEETH EARNED IN THE AFTERNOON",
+    "got": ""
+   },
+   {
+    "said": "I'd like to book an appointment.",
+    "heard": "I LIKE A BOOK OF WOMEN",
+    "got": ""
+   },
+   {
+    "said": "I want to cancel my appointment.",
+    "heard": "ONLY HE HAS LIVELY",
+    "got": ""
+   },
+   {
+    "said": "I need to move my appointment.",
+    "heard": "AND HE WON'T WANDERING",
+    "got": ""
+   }
+  ],
+  "channel": "room",
+  "sample_rate": 16000
+ }
+]

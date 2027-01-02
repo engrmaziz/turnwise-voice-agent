@@ -1,6 +1,7 @@
 """Tone round trip: 50 sequential PCM frames and a play ack."""
 
 import asyncio
+import time
 
 import pytest
 from fastapi.testclient import TestClient
@@ -22,13 +23,19 @@ def test_fifty_tone_frames_and_play_ack(settings: Settings) -> None:
     roomy = settings.model_copy(update={"stage_queue_maxsize": 64, "stage_put_timeout_s": 2.0})
     app = create_app(roomy)
     with TestClient(app) as client, client.websocket_connect(roomy.ws_path) as ws:
-        ws.send_bytes(hello_bytes())
+        # With echo cancellation the tone would interrupt the greeting, and a frame
+        # in flight at that moment is dropped on purpose.
+        ws.send_bytes(hello_bytes(aec=False))
+        ws.send_bytes(encode_ack(4))
         for index in range(50):
             ws.send_bytes(pcm_message(index, roomy))
-        ws.send_bytes(encode_ack(4))
         ws.send_bytes(encode_close())
-    snapshot = app.container.closed_snapshots
-    assert snapshot is not None
+        # Leaving first would cancel the server while it still holds a frame.
+        snapshot = app.container.closed_snapshots
+        assert snapshot is not None
+        deadline = time.monotonic() + 10
+        while not snapshot and time.monotonic() < deadline:
+            time.sleep(0.01)
     assert len(snapshot) == 1
     closed = snapshot[0]
     assert closed.session_id == SESSION_A

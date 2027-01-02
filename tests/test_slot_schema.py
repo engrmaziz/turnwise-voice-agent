@@ -9,18 +9,16 @@ from dialogue.validators import validate_date, validate_doctor, validate_phone
 
 
 def test_book_requires_core_slots() -> None:
-    required = required_for_intent("book", {})
+    required = required_for_intent("book")
     assert required == {"patient_name", "phone", "doctor", "date", "time"}
 
 
-def test_cancel_accepts_appointment_id_or_triple() -> None:
-    by_id = required_for_intent("cancel", {"appointment_id": SlotValue(value="A1001")})
-    assert by_id == {"appointment_id"}
-    by_triple = required_for_intent("cancel", {})
-    assert by_triple == {"patient_name", "phone", "date"}
-    missing = missing_required("cancel", {"patient_name": SlotValue(value="Ada")})
-    assert "phone" in missing
-    assert "date" in missing
+def test_a_visit_is_found_by_name_and_number() -> None:
+    for intent in ("cancel", "check_appointment"):
+        assert required_for_intent(intent) == {"patient_name", "phone"}
+    assert required_for_intent("reschedule") == {"patient_name", "phone", "date", "time"}
+    missing = missing_required("reschedule", {"phone": SlotValue(value="5550100123")})
+    assert missing == ["patient_name", "date", "time"]
 
 
 def test_past_date_is_invalid() -> None:
@@ -31,6 +29,7 @@ def test_past_date_is_invalid() -> None:
 
 def test_doctor_must_be_roster_id() -> None:
     assert validate_doctor("Lan", ("Dr. Avery Lang",)) is not None
+    assert validate_doctor("any", ("Dr. Avery Lang",)) is None
     assert validate_doctor("Dr. Avery Lang", ("Dr. Avery Lang",)) is None
 
 
