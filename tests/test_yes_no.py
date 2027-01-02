@@ -10,6 +10,8 @@ from nlp.yes_no import is_goodbye, read_answer
     [
         ("YET", "yes"),
         ("NOT YET", "no"),
+        ("JUST PLEASE", "yes"),
+        ("THIS PLEASE", "yes"),
         ("KNOW", "no"),
         # "Are you having an emergency right now?" "Now" must not be read as a no.
         ("NOW", ""),

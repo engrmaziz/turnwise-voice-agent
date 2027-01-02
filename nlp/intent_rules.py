@@ -36,7 +36,7 @@ _RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
     (
         "reschedule",
         re.compile(
-            rf"\b(?:\w{{0,3}}sch?edule|(?:risked|resched|escade) (?:you|all)) my {_VISIT}\b"
+            rf"\b(?:\w{{0,3}}s(?:ch?|k)edule|(?:risked|resched|escade) (?:you|all)) my {_VISIT}\b"
             r"|\breschedul\w*\b|\bpostpone\b|\bpush back\b"
             rf"|\b(?:move|change|switch|shift)\b.{{0,24}}\b(?:{_VISIT}|time|day|it)\b"
             r"|\b(?:different|another|new|later|earlier) (?:time|day|date)\b.{0,12}\bfor my\b"

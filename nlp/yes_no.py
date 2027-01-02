@@ -20,7 +20,7 @@ _NO = re.compile(
     r"change|instead|wait|stop)\b"
 )
 # "Yes, please" and "No, that's all", the way the recognizer writes them.
-_YES_PLEASE = re.compile(r"^(?:is|his|east|as) please$")
+_YES_PLEASE = re.compile(r"^(?:is|his|east|as|this|just) please$")
 # A short "yes" from a real voice. "Now" for "no" stays unread: after "are you having an
 # emergency right now?" it could as well be a yes.
 _YES_ALONE = re.compile(r"^yet$")
